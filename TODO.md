@@ -1,6 +1,9 @@
 # Little Star Play (小星星樂園) — Project TODO & Progress Tracker
 
 **Project Path:** `C:\dev\workspace\little-star-play`  
+**Live URL:** https://little-star-play.vercel.app  
+**GitHub Repo:** https://github.com/raytong82/little-star-play  
+**CI/CD Workflow:** `.github/workflows/deploy-vercel.yml` (auto-deploys on push to `main`)  
 **Target Audience:** 3-year-olds (Mobile / Tablet / Desktop)  
 **Languages:** Cantonese (廣東話) & English (instant toggle anytime)
 
@@ -43,3 +46,10 @@
 - [x] Verify UI responsiveness (mobile/tablet/desktop), live Cantonese/English switching, persistence, multi-touch, and exit confirmation
 - [x] Deploy to Vercel free HTTPS tier: https://little-star-play.vercel.app
 - [x] Update `TODO.md` and `README.md` with live URL & mobile "Add to Home Screen" guide
+
+## Phase 7: GitHub Repository & CI Auto-Deploy
+- [x] Create `.gitignore` and `.github/workflows/deploy-vercel.yml`
+- [x] Create GitHub repo: https://github.com/raytong82/little-star-play
+- [x] Push initial commit (`3075261`) to `main` branch
+- [x] Set `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` GitHub Actions secrets
+- [x] Add `VERCEL_TOKEN` secret in GitHub Actions and verify auto-deploy run (Run #47548208983 passed in 45s)
