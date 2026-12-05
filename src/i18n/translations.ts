@@ -1,0 +1,199 @@
+export type Language = 'yue' | 'en';
+
+export interface BilingualEntry {
+  yue: string;
+  en: string;
+}
+
+export const VOICE_CLIPS = {
+  // General & Navigation
+  welcome: {
+    yue: '歡迎嚟到小星星樂園！揀一個遊戲一齊玩啦！',
+    en: 'Welcome to Little Star Play! Pick a game to play!',
+  },
+  exit_confirm: {
+    yue: '你想返去主頁嗎？',
+    en: 'Do you want to go back home?',
+  },
+  stay_play: {
+    yue: '繼續玩！',
+    en: 'Keep playing!',
+  },
+  go_home: {
+    yue: '返主頁',
+    en: 'Go home',
+  },
+  great_1: {
+    yue: '好叻呀！',
+    en: 'Great job!',
+  },
+  great_2: {
+    yue: '答啱喇！你好犀利呀！',
+    en: 'You got it! Awesome!',
+  },
+  great_3: {
+    yue: '嘩！好勁呀！',
+    en: 'Yay! Amazing!',
+  },
+  try_again: {
+    yue: '唔緊要，再試多次呀！',
+    en: "That's okay, try again!",
+  },
+  round_complete: {
+    yue: '嘩！你贏到星星喇！一齊影張開心自拍啦！',
+    en: "Yay! You won stars! Let's take a fun selfie!",
+  },
+  say_cheese: {
+    yue: '笑一個！三、二、一！',
+    en: 'Say cheese! Three, two, one!',
+  },
+  photo_saved: {
+    yue: '影好喇！好靚呀！',
+    en: 'Photo saved! So cute!',
+  },
+
+  // Mascots
+  mascot_finny: {
+    yue: '你好！我係小鯊魚芬尼！',
+    en: "Hi! I'm Finny the baby shark!",
+  },
+  mascot_mimi: {
+    yue: '你好！我係米米兔！',
+    en: "Hi! I'm Mimi the bunny!",
+  },
+  mascot_pip: {
+    yue: '你好！我係星星狐皮皮！',
+    en: "Hi! I'm Pip the star fox!",
+  },
+
+  // Numbers
+  q_count: {
+    yue: '數吓有幾多個？',
+    en: "How many are there? Let's count!",
+  },
+  num_1: { yue: '一', en: 'One' },
+  num_2: { yue: '二', en: 'Two' },
+  num_3: { yue: '三', en: 'Three' },
+  num_4: { yue: '四', en: 'Four' },
+  num_5: { yue: '五', en: 'Five' },
+  num_6: { yue: '六', en: 'Six' },
+  num_7: { yue: '七', en: 'Seven' },
+  num_8: { yue: '八', en: 'Eight' },
+  num_9: { yue: '九', en: 'Nine' },
+  num_10: { yue: '十', en: 'Ten' },
+
+  // Colors
+  color_red: { yue: '紅色', en: 'Red' },
+  color_blue: { yue: '藍色', en: 'Blue' },
+  color_yellow: { yue: '黃色', en: 'Yellow' },
+  color_green: { yue: '綠色', en: 'Green' },
+  color_orange: { yue: '橙色', en: 'Orange' },
+  color_purple: { yue: '紫色', en: 'Purple' },
+  color_pink: { yue: '粉紅色', en: 'Pink' },
+
+  q_color_red: { yue: '搵出紅色！', en: 'Find red!' },
+  q_color_blue: { yue: '搵出藍色！', en: 'Find blue!' },
+  q_color_yellow: { yue: '搵出黃色！', en: 'Find yellow!' },
+  q_color_green: { yue: '搵出綠色！', en: 'Find green!' },
+  q_color_orange: { yue: '搵出橙色！', en: 'Find orange!' },
+  q_color_purple: { yue: '搵出紫色！', en: 'Find purple!' },
+  q_color_pink: { yue: '搵出粉紅色！', en: 'Find pink!' },
+
+  // Shapes
+  shape_circle: { yue: '圓形', en: 'Circle' },
+  shape_square: { yue: '正方形', en: 'Square' },
+  shape_triangle: { yue: '三角形', en: 'Triangle' },
+  shape_star: { yue: '星形', en: 'Star' },
+  shape_heart: { yue: '心形', en: 'Heart' },
+
+  q_shape_circle: { yue: '搵出圓形！', en: 'Find the circle!' },
+  q_shape_square: { yue: '搵出正方形！', en: 'Find the square!' },
+  q_shape_triangle: { yue: '搵出三角形！', en: 'Find the triangle!' },
+  q_shape_star: { yue: '搵出星形！', en: 'Find the star!' },
+  q_shape_heart: { yue: '搵出心形！', en: 'Find the heart!' },
+
+  // Comparisons
+  q_bigger: { yue: '邊個大啲呀？', en: 'Which one is bigger?' },
+  q_smaller: { yue: '邊個細啲呀？', en: 'Which one is smaller?' },
+  q_more: { yue: '邊邊多啲呀？', en: 'Which side has more?' },
+  q_less: { yue: '邊邊少啲呀？', en: 'Which side has less?' },
+  q_taller: { yue: '邊個高啲呀？', en: 'Which one is taller?' },
+  q_longer: { yue: '邊條長啲呀？', en: 'Which one is longer?' },
+
+  // Animals
+  animal_cat: { yue: '貓咪，喵喵！', en: 'Cat! Meow meow!' },
+  animal_dog: { yue: '狗狗，汪汪！', en: 'Dog! Woof woof!' },
+  animal_duck: { yue: '小鴨，呱呱！', en: 'Duck! Quack quack!' },
+  animal_cow: { yue: '牛牛，哞哞！', en: 'Cow! Moo moo!' },
+  animal_lion: { yue: '獅子，吼！', en: 'Lion! Roar!' },
+  animal_elephant: { yue: '大象，噗噗！', en: 'Elephant! Toot toot!' },
+  animal_frog: { yue: '青蛙，呱呱！', en: 'Frog! Ribbit ribbit!' },
+  animal_chick: { yue: '小雞，吱吱！', en: 'Chick! Cheep cheep!' },
+
+  q_animal_cat: { yue: '邊隻係貓咪呀？', en: 'Which one is the cat?' },
+  q_animal_dog: { yue: '邊隻係狗狗呀？', en: 'Which one is the dog?' },
+  q_animal_duck: { yue: '邊隻係小鴨呀？', en: 'Which one is the duck?' },
+  q_animal_cow: { yue: '邊隻係牛牛呀？', en: 'Which one is the cow?' },
+  q_animal_lion: { yue: '邊隻係獅子呀？', en: 'Which one is the lion?' },
+  q_animal_elephant: { yue: '邊隻係大象呀？', en: 'Which one is the elephant?' },
+  q_animal_frog: { yue: '邊隻係青蛙呀？', en: 'Which one is the frog?' },
+  q_animal_chick: { yue: '邊隻係小雞呀？', en: 'Which one is the chick?' },
+
+  // Multi-Touch Party
+  party_intro: {
+    yue: '用兩隻手仔一齊篤爆啲泡泡啦！',
+    en: 'Use both hands to pop all the bubbles!',
+  },
+} as const;
+
+export type VoiceClipId = keyof typeof VOICE_CLIPS;
+
+export const UI_TEXT = {
+  appTitle: { yue: '小星星樂園', en: 'Little Star Play' },
+  pickGame: { yue: '揀個遊戲玩啦！', en: 'Pick a game!' },
+  numbers: { yue: '數數字', en: 'Numbers' },
+  colors: { yue: '認顏色', en: 'Colors' },
+  shapes: { yue: '認形狀', en: 'Shapes' },
+  comparison: { yue: '比一比', en: 'Compare' },
+  animals: { yue: '動物朋友', en: 'Animals' },
+  party: { yue: '彩虹派對', en: 'Touch Party' },
+  photoBooth: { yue: '開心自拍', en: 'Selfie Booth' },
+  photoAlbum: { yue: '我嘅相簿', en: 'My Album' },
+  myAvatar: { yue: '我嘅頭像', en: 'My Avatar' },
+  takePhoto: { yue: '影相！', en: 'Snap!' },
+  retake: { yue: '再影過', en: 'Retake' },
+  save: { yue: '儲存！', en: 'Save!' },
+  download: { yue: '下載', en: 'Download' },
+  close: { yue: '關閉', en: 'Close' },
+  playAgain: { yue: '再玩一次', en: 'Play Again' },
+  takeSelfieReward: { yue: '影張慶祝自拍！', en: 'Celebration Selfie!' },
+  exitTitle: { yue: '要返去主頁嗎？', en: 'Go Back Home?' },
+  exitSubtitle: { yue: '小心唔好撳錯呀！', en: 'Make sure you did not tap by mistake!' },
+  stayBtn: { yue: '繼續玩！', en: 'Stay & Play!' },
+  leaveBtn: { yue: '返主頁', en: 'Go Home' },
+  parentSettings: { yue: '家長設定', en: 'Parent Settings' },
+  holdToOpen: { yue: '長按2秒打開家長設定', en: 'Hold 2s for Parent Settings' },
+  resetProgress: { yue: '重設所有進度', en: 'Reset All Progress' },
+  resetDone: { yue: '已重設進度！', en: 'Progress reset!' },
+  exploreMode: { yue: '自由認識', en: 'Explore' },
+  quizMode: { yue: '小測驗', en: 'Quiz' },
+  noPhotosYet: { yue: '未有相片，快啲影張自拍啦！', en: 'No photos yet! Take a fun selfie!' },
+  cameraFallback: {
+    yue: '未能打開相機，可以揀一個可愛卡通頭像！',
+    en: 'Camera not available. Pick a cute mascot avatar instead!',
+  },
+  privacyNote: {
+    yue: '所有相片只會儲存在呢部裝置嘅瀏覽器內，唔會上傳到任何伺服器。',
+    en: 'All photos stay 100% locally in your browser and are never uploaded.',
+  },
+} as const;
+
+export type UiTextKey = keyof typeof UI_TEXT;
+
+export function tUi(key: UiTextKey, lang: Language): string {
+  return UI_TEXT[key][lang];
+}
+
+export function tVoice(key: VoiceClipId, lang: Language): string {
+  return VOICE_CLIPS[key][lang];
+}
