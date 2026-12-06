@@ -67,4 +67,4 @@
 - [x] Fix accidental game launch when returning to Home (`onClick` in `ExitConfirmModal` + 450ms mount tap guard on `HomeScreen`)
 - [x] Bundle 8 authentic real animal recordings (`public/audio/animals/`) and redesign `AnimalsGame` to default to Listen & Find (4 choices) + animated end-of-round motion showcase (`AnimalMotionStage.tsx`)
 - [x] Upgrade animal sound recordings to crystal-clear Mixkit studio MP3s for easier toddler recognition
-- [x] Upgrade Coloring Studio (`ButterflyColorGame.tsx`) with 4 paintable templates (Butterfly, Bird, Hot Air Balloon, Rocket), huge tablet-sized SVG canvas (`max-w-[560px]`), and oversized color-picker pots (`w-14` to `w-20` with checkmark)
+- [x] Upgrade Coloring Studio (`ButterflyColorGame.tsx`) with 6 paintable templates (Butterfly, Hot Air Balloon, Rocket, Finny Shark, Mimi Bunny, Pip Star Fox — removed Bird), extra-large tablet SVG canvas (`max-w-[740px]`, `md:h-[62dvh]`), and oversized color-picker pots (`w-14` to `w-20` with checkmark)
