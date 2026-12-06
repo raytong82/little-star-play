@@ -98,7 +98,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { lang, speak } = useLanguage();
   const [showParentDrawer, setShowParentDrawer] = useState(false);
   const [resetMessage, setResetMessage] = useState(false);
-  const holdTimerRef = useRef<number | null>(null);
 
   // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -126,20 +125,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const dy = Math.abs(e.clientY - pointerStartRef.current.y);
     if (dx > 10 || dy > 10) {
       didScrollRef.current = true;
-    }
-  };
-
-  const handleParentHoldStart = () => {
-    holdTimerRef.current = window.setTimeout(() => {
-      playPop(2);
-      setShowParentDrawer(true);
-    }, 1500);
-  };
-
-  const handleParentHoldEnd = () => {
-    if (holdTimerRef.current) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
     }
   };
 
@@ -255,9 +240,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         })}
       </div>
 
-      {/* Bottom Fun Bar: Selfie Booth, Album, Parent Settings (Hold 1.5s) */}
-      <div className="w-full flex items-center justify-between gap-2 pt-1 pb-2 shrink-0">
-        <div className="flex items-center gap-2 sm:gap-3">
+      {/* Bottom Fun Bar: Selfie Booth, Album, Parent Settings */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1 pb-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => {
@@ -285,21 +270,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        {/* Hold-protected Parent Settings */}
+        {/* Parent Settings Button */}
         <button
           type="button"
-          onPointerDown={(e) => {
+          onClick={(e) => {
             e.stopPropagation();
-            handleParentHoldStart();
+            if (didScrollRef.current) return;
+            playPop(2);
+            setShowParentDrawer(true);
           }}
-          onPointerUp={handleParentHoldEnd}
-          onPointerLeave={handleParentHoldEnd}
-          onPointerCancel={handleParentHoldEnd}
-          className="flex items-center gap-1.5 rounded-2xl bg-white/80 text-slate-500 hover:text-slate-700 border-2 border-slate-200 px-3 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"
-          title={tUi('holdToOpen', lang)}
+          className="kid-btn flex items-center gap-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-4 border-slate-300 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-lg font-black cursor-pointer shrink-0"
+          title={tUi('parentSettings', lang)}
+          aria-label={tUi('parentSettings', lang)}
         >
-          <Settings className="w-4 h-4" />
-          <span className="hidden sm:inline">{tUi('holdToOpen', lang)}</span>
+          <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600 shrink-0" />
+          <span>{tUi('settingsBtn', lang)}</span>
         </button>
       </div>
 

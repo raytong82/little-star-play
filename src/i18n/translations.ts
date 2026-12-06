@@ -244,6 +244,7 @@ export const UI_TEXT = {
   stayBtn: { yue: '繼續玩！', en: 'Stay & Play!' },
   leaveBtn: { yue: '返主頁', en: 'Go Home' },
   parentSettings: { yue: '家長設定', en: 'Parent Settings' },
+  settingsBtn: { yue: '設定', en: 'Settings' },
   holdToOpen: { yue: '長按2秒打開家長設定', en: 'Hold 2s for Parent Settings' },
   bubbleTimerSetting: { yue: '彩虹泡泡倒數時間（今次遊戲）', en: 'Bubble Game Timer (This Session)' },
   bubbleTimerNote: {
