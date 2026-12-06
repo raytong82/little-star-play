@@ -25,7 +25,7 @@ import { ComparisonGame } from './games/ComparisonGame';
 import { AnimalsGame } from './games/AnimalsGame';
 import { MultiTouchParty } from './games/MultiTouchParty';
 import { ButterflyColorGame } from './games/ButterflyColorGame';
-import { stopVoice } from './audio/audioManager';
+import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   numbers: 'numbers',
@@ -90,6 +90,7 @@ const AppShell: React.FC = () => {
 
   const handleConfirmGoHome = () => {
     stopVoice();
+    stopAnimalAudio();
     setCurrentPrompt(null);
     setExitModalOpen(false);
     setActiveGame(null);

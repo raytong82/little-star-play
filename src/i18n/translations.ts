@@ -121,6 +121,10 @@ export const VOICE_CLIPS = {
   q_longer: { yue: '邊條長啲呀？', en: 'Which one is longer?' },
 
   // Animals
+  q_animal_sound: {
+    yue: '聽吓！邊隻動物咁樣叫呀？',
+    en: 'Listen! Which animal makes this sound?',
+  },
   animal_cat: { yue: '貓咪，喵喵！', en: 'Cat! Meow meow!' },
   animal_dog: { yue: '狗狗，汪汪！', en: 'Dog! Woof woof!' },
   animal_duck: { yue: '小鴨，呱呱！', en: 'Duck! Quack quack!' },
@@ -242,7 +246,8 @@ export const UI_TEXT = {
   resetProgress: { yue: '重設所有進度', en: 'Reset All Progress' },
   resetDone: { yue: '已重設進度！', en: 'Progress reset!' },
   exploreMode: { yue: '自由認識', en: 'Explore' },
-  quizMode: { yue: '小測驗', en: 'Quiz' },
+  quizMode: { yue: '聽聲搵動物', en: 'Listen & Find' },
+  listenAgain: { yue: '再聽一次！', en: 'Listen Again!' },
   noPhotosYet: { yue: '未有相片，快啲影張自拍啦！', en: 'No photos yet! Take a fun selfie!' },
   cameraFallback: {
     yue: '未能打開相機，可以揀一個可愛卡通頭像！',

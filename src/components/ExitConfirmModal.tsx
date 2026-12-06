@@ -49,7 +49,7 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
           {/* Big bright GREEN button to stay & play */}
           <button
             type="button"
-            onPointerDown={(e) => {
+            onClick={(e) => {
               e.stopPropagation();
               playPop(3);
               onStay();
@@ -63,7 +63,7 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
           {/* Distinct coral button to confirm going home */}
           <button
             type="button"
-            onPointerDown={(e) => {
+            onClick={(e) => {
               e.stopPropagation();
               playPop(0);
               onConfirmLeave();

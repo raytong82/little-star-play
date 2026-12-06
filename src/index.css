@@ -152,6 +152,53 @@
   animation: butterflyFlyAway 7.2s ease-in-out forwards;
 }
 
+@keyframes animalBounceMove {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-4deg) scale(1);
+  }
+  25% {
+    transform: translate(-18px, -24px) rotate(6deg) scale(1.1);
+  }
+  50% {
+    transform: translate(0, -6px) rotate(-5deg) scale(1.04);
+  }
+  75% {
+    transform: translate(18px, -26px) rotate(8deg) scale(1.12);
+  }
+}
+
+@keyframes soundWavePulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes videoProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-animal-motion {
+  animation: animalBounceMove 1.15s ease-in-out infinite;
+}
+
+.animate-sound-wave {
+  animation: soundWavePulse 1.1s ease-out infinite;
+}
+
+.animate-video-progress {
+  animation: videoProgress 3.6s linear forwards;
+}
+
 /* Chunky toddler-friendly 3D push button feel */
 .kid-btn {
   transition: transform 0.12s ease, box-shadow 0.12s ease;

@@ -88,12 +88,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [resetMessage, setResetMessage] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
 
-  // Track pointer movement so scrolling never accidentally triggers a game card tap
+  // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didScrollRef = useRef(false);
+  const readyForTapRef = useRef(false);
 
   useEffect(() => {
+    readyForTapRef.current = false;
+    const timer = window.setTimeout(() => {
+      readyForTapRef.current = true;
+    }, 450);
     speak('welcome', true);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -216,7 +222,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               key={card.id}
               type="button"
               onClick={() => {
-                if (didScrollRef.current) return;
+                if (!readyForTapRef.current || didScrollRef.current) return;
                 playPop(2);
                 onSelectGame(card.id);
               }}

@@ -2,6 +2,8 @@ import { Language, VOICE_CLIPS, VoiceClipId } from '../i18n/translations';
 import { unlockSfx } from './sfx';
 
 let currentAudio: HTMLAudioElement | null = null;
+let currentSfxAudio: HTMLAudioElement | null = null;
+let currentSfxTimer: number | null = null;
 let muted = false;
 let playToken = 0;
 
@@ -9,7 +11,52 @@ export function setAudioMuted(isMuted: boolean) {
   muted = isMuted;
   if (muted) {
     stopVoice();
+    stopAnimalAudio();
   }
+}
+
+export function stopAnimalAudio() {
+  if (currentSfxTimer !== null) {
+    window.clearTimeout(currentSfxTimer);
+    currentSfxTimer = null;
+  }
+  if (currentSfxAudio) {
+    currentSfxAudio.pause();
+    currentSfxAudio.currentTime = 0;
+    currentSfxAudio = null;
+  }
+}
+
+export function playAudioFile(url: string, maxDurationMs = 3000): Promise<void> {
+  unlockSfx();
+  if (muted) return Promise.resolve();
+  stopAnimalAudio();
+
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    currentSfxAudio = audio;
+    let settled = false;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (currentSfxTimer !== null) {
+        window.clearTimeout(currentSfxTimer);
+        currentSfxTimer = null;
+      }
+      if (currentSfxAudio === audio) {
+        audio.pause();
+        currentSfxAudio = null;
+      }
+      resolve();
+    };
+
+    audio.onended = finish;
+    audio.onerror = finish;
+
+    currentSfxTimer = window.setTimeout(finish, maxDurationMs);
+    audio.play().catch(finish);
+  });
 }
 
 export function isAudioMuted(): boolean {

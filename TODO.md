@@ -64,3 +64,5 @@
 - [x] Expand Butterfly Coloring game to 24 paintable parts + 7.2s looping flight animation with mid-flight confetti
 - [x] Speed up 1-by-1 counting review in Numbers game (~2x faster with `1.45x` playback rate)
 - [x] Upgrade wrong-answer spoken feedback to "唔係XXX呀！" / "Not XXX!" across all 5 quiz games (236 total MP3 clips)
+- [x] Fix accidental game launch when returning to Home (`onClick` in `ExitConfirmModal` + 450ms mount tap guard on `HomeScreen`)
+- [x] Bundle 8 authentic real animal recordings (`public/audio/animals/`) and redesign `AnimalsGame` to default to Listen & Find (4 choices) + animated end-of-round motion showcase (`AnimalMotionStage.tsx`)
