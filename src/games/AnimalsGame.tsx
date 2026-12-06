@@ -73,7 +73,7 @@ const ANIMALS: AnimalDef[] = [
     id: 'cow',
     emoji: '🐮',
     bg: 'bg-sky-100 border-sky-300',
-    realSoundUrl: '/audio/animals/cow.wav',
+    realSoundUrl: '/audio/animals/cow.mp3',
     soundClip: 'animal_cow',
     wrongClip: 'wrong_animal_cow',
     name: { yue: '牛牛', en: 'Cow' },

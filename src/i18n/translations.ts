@@ -149,14 +149,14 @@ export const VOICE_CLIPS = {
     en: 'Use both hands to pop all the bubbles!',
   },
 
-  // Butterfly Coloring Game
+  // Butterfly / Coloring Studio Game
   butterfly_intro: {
-    yue: '揀隻顏色幫蝴蝶油上靚靚顏色啦！油好就撳完成比佢飛！',
-    en: 'Pick a color and paint the butterfly! Tap Done to make it fly!',
+    yue: '揀隻顏色油上靚靚顏色啦！油好就撳完成比佢飛！',
+    en: 'Pick a color and paint! Tap Done to make it fly!',
   },
   butterfly_fly: {
-    yue: '嘩！隻蝴蝶好靚呀！飛高高啦！',
-    en: 'Wow! Your butterfly is so pretty! Fly away!',
+    yue: '嘩！油得好靚呀！飛高高啦！',
+    en: 'Wow! It looks so pretty! Fly away!',
   },
 
   // Comparison wrong-answer feedback
@@ -223,9 +223,9 @@ export const UI_TEXT = {
   comparison: { yue: '比一比', en: 'Compare' },
   animals: { yue: '動物朋友', en: 'Animals' },
   party: { yue: '彩虹派對', en: 'Touch Party' },
-  butterfly: { yue: '蝴蝶填色', en: 'Butterfly' },
+  butterfly: { yue: '開心填色', en: 'Coloring' },
   doneFly: { yue: '完成！飛啦！', en: 'Done! Fly!' },
-  paintAnother: { yue: '再畫一隻', en: 'Paint Again' },
+  paintAnother: { yue: '再油一個', en: 'Paint Again' },
   clearColors: { yue: '重新油色', en: 'Clear' },
   photoBooth: { yue: '開心自拍', en: 'Selfie Booth' },
   photoAlbum: { yue: '我嘅相簿', en: 'My Album' },
