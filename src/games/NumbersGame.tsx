@@ -13,6 +13,7 @@ interface NumbersGameProps {
   mascot: MascotId;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 const TOTAL_ROUNDS = 5;
@@ -42,6 +43,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   mascot,
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
   const [roundIdx, setRoundIdx] = useState(0);
@@ -254,6 +256,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
           starsEarned={TOTAL_ROUNDS}
           onPlayAgain={handlePlayAgain}
           onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
         />
       )}
     </div>

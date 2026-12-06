@@ -100,3 +100,53 @@ export function resetProgress(): ProgressState {
   saveProgress(fresh);
   return fresh;
 }
+
+export const DEFAULT_BUBBLE_DURATION_SECONDS = 20;
+export const MIN_BUBBLE_DURATION_SECONDS = 5;
+export const MAX_BUBBLE_DURATION_SECONDS = 180;
+const BUBBLE_DURATION_SESSION_KEY = 'little_star_play_bubble_duration_sec';
+
+export function clampBubbleDuration(seconds: number): number {
+  if (!Number.isFinite(seconds)) return DEFAULT_BUBBLE_DURATION_SECONDS;
+  return Math.min(
+    MAX_BUBBLE_DURATION_SECONDS,
+    Math.max(MIN_BUBBLE_DURATION_SECONDS, Math.round(seconds)),
+  );
+}
+
+export function loadSessionBubbleDuration(): number {
+  if (typeof window === 'undefined') return DEFAULT_BUBBLE_DURATION_SECONDS;
+  try {
+    const raw = window.sessionStorage.getItem(BUBBLE_DURATION_SESSION_KEY);
+    if (!raw) return DEFAULT_BUBBLE_DURATION_SECONDS;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed)
+      ? clampBubbleDuration(parsed)
+      : DEFAULT_BUBBLE_DURATION_SECONDS;
+  } catch {
+    return DEFAULT_BUBBLE_DURATION_SECONDS;
+  }
+}
+
+export function saveSessionBubbleDuration(seconds: number): number {
+  const clamped = clampBubbleDuration(seconds);
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(BUBBLE_DURATION_SESSION_KEY, String(clamped));
+    } catch {
+      // Ignore storage errors gracefully
+    }
+  }
+  return clamped;
+}
+
+export function resetSessionBubbleDuration(): number {
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.removeItem(BUBBLE_DURATION_SESSION_KEY);
+    } catch {
+      // Ignore storage errors gracefully
+    }
+  }
+  return DEFAULT_BUBBLE_DURATION_SECONDS;
+}

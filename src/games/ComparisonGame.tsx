@@ -13,6 +13,7 @@ interface ComparisonGameProps {
   mascot: MascotId;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 type ComparisonKind = 'bigger' | 'smaller' | 'more' | 'less' | 'taller' | 'longer';
@@ -60,6 +61,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
   mascot,
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
   const [roundIdx, setRoundIdx] = useState(0);
@@ -246,6 +248,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
           starsEarned={TOTAL_ROUNDS}
           onPlayAgain={handlePlayAgain}
           onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
         />
       )}
     </div>

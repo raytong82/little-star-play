@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Camera, Check, Eraser, RotateCw, Sparkles, Volume2 } from 'lucide-react';
+import { Camera, Check, Eraser, Home, RotateCw, Sparkles, Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Language, VoiceClipId, tUi, tVoice } from '../i18n/translations';
 import { playFanfare, playPop } from '../audio/sfx';
@@ -8,6 +8,7 @@ import { playFanfare, playPop } from '../audio/sfx';
 interface ButterflyColorGameProps {
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 type TemplateId = 'butterfly' | 'balloon' | 'rocket' | 'finny' | 'mimi' | 'pip';
@@ -143,6 +144,7 @@ const FLY_DURATION_MS = 7200;
 export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
   const [template, setTemplate] = useState<TemplateId>('butterfly');
@@ -584,7 +586,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
             {renderSvg()}
           </div>
         ) : (
-          <div className="animate-pop-in flex flex-col items-center gap-4 bg-white/95 rounded-[2.5rem] border-4 border-sky-300 shadow-xl p-6 text-center max-w-md">
+          <div className="animate-pop-in flex flex-col items-center gap-4 bg-white/95 rounded-[2.5rem] border-4 border-sky-300 shadow-xl p-6 text-center max-w-md w-full">
             <span className="text-6xl animate-bounce">{activeTemplateEmoji}✨</span>
             <h2 className="text-2xl sm:text-3xl font-black text-sky-800">
               {tVoice('butterfly_fly', lang)}
@@ -607,6 +609,17 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
                 <span>{tUi('takeSelfieReward', lang)}</span>
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                playPop(1);
+                onGoHome();
+              }}
+              className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-sky-400 hover:bg-sky-300 text-white font-black text-lg py-3.5 px-4 border-4 border-sky-500 cursor-pointer"
+            >
+              <Home className="w-6 h-6" />
+              <span>{tUi('backToMain', lang)}</span>
+            </button>
           </div>
         )}
       </div>

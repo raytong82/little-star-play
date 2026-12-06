@@ -20,6 +20,7 @@ interface AnimalsGameProps {
   mascot: MascotId;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 interface AnimalDef extends AnimalMotionInfo {
@@ -152,6 +153,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   mascot,
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, setCurrentPrompt } = useLanguage();
   // Default directly to Listen & Find mode!
@@ -388,6 +390,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
           starsEarned={TOTAL_ROUNDS}
           onPlayAgain={handlePlayAgain}
           onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
         />
       )}
     </div>

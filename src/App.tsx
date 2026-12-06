@@ -7,7 +7,10 @@ import {
   ProgressState,
   addStars,
   loadProgress,
+  loadSessionBubbleDuration,
   resetProgress,
+  resetSessionBubbleDuration,
+  saveSessionBubbleDuration,
   updateProgress,
 } from './storage/progressStore';
 import { clearAllPhotos } from './storage/photoDb';
@@ -40,6 +43,9 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
 const AppShell: React.FC = () => {
   const { lang, setCurrentPrompt } = useLanguage();
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const [bubbleDurationSeconds, setBubbleDurationSeconds] = useState<number>(() =>
+    loadSessionBubbleDuration(),
+  );
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
@@ -82,19 +88,24 @@ const AppShell: React.FC = () => {
     setProgress(updateProgress({ avatarDataUrl }));
   };
 
+  const handleChangeBubbleDuration = (seconds: number) => {
+    setBubbleDurationSeconds(saveSessionBubbleDuration(seconds));
+  };
+
   const handleResetProgress = async () => {
     await clearAllPhotos();
     setProgress(resetProgress());
+    setBubbleDurationSeconds(resetSessionBubbleDuration());
     setAlbumRefreshKey((k) => k + 1);
   };
 
-  const handleConfirmGoHome = () => {
+  const handleConfirmGoHome = useCallback(() => {
     stopVoice();
     stopAnimalAudio();
     setCurrentPrompt(null);
     setExitModalOpen(false);
     setActiveGame(null);
-  };
+  }, [setCurrentPrompt]);
 
   return (
     <div className="flex flex-col w-full h-[100dvh] bg-gradient-to-b from-sky-100 via-sky-50 to-amber-50 overflow-hidden">
@@ -111,6 +122,8 @@ const AppShell: React.FC = () => {
         {activeGame === null && (
           <HomeScreen
             progress={progress}
+            bubbleDurationSeconds={bubbleDurationSeconds}
+            onChangeBubbleDuration={handleChangeBubbleDuration}
             onSelectGame={(g) => setActiveGame(g)}
             onSelectMascot={handleSelectMascot}
             onOpenAvatarCamera={() => setAvatarModalOpen(true)}
@@ -125,6 +138,7 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('numbers')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
 
@@ -133,6 +147,7 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('colors')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
 
@@ -141,6 +156,7 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('shapes')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
 
@@ -149,6 +165,7 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('comparison')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
 
@@ -157,17 +174,26 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('animals')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
 
         {activeGame === 'party' && (
-          <MultiTouchParty onEarnStar={() => handleEarnStar('party')} />
+          <MultiTouchParty
+            mascot={progress.mascot}
+            durationSeconds={bubbleDurationSeconds}
+            paused={exitModalOpen || photoBoothOpen}
+            onEarnStar={() => handleEarnStar('party')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
         )}
 
         {activeGame === 'butterfly' && (
           <ButterflyColorGame
             onEarnStar={() => handleEarnStar('butterfly')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
           />
         )}
       </main>

@@ -13,6 +13,7 @@ interface ShapesGameProps {
   mascot: MascotId;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 type ShapeId = 'circle' | 'square' | 'triangle' | 'star' | 'heart';
@@ -109,6 +110,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   mascot,
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
   const [roundIdx, setRoundIdx] = useState(0);
@@ -257,6 +259,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
           starsEarned={TOTAL_ROUNDS}
           onPlayAgain={handlePlayAgain}
           onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
         />
       )}
     </div>

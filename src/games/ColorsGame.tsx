@@ -13,6 +13,7 @@ interface ColorsGameProps {
   mascot: MascotId;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
 }
 
 interface ColorItem {
@@ -49,6 +50,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   mascot,
   onEarnStar,
   onOpenPhotoBooth,
+  onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
   const [roundIdx, setRoundIdx] = useState(0);
@@ -236,6 +238,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
           starsEarned={TOTAL_ROUNDS}
           onPlayAgain={handlePlayAgain}
           onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
         />
       )}
     </div>
