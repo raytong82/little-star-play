@@ -159,6 +159,12 @@ export const VOICE_CLIPS = {
     en: 'Wow! It looks so pretty! Fly away!',
   },
 
+  // Memory Match
+  memory_intro: {
+    yue: '反開兩張相同嘅卡片啦！',
+    en: 'Flip and match the pairs!',
+  },
+
   // Comparison wrong-answer feedback
   ans_bigger: { yue: '呢個係大啲嘅！', en: 'This one is bigger!' },
   ans_smaller: { yue: '呢個係細啲嘅！', en: 'This one is smaller!' },
@@ -224,6 +230,8 @@ export const UI_TEXT = {
   animals: { yue: '動物朋友', en: 'Animals' },
   party: { yue: '彩虹派對', en: 'Touch Party' },
   butterfly: { yue: '開心填色', en: 'Coloring' },
+  memory: { yue: '記憶配對', en: 'Memory' },
+  soundcards: { yue: '聲音卡片', en: 'Sound Cards' },
   doneFly: { yue: '完成！飛啦！', en: 'Done! Fly!' },
   paintAnother: { yue: '再油一個', en: 'Paint Again' },
   clearColors: { yue: '重新油色', en: 'Clear' },
@@ -252,6 +260,35 @@ export const UI_TEXT = {
     en: 'Defaults to 20s and applies to this session only.',
   },
   secondsShort: { yue: '秒', en: 's' },
+  memoryPairsSetting: { yue: '記憶配對卡片組數', en: 'Memory Game Pairs' },
+  memoryPairsNote: {
+    yue: '預設 3 組（共 6 張卡），可調校 2 至 8 組。',
+    en: 'Defaults to 3 pairs (6 cards), configurable from 2 to 8 pairs.',
+  },
+  pairsUnit: { yue: '組', en: 'pairs' },
+  cardsUnit: { yue: '張卡', en: 'cards' },
+  soundCardsSetting: { yue: '自訂聲音卡片（今次瀏覽器）', en: 'Custom Sound Cards (This Session)' },
+  soundCardsPrivacyNote: {
+    yue: '相片同聲音只會保留喺今次瀏覽器，唔會上傳或分享。關閉分頁後自動清除。',
+    en: 'Photos & sounds stay private in this browser session only and are never shared.',
+  },
+  soundCardNamePlaceholder: { yue: '卡片名稱（選填）', en: 'Card name (optional)' },
+  uploadPhoto: { yue: '選擇相片', en: 'Choose Photo' },
+  uploadSound: { yue: '選擇聲音', en: 'Choose Sound' },
+  addSoundCard: { yue: '加入聲音卡片', en: 'Add Sound Card' },
+  soundCardAdded: { yue: '已加入聲音卡片！', en: 'Sound card added!' },
+  soundCardUploadError: {
+    yue: '請選擇相片同聲音檔案。',
+    en: 'Please choose both a photo and a sound file.',
+  },
+  noSoundCardsYet: {
+    yue: '未有聲音卡片！打開設定上載今次遊戲嘅相片同聲音（只限本機，唔會分享）。',
+    en: 'No sound cards yet! Open Settings to upload a photo & sound for this session (private, never shared).',
+  },
+  openSettings: { yue: '打開設定', en: 'Open Settings' },
+  tapCardToPlaySound: { yue: '撳張卡片聽吓聲啦！', en: 'Tap a card to hear its sound!' },
+  sessionOnlyBadge: { yue: '只限今次·唔會分享', en: 'Session only · Private' },
+  uploadedCardsCount: { yue: '今次已上載卡片', en: 'Uploaded This Session' },
   resetProgress: { yue: '重設所有進度', en: 'Reset All Progress' },
   resetDone: { yue: '已重設進度！', en: 'Progress reset!' },
   exploreMode: { yue: '自由認識', en: 'Explore' },

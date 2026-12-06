@@ -6,6 +6,7 @@ import {
   MascotId,
   ProgressState,
   addStars,
+  clampMemoryPairs,
   loadProgress,
   loadSessionBubbleDuration,
   resetProgress,
@@ -13,12 +14,21 @@ import {
   saveSessionBubbleDuration,
   updateProgress,
 } from './storage/progressStore';
+import {
+  SessionSoundCard,
+  clearPersistedSessionSoundCards,
+  createSessionSoundCard,
+  loadSessionSoundCards,
+  removePersistedSessionSoundCard,
+  revokeSessionSoundCardUrls,
+} from './storage/sessionSoundCards';
 import { clearAllPhotos } from './storage/photoDb';
 import { TopBar } from './components/TopBar';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { MultiTouchLayer } from './components/MultiTouchLayer';
 import { AvatarCameraModal } from './components/AvatarCameraModal';
 import { PhotoBoothModal } from './components/PhotoBoothModal';
+import { ParentSettingsModal } from './components/ParentSettingsModal';
 import { PhotoAlbumModal } from './pages/PhotoAlbumModal';
 import { HomeScreen } from './pages/HomeScreen';
 import { NumbersGame } from './games/NumbersGame';
@@ -28,6 +38,8 @@ import { ComparisonGame } from './games/ComparisonGame';
 import { AnimalsGame } from './games/AnimalsGame';
 import { MultiTouchParty } from './games/MultiTouchParty';
 import { ButterflyColorGame } from './games/ButterflyColorGame';
+import { MemoryGame } from './games/MemoryGame';
+import { SoundCardsGame } from './games/SoundCardsGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -38,6 +50,8 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   animals: 'animals',
   party: 'party',
   butterfly: 'butterfly',
+  memory: 'memory',
+  soundcards: 'soundcards',
 };
 
 const AppShell: React.FC = () => {
@@ -46,11 +60,15 @@ const AppShell: React.FC = () => {
   const [bubbleDurationSeconds, setBubbleDurationSeconds] = useState<number>(() =>
     loadSessionBubbleDuration(),
   );
+  const [soundCards, setSoundCards] = useState<SessionSoundCard[]>(() =>
+    loadSessionSoundCards(),
+  );
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [photoBoothOpen, setPhotoBoothOpen] = useState(false);
   const [photoAlbumOpen, setPhotoAlbumOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [albumRefreshKey, setAlbumRefreshKey] = useState(0);
 
   // Protect against accidental browser Back button or closing the tab
@@ -92,10 +110,35 @@ const AppShell: React.FC = () => {
     setBubbleDurationSeconds(saveSessionBubbleDuration(seconds));
   };
 
+  const handleChangeMemoryPairs = (pairs: number) => {
+    setProgress(updateProgress({ memoryPairs: clampMemoryPairs(pairs) }));
+  };
+
+  const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
+    const newCard = await createSessionSoundCard(imageFile, audioFile, label);
+    setSoundCards((prev) => [...prev, newCard]);
+  };
+
+  const handleDeleteSoundCard = (id: string) => {
+    setSoundCards((prev) => {
+      const target = prev.find((c) => c.id === id);
+      if (target) {
+        revokeSessionSoundCardUrls(target);
+      }
+      return prev.filter((c) => c.id !== id);
+    });
+    removePersistedSessionSoundCard(id);
+  };
+
   const handleResetProgress = async () => {
     await clearAllPhotos();
     setProgress(resetProgress());
     setBubbleDurationSeconds(resetSessionBubbleDuration());
+    setSoundCards((prev) => {
+      prev.forEach(revokeSessionSoundCardUrls);
+      return [];
+    });
+    clearPersistedSessionSoundCards();
     setAlbumRefreshKey((k) => k + 1);
   };
 
@@ -122,14 +165,13 @@ const AppShell: React.FC = () => {
         {activeGame === null && (
           <HomeScreen
             progress={progress}
-            bubbleDurationSeconds={bubbleDurationSeconds}
-            onChangeBubbleDuration={handleChangeBubbleDuration}
+            soundCardCount={soundCards.length}
             onSelectGame={(g) => setActiveGame(g)}
             onSelectMascot={handleSelectMascot}
             onOpenAvatarCamera={() => setAvatarModalOpen(true)}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onOpenPhotoAlbum={() => setPhotoAlbumOpen(true)}
-            onResetProgress={handleResetProgress}
+            onOpenSettings={() => setSettingsModalOpen(true)}
           />
         )}
 
@@ -182,7 +224,7 @@ const AppShell: React.FC = () => {
           <MultiTouchParty
             mascot={progress.mascot}
             durationSeconds={bubbleDurationSeconds}
-            paused={exitModalOpen || photoBoothOpen}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('party')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -193,6 +235,25 @@ const AppShell: React.FC = () => {
           <ButterflyColorGame
             onEarnStar={() => handleEarnStar('butterfly')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'memory' && (
+          <MemoryGame
+            mascot={progress.mascot}
+            pairCount={progress.memoryPairs}
+            onEarnStar={() => handleEarnStar('memory')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'soundcards' && (
+          <SoundCardsGame
+            mascot={progress.mascot}
+            cards={soundCards}
+            onOpenSettings={() => setSettingsModalOpen(true)}
             onGoHome={handleConfirmGoHome}
           />
         )}
@@ -223,6 +284,19 @@ const AppShell: React.FC = () => {
         open={photoAlbumOpen}
         refreshKey={albumRefreshKey}
         onClose={() => setPhotoAlbumOpen(false)}
+      />
+
+      <ParentSettingsModal
+        open={settingsModalOpen}
+        bubbleDurationSeconds={bubbleDurationSeconds}
+        memoryPairs={progress.memoryPairs}
+        soundCards={soundCards}
+        onChangeBubbleDuration={handleChangeBubbleDuration}
+        onChangeMemoryPairs={handleChangeMemoryPairs}
+        onAddSoundCard={handleAddSoundCard}
+        onDeleteSoundCard={handleDeleteSoundCard}
+        onResetProgress={handleResetProgress}
+        onClose={() => setSettingsModalOpen(false)}
       />
     </div>
   );

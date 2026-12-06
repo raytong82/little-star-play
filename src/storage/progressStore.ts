@@ -1,7 +1,25 @@
 import { Language } from '../i18n/translations';
 
 export type MascotId = 'finny' | 'mimi' | 'pip';
-export type GameId = 'numbers' | 'colors' | 'shapes' | 'comparison' | 'animals' | 'party' | 'butterfly';
+export type GameId =
+  | 'numbers'
+  | 'colors'
+  | 'shapes'
+  | 'comparison'
+  | 'animals'
+  | 'party'
+  | 'butterfly'
+  | 'memory'
+  | 'soundcards';
+
+export const DEFAULT_MEMORY_PAIRS = 3;
+export const MIN_MEMORY_PAIRS = 2;
+export const MAX_MEMORY_PAIRS = 8;
+
+export function clampMemoryPairs(pairs: number): number {
+  if (!Number.isFinite(pairs)) return DEFAULT_MEMORY_PAIRS;
+  return Math.min(MAX_MEMORY_PAIRS, Math.max(MIN_MEMORY_PAIRS, Math.round(pairs)));
+}
 
 export interface ProgressState {
   language: Language;
@@ -10,6 +28,7 @@ export interface ProgressState {
   totalStars: number;
   starsByGame: Record<GameId, number>;
   avatarDataUrl: string | null;
+  memoryPairs: number;
   lastPlayed: number;
 }
 
@@ -28,8 +47,11 @@ export const DEFAULT_PROGRESS: ProgressState = {
     animals: 0,
     party: 0,
     butterfly: 0,
+    memory: 0,
+    soundcards: 0,
   },
   avatarDataUrl: null,
+  memoryPairs: DEFAULT_MEMORY_PAIRS,
   lastPlayed: Date.now(),
 };
 
@@ -42,6 +64,7 @@ export function loadProgress(): ProgressState {
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
+      memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
       starsByGame: {
         ...DEFAULT_PROGRESS.starsByGame,
         ...(parsed.starsByGame || {}),
@@ -69,6 +92,7 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
   const next: ProgressState = {
     ...current,
     ...patch,
+    memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }
       : current.starsByGame,

@@ -1,30 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Images, Minus, Plus, Settings, Star, Timer, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Camera, Images, Settings, Star } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
-import {
-  GameId,
-  MAX_BUBBLE_DURATION_SECONDS,
-  MIN_BUBBLE_DURATION_SECONDS,
-  MascotId,
-  ProgressState,
-} from '../storage/progressStore';
+import { GameId, MascotId, ProgressState } from '../storage/progressStore';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playPop } from '../audio/sfx';
 
 interface HomeScreenProps {
   progress: ProgressState;
-  bubbleDurationSeconds: number;
-  onChangeBubbleDuration: (seconds: number) => void;
+  soundCardCount: number;
   onSelectGame: (game: GameId) => void;
   onSelectMascot: (mascot: MascotId) => void;
   onOpenAvatarCamera: () => void;
   onOpenPhotoBooth: () => void;
   onOpenPhotoAlbum: () => void;
-  onResetProgress: () => void;
+  onOpenSettings: () => void;
 }
-
-const BUBBLE_DURATION_PRESETS = [10, 20, 30, 45, 60];
 
 const GAME_CARDS: {
   id: GameId;
@@ -82,22 +73,33 @@ const GAME_CARDS: {
     gradient: 'from-fuchsia-300 via-pink-300 to-amber-300',
     border: 'border-fuchsia-500',
   },
+  {
+    id: 'memory',
+    titleKey: 'memory',
+    emoji: '🃏',
+    gradient: 'from-indigo-400 via-violet-400 to-purple-500',
+    border: 'border-indigo-600',
+  },
+  {
+    id: 'soundcards',
+    titleKey: 'soundcards',
+    emoji: '🎵',
+    gradient: 'from-orange-300 via-rose-400 to-pink-500',
+    border: 'border-rose-600',
+  },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   progress,
-  bubbleDurationSeconds,
-  onChangeBubbleDuration,
+  soundCardCount,
   onSelectGame,
   onSelectMascot,
   onOpenAvatarCamera,
   onOpenPhotoBooth,
   onOpenPhotoAlbum,
-  onResetProgress,
+  onOpenSettings,
 }) => {
   const { lang, speak } = useLanguage();
-  const [showParentDrawer, setShowParentDrawer] = useState(false);
-  const [resetMessage, setResetMessage] = useState(false);
 
   // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -229,7 +231,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span className="font-black text-lg sm:text-2xl drop-shadow-sm">
                 {tUi(card.titleKey, lang)}
               </span>
-              {stars > 0 && (
+              {card.id === 'soundcards' && soundCardCount > 0 && (
+                <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-rose-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
+                  🎵 {soundCardCount}
+                </span>
+              )}
+              {card.id !== 'soundcards' && stars > 0 && (
                 <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-amber-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
                   <Star className="w-3.5 h-3.5 fill-yellow-400 text-amber-500" />
                   {stars}
@@ -277,7 +284,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             e.stopPropagation();
             if (didScrollRef.current) return;
             playPop(2);
-            setShowParentDrawer(true);
+            onOpenSettings();
           }}
           className="kid-btn flex items-center gap-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-4 border-slate-300 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-lg font-black cursor-pointer shrink-0"
           title={tUi('parentSettings', lang)}
@@ -287,119 +294,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span>{tUi('settingsBtn', lang)}</span>
         </button>
       </div>
-
-      {/* Parent Settings Modal */}
-      {showParentDrawer && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <div className="animate-pop-in w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-white border-4 border-slate-200 shadow-2xl p-6 text-center">
-            <h3 className="text-xl font-black text-slate-800 mb-2">
-              {tUi('parentSettings', lang)}
-            </h3>
-            <p className="text-sm text-slate-500 mb-4">{tUi('privacyNote', lang)}</p>
-
-            {/* Per-session Bubble Game Countdown Setting */}
-            <div className="mb-5 rounded-2xl bg-purple-50 border-2 border-purple-200 p-4 text-left">
-              <div className="flex items-center gap-2 text-purple-900 font-black text-sm sm:text-base mb-2.5">
-                <Timer className="w-5 h-5 text-purple-500 shrink-0" />
-                <span>{tUi('bubbleTimerSetting', lang)}</span>
-              </div>
-
-              {/* Quick preset buttons */}
-              <div className="grid grid-cols-5 gap-1.5 mb-3">
-                {BUBBLE_DURATION_PRESETS.map((sec) => {
-                  const active = bubbleDurationSeconds === sec;
-                  return (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => {
-                        playPop(2);
-                        onChangeBubbleDuration(sec);
-                      }}
-                      className={`rounded-xl py-2 font-black text-sm border-2 transition-all cursor-pointer ${
-                        active
-                          ? 'bg-purple-500 text-white border-purple-600 shadow'
-                          : 'bg-white text-purple-800 border-purple-200 hover:bg-purple-100'
-                      }`}
-                    >
-                      {sec}
-                      {tUi('secondsShort', lang)}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Fine-tuning -5s / +5s stepper */}
-              <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-purple-200 px-3 py-2">
-                <button
-                  type="button"
-                  disabled={bubbleDurationSeconds <= MIN_BUBBLE_DURATION_SECONDS}
-                  onClick={() => {
-                    playPop(1);
-                    onChangeBubbleDuration(bubbleDurationSeconds - 5);
-                  }}
-                  className="flex items-center justify-center w-10 h-10 rounded-xl bg-purple-100 hover:bg-purple-200 disabled:opacity-40 text-purple-800 font-black cursor-pointer disabled:cursor-not-allowed"
-                  aria-label="Decrease countdown by 5 seconds"
-                >
-                  <Minus className="w-5 h-5" />
-                </button>
-
-                <span className="font-black text-lg text-purple-950">
-                  {bubbleDurationSeconds}
-                  {tUi('secondsShort', lang)}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={bubbleDurationSeconds >= MAX_BUBBLE_DURATION_SECONDS}
-                  onClick={() => {
-                    playPop(3);
-                    onChangeBubbleDuration(bubbleDurationSeconds + 5);
-                  }}
-                  className="flex items-center justify-center w-10 h-10 rounded-xl bg-purple-100 hover:bg-purple-200 disabled:opacity-40 text-purple-800 font-black cursor-pointer disabled:cursor-not-allowed"
-                  aria-label="Increase countdown by 5 seconds"
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-xs text-purple-700/80 font-semibold mt-2">
-                {tUi('bubbleTimerNote', lang)}
-              </p>
-            </div>
-
-            {resetMessage && (
-              <div className="mb-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2 text-sm">
-                {tUi('resetDone', lang)}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                onResetProgress();
-                setResetMessage(true);
-                window.setTimeout(() => setResetMessage(false), 2000);
-              }}
-              className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-500 text-white font-black py-3.5 border-2 border-rose-600 mb-3 cursor-pointer"
-            >
-              <Trash2 className="w-5 h-5" />
-              <span>{tUi('resetProgress', lang)}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowParentDrawer(false)}
-              className="w-full rounded-2xl bg-slate-100 text-slate-700 font-bold py-3 cursor-pointer"
-            >
-              {tUi('close', lang)}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
