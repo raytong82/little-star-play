@@ -1,34 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Camera,
+  Eye,
   ImagePlus,
   LayoutGrid,
   Minus,
   Music,
   Play,
   Plus,
+  RefreshCw,
   Square,
   Timer,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import {
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_MEMORY_PAIRS,
+  MAX_MEMORY_PREVIEW_SECONDS,
   MIN_BUBBLE_DURATION_SECONDS,
   MIN_MEMORY_PAIRS,
+  MIN_MEMORY_PREVIEW_SECONDS,
 } from '../storage/progressStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
-import { playPop } from '../audio/sfx';
+import { playPop, playShutter } from '../audio/sfx';
 
 interface ParentSettingsModalProps {
   open: boolean;
   bubbleDurationSeconds: number;
   memoryPairs: number;
+  memoryPreviewSeconds: number;
   soundCards: SessionSoundCard[];
   onChangeBubbleDuration: (seconds: number) => void;
   onChangeMemoryPairs: (pairs: number) => void;
+  onChangeMemoryPreviewSeconds: (seconds: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onResetProgress: () => void;
@@ -37,14 +45,17 @@ interface ParentSettingsModalProps {
 
 const BUBBLE_DURATION_PRESETS = [10, 20, 30, 45, 60];
 const MEMORY_PAIR_PRESETS = [2, 3, 4, 5, 6];
+const MEMORY_PREVIEW_PRESETS = [0, 3, 5, 8, 10];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
   bubbleDurationSeconds,
   memoryPairs,
+  memoryPreviewSeconds,
   soundCards,
   onChangeBubbleDuration,
   onChangeMemoryPairs,
+  onChangeMemoryPreviewSeconds,
   onAddSoundCard,
   onDeleteSoundCard,
   onResetProgress,
@@ -61,9 +72,18 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'saving' | 'added' | 'error'>('idle');
   const [previewPlayingId, setPreviewPlayingId] = useState<string | null>(null);
 
+  // Inline camera state for capturing a sound card photo
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState(false);
+  const [cameraFlash, setCameraFlash] = useState(false);
+
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const deviceCameraInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const stopPreviewAudio = () => {
     if (previewAudioRef.current) {
@@ -72,6 +92,16 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
       previewAudioRef.current = null;
     }
     setPreviewPlayingId(null);
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
   };
 
   useEffect(() => {
@@ -89,17 +119,120 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   useEffect(() => {
     if (!open) {
       stopPreviewAudio();
+      stopCamera();
+      setCameraOpen(false);
       setUploadStatus('idle');
     }
   }, [open]);
 
   useEffect(() => {
+    if (!open || !cameraOpen) {
+      stopCamera();
+      return;
+    }
+
+    setCameraError(false);
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError(true);
+      return;
+    }
+
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({
+        video: {
+          facingMode: { ideal: cameraFacing },
+          width: { ideal: 640 },
+          height: { ideal: 640 },
+        },
+        audio: false,
+      })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCameraError(true);
+      });
+
+    return () => {
+      cancelled = true;
+      stopCamera();
+    };
+  }, [open, cameraOpen, cameraFacing]);
+
+  useEffect(() => {
     return () => {
       stopPreviewAudio();
+      stopCamera();
     };
   }, []);
 
   if (!open) return null;
+
+  const handleSnapCameraPhoto = () => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0) return;
+
+    playShutter();
+    setCameraFlash(true);
+    window.setTimeout(() => setCameraFlash(false), 180);
+
+    const size = 640;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const minDim = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - minDim) / 2;
+    const sy = (video.videoHeight - minDim) / 2;
+
+    if (cameraFacing === 'user') {
+      ctx.translate(size, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, size, size);
+
+    const finishWithFile = (file: File) => {
+      setImageFile(file);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
+      stopCamera();
+      setCameraOpen(false);
+      setUploadStatus('idle');
+    };
+
+    const fileName = `camera_${Date.now()}.jpg`;
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          finishWithFile(new File([blob], fileName, { type: 'image/jpeg' }));
+          return;
+        }
+        // Fallback if toBlob returns null
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const commaIdx = dataUrl.indexOf(',');
+        const binary = window.atob(dataUrl.slice(commaIdx + 1));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        finishWithFile(new File([bytes], fileName, { type: 'image/jpeg' }));
+      },
+      'image/jpeg',
+      0.85,
+    );
+  };
 
   const handleUploadSubmit = async () => {
     if (!imageFile || !audioFile) {
@@ -114,6 +247,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
       setImageFile(null);
       setAudioFile(null);
       if (imageInputRef.current) imageInputRef.current.value = '';
+      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
       if (audioInputRef.current) audioInputRef.current.value = '';
       setUploadStatus('added');
       window.setTimeout(() => {
@@ -297,6 +431,76 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           <p className="text-xs text-indigo-700/80 font-semibold mt-2">
             {tUi('memoryPairsNote', lang)}
           </p>
+
+          {/* Initial Card Preview Time */}
+          <div className="mt-4 pt-4 border-t border-indigo-200">
+            <div className="flex items-center gap-2 text-indigo-900 font-black text-sm sm:text-base mb-2.5">
+              <Eye className="w-5 h-5 text-indigo-500 shrink-0" />
+              <span>{tUi('memoryPreviewSetting', lang)}</span>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5 mb-3">
+              {MEMORY_PREVIEW_PRESETS.map((sec) => {
+                const active = memoryPreviewSeconds === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => {
+                      playPop(2);
+                      onChangeMemoryPreviewSeconds(sec);
+                    }}
+                    className={`rounded-xl py-2 font-black text-sm border-2 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-indigo-500 text-white border-indigo-600 shadow'
+                        : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                    }`}
+                  >
+                    {sec}
+                    {tUi('secondsShort', lang)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-indigo-200 px-3 py-2">
+              <button
+                type="button"
+                disabled={memoryPreviewSeconds <= MIN_MEMORY_PREVIEW_SECONDS}
+                onClick={() => {
+                  playPop(1);
+                  onChangeMemoryPreviewSeconds(memoryPreviewSeconds - 1);
+                }}
+                className="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-100 hover:bg-indigo-200 disabled:opacity-40 text-indigo-800 font-black cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Decrease initial card preview seconds"
+              >
+                <Minus className="w-5 h-5" />
+              </button>
+
+              <span className="font-black text-base sm:text-lg text-indigo-950">
+                {memoryPreviewSeconds === 0
+                  ? `0${tUi('secondsShort', lang)} (${tUi('previewOff', lang)})`
+                  : `${memoryPreviewSeconds}${tUi('secondsShort', lang)}`}
+              </span>
+
+              <button
+                type="button"
+                disabled={memoryPreviewSeconds >= MAX_MEMORY_PREVIEW_SECONDS}
+                onClick={() => {
+                  playPop(3);
+                  onChangeMemoryPreviewSeconds(memoryPreviewSeconds + 1);
+                }}
+                className="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-100 hover:bg-indigo-200 disabled:opacity-40 text-indigo-800 font-black cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Increase initial card preview seconds"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-indigo-700/80 font-semibold mt-2">
+              {tUi('memoryPreviewNote', lang)}
+            </p>
+          </div>
         </div>
 
         {/* 3. Custom Sound Cards (Session Only, Private) */}
@@ -320,53 +524,189 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
             className="w-full rounded-xl bg-white border-2 border-rose-200 px-3 py-2 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-rose-400 mb-2.5"
           />
 
-          <div className="grid grid-cols-2 gap-2 mb-2.5">
-            {/* Photo picker */}
-            <label className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2 py-2.5 text-center cursor-pointer">
-              {imagePreviewUrl ? (
-                <img
-                  src={imagePreviewUrl}
-                  alt="Preview"
-                  className="w-10 h-10 rounded-lg object-cover border border-rose-200"
-                />
-              ) : (
-                <ImagePlus className="w-6 h-6 text-rose-500" />
-              )}
-              <span className="text-xs font-black text-rose-900 truncate max-w-full">
-                {imageFile ? imageFile.name : tUi('uploadPhoto', lang)}
-              </span>
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setImageFile(file);
-                  setUploadStatus('idle');
-                }}
-              />
-            </label>
+          {/* Camera capture mode OR Photo + Sound pickers */}
+          {cameraOpen ? (
+            <div className="mb-2.5 rounded-2xl bg-white border-2 border-rose-300 p-3 text-center">
+              {!cameraError ? (
+                <>
+                  <div className="relative mx-auto w-full max-w-[240px] aspect-square rounded-2xl overflow-hidden bg-slate-900 border-4 border-rose-200 mb-3">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className={`w-full h-full object-cover ${
+                        cameraFacing === 'user' ? 'scale-x-[-1]' : ''
+                      }`}
+                    />
+                    {cameraFlash && <div className="absolute inset-0 bg-white/90" />}
+                  </div>
 
-            {/* Sound picker */}
-            <label className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2 py-2.5 text-center cursor-pointer">
-              <Music className="w-6 h-6 text-rose-500" />
-              <span className="text-xs font-black text-rose-900 truncate max-w-full">
-                {audioFile ? audioFile.name : tUi('uploadSound', lang)}
-              </span>
-              <input
-                ref={audioInputRef}
-                type="file"
-                accept="audio/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setAudioFile(file);
-                  setUploadStatus('idle');
-                }}
-              />
-            </label>
-          </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPop(1);
+                        setCameraFacing((curr) =>
+                          curr === 'environment' ? 'user' : 'environment',
+                        );
+                      }}
+                      className="flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-2 cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{tUi('switchCamera', lang)}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSnapCameraPhoto}
+                      className="kid-btn flex items-center justify-center gap-1 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs sm:text-sm py-2.5 px-2 border-2 border-pink-600 cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4 shrink-0" />
+                      <span>{tUi('takePhoto', lang)}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPop(0);
+                        stopCamera();
+                        setCameraOpen(false);
+                      }}
+                      className="flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-2 cursor-pointer"
+                    >
+                      <X className="w-4 h-4 shrink-0" />
+                      <span>{tUi('cancel', lang)}</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-2.5 py-2">
+                  <p className="text-xs font-bold text-slate-600">
+                    {tUi('cameraCardFallback', lang)}
+                  </p>
+                  <div className="flex items-center gap-2 w-full">
+                    <label className="kid-btn flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs py-2.5 px-3 border-2 border-pink-600 cursor-pointer">
+                      <Camera className="w-4 h-4 shrink-0" />
+                      <span>{tUi('useDeviceCamera', lang)}</span>
+                      <input
+                        ref={deviceCameraInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          if (file) {
+                            setImageFile(file);
+                            setCameraOpen(false);
+                            setUploadStatus('idle');
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPop(0);
+                        setCameraOpen(false);
+                      }}
+                      className="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-3 cursor-pointer"
+                    >
+                      {tUi('cancel', lang)}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {imagePreviewUrl && (
+                <div className="flex items-center justify-between gap-2 bg-white rounded-xl border-2 border-rose-200 p-2 mb-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={imagePreviewUrl}
+                      alt="Selected card preview"
+                      className="w-12 h-12 rounded-lg object-cover border border-rose-200 shrink-0"
+                    />
+                    <span className="text-xs font-black text-rose-950 truncate">
+                      {imageFile?.name.startsWith('camera_')
+                        ? tUi('cameraPhotoCaptured', lang)
+                        : imageFile?.name}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPop(0);
+                      setImageFile(null);
+                      if (imageInputRef.current) imageInputRef.current.value = '';
+                      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
+                    }}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer shrink-0"
+                    aria-label="Clear selected photo"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                {/* Choose Photo from files */}
+                <label className="flex items-center justify-center gap-1.5 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2.5 py-2.5 text-center cursor-pointer">
+                  <ImagePlus className="w-5 h-5 text-rose-500 shrink-0" />
+                  <span className="text-xs font-black text-rose-900 truncate">
+                    {tUi('uploadPhoto', lang)}
+                  </span>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      setImageFile(file);
+                      setUploadStatus('idle');
+                    }}
+                  />
+                </label>
+
+                {/* Take Photo with Camera */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPop(2);
+                    setCameraOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2.5 py-2.5 text-center cursor-pointer"
+                >
+                  <Camera className="w-5 h-5 text-rose-500 shrink-0" />
+                  <span className="text-xs font-black text-rose-900 truncate">
+                    {tUi('takeCardPhoto', lang)}
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* Sound picker */}
+          <label className="flex items-center justify-center gap-2 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-3 py-2.5 text-center cursor-pointer mb-2.5">
+            <Music className="w-5 h-5 text-rose-500 shrink-0" />
+            <span className="text-xs font-black text-rose-900 truncate">
+              {audioFile ? audioFile.name : tUi('uploadSound', lang)}
+            </span>
+            <input
+              ref={audioInputRef}
+              type="file"
+              accept="audio/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setAudioFile(file);
+                setUploadStatus('idle');
+              }}
+            />
+          </label>
 
           {uploadStatus === 'added' && (
             <div className="mb-2.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-1.5 px-3 text-xs text-center">
@@ -464,6 +804,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           type="button"
           onClick={() => {
             stopPreviewAudio();
+            stopCamera();
+            setCameraOpen(false);
             onResetProgress();
             setResetMessage(true);
             window.setTimeout(() => setResetMessage(false), 2000);
@@ -478,6 +820,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           type="button"
           onClick={() => {
             stopPreviewAudio();
+            stopCamera();
+            setCameraOpen(false);
             onClose();
           }}
           className="w-full rounded-2xl bg-slate-100 text-slate-700 font-bold py-3 cursor-pointer"

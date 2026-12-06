@@ -21,6 +21,18 @@ export function clampMemoryPairs(pairs: number): number {
   return Math.min(MAX_MEMORY_PAIRS, Math.max(MIN_MEMORY_PAIRS, Math.round(pairs)));
 }
 
+export const DEFAULT_MEMORY_PREVIEW_SECONDS = 5;
+export const MIN_MEMORY_PREVIEW_SECONDS = 0;
+export const MAX_MEMORY_PREVIEW_SECONDS = 20;
+
+export function clampMemoryPreviewSeconds(seconds: number): number {
+  if (!Number.isFinite(seconds)) return DEFAULT_MEMORY_PREVIEW_SECONDS;
+  return Math.min(
+    MAX_MEMORY_PREVIEW_SECONDS,
+    Math.max(MIN_MEMORY_PREVIEW_SECONDS, Math.round(seconds)),
+  );
+}
+
 export interface ProgressState {
   language: Language;
   muted: boolean;
@@ -29,6 +41,7 @@ export interface ProgressState {
   starsByGame: Record<GameId, number>;
   avatarDataUrl: string | null;
   memoryPairs: number;
+  memoryPreviewSeconds: number;
   lastPlayed: number;
 }
 
@@ -52,6 +65,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
+  memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
   lastPlayed: Date.now(),
 };
 
@@ -65,6 +79,9 @@ export function loadProgress(): ProgressState {
       ...DEFAULT_PROGRESS,
       ...parsed,
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
+      memoryPreviewSeconds: clampMemoryPreviewSeconds(
+        parsed.memoryPreviewSeconds ?? DEFAULT_MEMORY_PREVIEW_SECONDS,
+      ),
       starsByGame: {
         ...DEFAULT_PROGRESS.starsByGame,
         ...(parsed.starsByGame || {}),
@@ -93,6 +110,9 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
     ...current,
     ...patch,
     memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
+    memoryPreviewSeconds: clampMemoryPreviewSeconds(
+      patch.memoryPreviewSeconds ?? current.memoryPreviewSeconds,
+    ),
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }
       : current.starsByGame,

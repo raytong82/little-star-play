@@ -7,6 +7,7 @@ import {
   ProgressState,
   addStars,
   clampMemoryPairs,
+  clampMemoryPreviewSeconds,
   loadProgress,
   loadSessionBubbleDuration,
   resetProgress,
@@ -112,6 +113,10 @@ const AppShell: React.FC = () => {
 
   const handleChangeMemoryPairs = (pairs: number) => {
     setProgress(updateProgress({ memoryPairs: clampMemoryPairs(pairs) }));
+  };
+
+  const handleChangeMemoryPreviewSeconds = (seconds: number) => {
+    setProgress(updateProgress({ memoryPreviewSeconds: clampMemoryPreviewSeconds(seconds) }));
   };
 
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
@@ -243,6 +248,8 @@ const AppShell: React.FC = () => {
           <MemoryGame
             mascot={progress.mascot}
             pairCount={progress.memoryPairs}
+            previewSeconds={progress.memoryPreviewSeconds}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('memory')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -290,9 +297,11 @@ const AppShell: React.FC = () => {
         open={settingsModalOpen}
         bubbleDurationSeconds={bubbleDurationSeconds}
         memoryPairs={progress.memoryPairs}
+        memoryPreviewSeconds={progress.memoryPreviewSeconds}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
         onChangeMemoryPairs={handleChangeMemoryPairs}
+        onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
         onResetProgress={handleResetProgress}

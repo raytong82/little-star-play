@@ -1,9 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Volume2 } from 'lucide-react';
+import { Eye, Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { Language, tVoice } from '../i18n/translations';
-import { DEFAULT_MEMORY_PAIRS, MascotId, clampMemoryPairs } from '../storage/progressStore';
+import { Language, tUi, tVoice } from '../i18n/translations';
+import {
+  DEFAULT_MEMORY_PAIRS,
+  DEFAULT_MEMORY_PREVIEW_SECONDS,
+  MascotId,
+  clampMemoryPairs,
+  clampMemoryPreviewSeconds,
+} from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
@@ -12,6 +18,8 @@ import { playRandomPraise } from '../audio/audioManager';
 interface MemoryGameProps {
   mascot: MascotId;
   pairCount?: number;
+  previewSeconds?: number;
+  paused?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -208,11 +216,14 @@ const CuteShapeCardSvg: React.FC<{ shape: ShapeKind; fill: string; stroke: strin
 export const MemoryGame: React.FC<MemoryGameProps> = ({
   mascot,
   pairCount = DEFAULT_MEMORY_PAIRS,
+  previewSeconds = DEFAULT_MEMORY_PREVIEW_SECONDS,
+  paused = false,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
 }) => {
   const effectivePairs = clampMemoryPairs(pairCount);
+  const effectivePreviewSeconds = clampMemoryPreviewSeconds(previewSeconds);
   const { lang, speak } = useLanguage();
   const [deck, setDeck] = useState<DeckCard[]>(() => makeMemoryDeck(effectivePairs));
   const [flippedUids, setFlippedUids] = useState<string[]>([]);
@@ -220,10 +231,15 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   const [checking, setChecking] = useState(false);
   const [mood, setMood] = useState<MascotMood>('idle');
   const [completed, setCompleted] = useState(false);
+  const [previewTimeLeft, setPreviewTimeLeft] = useState(effectivePreviewSeconds);
+  const [roundId, setRoundId] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
+  const wasPreviewingRef = useRef(effectivePreviewSeconds > 0);
+
+  const isPreviewing = previewTimeLeft > 0;
 
   useEffect(() => {
     langRef.current = lang;
@@ -243,7 +259,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   }, [clearTimers]);
 
   const resetGame = useCallback(
-    (pairs: number) => {
+    (pairs: number, previewSec: number) => {
       clearTimers();
       setDeck(makeMemoryDeck(pairs));
       setFlippedUids([]);
@@ -251,17 +267,47 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       setChecking(false);
       setMood('idle');
       setCompleted(false);
+      wasPreviewingRef.current = previewSec > 0;
+      setPreviewTimeLeft(previewSec);
+      setRoundId((r) => r + 1);
       speak('memory_intro', true);
     },
     [clearTimers, speak],
   );
 
   useEffect(() => {
-    resetGame(effectivePairs);
-  }, [effectivePairs, resetGame]);
+    resetGame(effectivePairs, effectivePreviewSeconds);
+  }, [effectivePairs, effectivePreviewSeconds, resetGame]);
+
+  // Initial card preview countdown
+  useEffect(() => {
+    if (!isPreviewing || paused) return;
+
+    const interval = window.setInterval(() => {
+      setPreviewTimeLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [isPreviewing, paused, roundId]);
+
+  // Play a gentle pop once when preview transitions from > 0 to 0
+  useEffect(() => {
+    if (wasPreviewingRef.current && previewTimeLeft === 0) {
+      wasPreviewingRef.current = false;
+      playPop(1);
+    } else if (previewTimeLeft > 0) {
+      wasPreviewingRef.current = true;
+    }
+  }, [previewTimeLeft]);
 
   const handleCardTap = (card: DeckCard) => {
-    if (checking || completed) return;
+    if (isPreviewing || checking || completed) return;
     if (flippedUids.includes(card.uid) || matchedPairIds.includes(card.pairId)) return;
 
     playPop(flippedUids.length === 0 ? 2 : 3);
@@ -304,7 +350,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
               }, 900),
             );
           }
-        }, 380),
+        }, 750),
       );
     } else {
       timersRef.current.push(
@@ -312,7 +358,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           if (!mountedRef.current) return;
           setMood('encourage');
           playGentleTryAgain();
-        }, 350),
+        }, 750),
       );
       timersRef.current.push(
         window.setTimeout(() => {
@@ -320,7 +366,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           setFlippedUids([]);
           setChecking(false);
           setMood('idle');
-        }, 980),
+        }, 1650),
       );
     }
   };
@@ -363,17 +409,37 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
 
       {/* Mascot & Prompt Banner */}
       <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-4 sm:px-5 py-2.5 sm:py-3 shadow-md border-4 border-indigo-200 my-2 shrink-0">
-        <MascotSvg id={mascot} mood={mood} size={74} />
-        <button
-          type="button"
-          onClick={() => speak('memory_intro', true)}
-          className="flex items-center gap-2 text-left cursor-pointer"
-        >
-          <span className="text-lg sm:text-2xl font-black text-indigo-950">
-            {tVoice('memory_intro', lang)}
-          </span>
-          <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-indigo-500 shrink-0" />
-        </button>
+        <MascotSvg id={mascot} mood={isPreviewing ? 'happy' : mood} size={74} />
+        {isPreviewing ? (
+          <div className="flex items-center gap-2.5">
+            <Eye className="w-6 h-6 sm:w-7 sm:h-7 text-amber-500 shrink-0" />
+            <span className="text-lg sm:text-2xl font-black text-indigo-950">
+              {tUi('memoryPreviewPrompt', lang)}
+            </span>
+            <span
+              className={`inline-flex items-center justify-center rounded-full px-3 py-0.5 font-black text-base sm:text-xl text-white shrink-0 ${
+                previewTimeLeft <= 2
+                  ? 'bg-rose-500 animate-pulse'
+                  : 'bg-amber-500'
+              }`}
+              aria-live="polite"
+            >
+              {previewTimeLeft}
+              {tUi('secondsShort', lang)}
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => speak('memory_intro', true)}
+            className="flex items-center gap-2 text-left cursor-pointer"
+          >
+            <span className="text-lg sm:text-2xl font-black text-indigo-950">
+              {tVoice('memory_intro', lang)}
+            </span>
+            <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-indigo-500 shrink-0" />
+          </button>
+        )}
       </div>
 
       {/* Flipping Card Grid */}
@@ -381,16 +447,18 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         <div className={`grid ${gridClasses} gap-3 sm:gap-4 w-full`}>
           {deck.map((card) => {
             const isMatched = matchedPairIds.includes(card.pairId);
-            const isFlipped = isMatched || flippedUids.includes(card.uid);
+            const isFlipped = isPreviewing || isMatched || flippedUids.includes(card.uid);
 
             return (
               <button
                 key={card.uid}
                 type="button"
                 onClick={() => handleCardTap(card)}
-                disabled={isMatched}
+                disabled={isMatched || isPreviewing}
                 aria-label={isFlipped ? card.label[lang] : 'Memory card'}
-                className={`memory-card-perspective ${cardHeightClass} w-full cursor-pointer focus:outline-none`}
+                className={`memory-card-perspective ${cardHeightClass} w-full ${
+                  isMatched || isPreviewing ? 'cursor-default' : 'cursor-pointer'
+                } focus:outline-none`}
               >
                 <div className={`memory-card-inner ${isFlipped ? 'is-flipped' : ''}`}>
                   {/* Card Back (face-down) */}
@@ -440,7 +508,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         <RoundCompleteOverlay
           mascot={mascot}
           starsEarned={effectivePairs}
-          onPlayAgain={() => resetGame(effectivePairs)}
+          onPlayAgain={() => resetGame(effectivePairs, effectivePreviewSeconds)}
           onOpenPhotoBooth={onOpenPhotoBooth}
           onGoHome={onGoHome}
         />
