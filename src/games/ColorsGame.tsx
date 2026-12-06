@@ -7,7 +7,7 @@ import { MascotId } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
-import { playRandomPraise } from '../audio/audioManager';
+import { playRandomPraise, playVoiceSequence } from '../audio/audioManager';
 
 interface ColorsGameProps {
   mascot: MascotId;
@@ -106,7 +106,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       setWrongId(item.id);
       setMood('encourage');
       playGentleTryAgain();
-      speak('try_again', false);
+      playVoiceSequence([item.nameClip, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongId(null);
         setMood('idle');

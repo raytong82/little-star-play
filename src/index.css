@@ -99,6 +99,47 @@
   animation: sparkleFade 0.55s ease-out forwards;
 }
 
+@keyframes butterflyFlap {
+  0%, 100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.45);
+  }
+}
+
+@keyframes butterflyFlyAway {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(-45px, -45px) scale(1.05) rotate(-14deg);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(65px, -135px) scale(0.95) rotate(16deg);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(-30px, -240px) scale(0.8) rotate(-10deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(90px, -380px) scale(0.45) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.animate-butterfly-flap {
+  transform-origin: center;
+  animation: butterflyFlap 0.24s ease-in-out infinite;
+}
+
+.animate-butterfly-fly {
+  animation: butterflyFlyAway 2.8s cubic-bezier(0.35, 0.1, 0.25, 1) forwards;
+}
+
 /* Chunky toddler-friendly 3D push button feel */
 .kid-btn {
   transition: transform 0.12s ease, box-shadow 0.12s ease;

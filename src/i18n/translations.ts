@@ -144,6 +144,26 @@ export const VOICE_CLIPS = {
     yue: '用兩隻手仔一齊篤爆啲泡泡啦！',
     en: 'Use both hands to pop all the bubbles!',
   },
+
+  // Butterfly Coloring Game
+  butterfly_intro: {
+    yue: '揀隻顏色幫蝴蝶油上靚靚顏色啦！油好就撳完成比佢飛！',
+    en: 'Pick a color and paint the butterfly! Tap Done to make it fly!',
+  },
+  butterfly_fly: {
+    yue: '嘩！隻蝴蝶好靚呀！飛高高啦！',
+    en: 'Wow! Your butterfly is so pretty! Fly away!',
+  },
+
+  // Comparison wrong-answer feedback
+  ans_bigger: { yue: '呢個係大啲嘅！', en: 'This one is bigger!' },
+  ans_smaller: { yue: '呢個係細啲嘅！', en: 'This one is smaller!' },
+  ans_more: { yue: '呢邊係多啲嘅！', en: 'This side has more!' },
+  ans_less: { yue: '呢邊係少啲嘅！', en: 'This side has less!' },
+  ans_taller: { yue: '呢個係高啲嘅！', en: 'This one is taller!' },
+  ans_shorter_height: { yue: '呢個係矮啲嘅！', en: 'This one is shorter!' },
+  ans_longer: { yue: '呢條係長啲嘅！', en: 'This one is longer!' },
+  ans_shorter_len: { yue: '呢條係短啲嘅！', en: 'This one is shorter!' },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -157,6 +177,10 @@ export const UI_TEXT = {
   comparison: { yue: '比一比', en: 'Compare' },
   animals: { yue: '動物朋友', en: 'Animals' },
   party: { yue: '彩虹派對', en: 'Touch Party' },
+  butterfly: { yue: '蝴蝶填色', en: 'Butterfly' },
+  doneFly: { yue: '完成！飛啦！', en: 'Done! Fly!' },
+  paintAnother: { yue: '再畫一隻', en: 'Paint Again' },
+  clearColors: { yue: '重新油色', en: 'Clear' },
   photoBooth: { yue: '開心自拍', en: 'Selfie Booth' },
   photoAlbum: { yue: '我嘅相簿', en: 'My Album' },
   myAvatar: { yue: '我嘅頭像', en: 'My Avatar' },

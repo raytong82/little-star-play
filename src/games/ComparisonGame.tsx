@@ -7,7 +7,7 @@ import { MascotId } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playGentleTryAgain, playSuccessChime } from '../audio/sfx';
-import { playRandomPraise } from '../audio/audioManager';
+import { playRandomPraise, playVoiceSequence } from '../audio/audioManager';
 
 interface ComparisonGameProps {
   mascot: MascotId;
@@ -34,6 +34,15 @@ const SCENARIOS: { kind: ComparisonKind; questionClip: VoiceClipId; emojis: stri
   { kind: 'taller', questionClip: 'q_taller', emojis: ['🦒', '🌲', '🚀', '🏰'] },
   { kind: 'longer', questionClip: 'q_longer', emojis: ['🚂', '🐛', '🌈', '🖍️'] },
 ];
+
+const WRONG_SIDE_CLIP: Record<ComparisonKind, VoiceClipId> = {
+  bigger: 'ans_smaller',
+  smaller: 'ans_bigger',
+  more: 'ans_less',
+  less: 'ans_more',
+  taller: 'ans_shorter_height',
+  longer: 'ans_shorter_len',
+};
 
 function makeRound(roundIdx: number): ComparisonRound {
   const scenario = SCENARIOS[(roundIdx + Math.floor(Math.random() * 2)) % SCENARIOS.length];
@@ -100,7 +109,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
       setWrongSide(side);
       setMood('encourage');
       playGentleTryAgain();
-      speak('try_again', false);
+      playVoiceSequence([WRONG_SIDE_CLIP[round.kind], 'try_again'], lang);
       window.setTimeout(() => {
         setWrongSide(null);
         setMood('idle');

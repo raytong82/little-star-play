@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -7,7 +7,7 @@ import { MascotId } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
-import { playRandomPraise } from '../audio/audioManager';
+import { playRandomPraise, playVoice, playVoiceSequence } from '../audio/audioManager';
 
 interface NumbersGameProps {
   mascot: MascotId;
@@ -25,7 +25,6 @@ interface RoundData {
 }
 
 function makeRound(roundIndex: number): RoundData {
-  // Keep counts gentle for 3-year-olds (1..6 early, up to 8 later)
   const maxNum = roundIndex < 2 ? 5 : 8;
   const target = Math.floor(Math.random() * maxNum) + 1;
   const emoji = ITEM_EMOJIS[Math.floor(Math.random() * ITEM_EMOJIS.length)];
@@ -48,16 +47,31 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   const [roundIdx, setRoundIdx] = useState(0);
   const [round, setRound] = useState<RoundData>(() => makeRound(0));
   const [countedIndices, setCountedIndices] = useState<number[]>([]);
+  const [reviewCount, setReviewCount] = useState<number | null>(null);
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongOption, setWrongOption] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const mountedRef = useRef(true);
+  const langRef = useRef(lang);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const startRound = useCallback(
     (idx: number) => {
       const next = makeRound(idx);
       setRound(next);
       setCountedIndices([]);
+      setReviewCount(null);
       setMood('idle');
       setWrongOption(null);
       setLocked(false);
@@ -81,7 +95,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     });
   };
 
-  const handlePickNumber = (num: number) => {
+  const handlePickNumber = async (num: number) => {
     if (locked) return;
     if (num === round.target) {
       setLocked(true);
@@ -89,26 +103,44 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       playSuccessChime();
       onEarnStar();
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
-      playRandomPraise(lang);
 
-      window.setTimeout(() => {
-        if (roundIdx + 1 >= TOTAL_ROUNDS) {
-          setCompleted(true);
-        } else {
-          const nextIdx = roundIdx + 1;
-          setRoundIdx(nextIdx);
-          startRound(nextIdx);
-        }
-      }, 1350);
+      // Brief celebration praise first
+      await playRandomPraise(langRef.current);
+      if (!mountedRef.current) return;
+
+      // Count 1 by 1 with audio & visual highlight up to the correct number!
+      setCountedIndices([]);
+      for (let step = 1; step <= round.target; step++) {
+        if (!mountedRef.current) return;
+        setReviewCount(step);
+        setCountedIndices(Array.from({ length: step }, (_, i) => i));
+        playPop(step);
+        await playVoice(`num_${step}` as VoiceClipId, langRef.current);
+        if (!mountedRef.current) return;
+        await new Promise((r) => window.setTimeout(r, 180));
+      }
+
+      if (!mountedRef.current) return;
+      await new Promise((r) => window.setTimeout(r, 350));
+      if (!mountedRef.current) return;
+
+      if (roundIdx + 1 >= TOTAL_ROUNDS) {
+        setCompleted(true);
+      } else {
+        const nextIdx = roundIdx + 1;
+        setRoundIdx(nextIdx);
+        startRound(nextIdx);
+      }
     } else {
       setWrongOption(num);
       setMood('encourage');
       playGentleTryAgain();
-      speak('try_again', false);
+      // Say out loud what wrong number was chosen, then encourage trying again
+      playVoiceSequence([`num_${num}` as VoiceClipId, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongOption(null);
         setMood('idle');
-      }, 600);
+      }, 700);
     }
   };
 
@@ -148,7 +180,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
           className="flex items-center gap-2 text-left cursor-pointer"
         >
           <span className="text-xl sm:text-3xl font-black text-sky-900">
-            {tVoice('q_count', lang)}
+            {reviewCount !== null ? `${reviewCount}!` : tVoice('q_count', lang)}
           </span>
           <Volume2 className="w-7 h-7 text-sky-500 shrink-0" />
         </button>
@@ -160,6 +192,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
           {Array.from({ length: round.target }).map((_, i) => {
             const countedOrder = countedIndices.indexOf(i);
             const isCounted = countedOrder !== -1;
+            const isActiveReview = reviewCount === i + 1;
             return (
               <button
                 key={`${roundIdx}-${i}`}
@@ -169,14 +202,22 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                   handleTapItem(i);
                 }}
                 className={`relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-3xl transition-transform cursor-pointer ${
-                  isCounted
-                    ? 'bg-yellow-100 ring-4 ring-yellow-400 scale-110'
-                    : 'bg-sky-50 hover:scale-105'
+                  isActiveReview
+                    ? 'bg-emerald-200 ring-4 ring-emerald-500 scale-125 shadow-lg'
+                    : isCounted
+                      ? 'bg-yellow-100 ring-4 ring-yellow-400 scale-110'
+                      : 'bg-sky-50 hover:scale-105'
                 }`}
               >
                 <span className="text-5xl sm:text-6xl leading-none">{round.emoji}</span>
                 {isCounted && (
-                  <span className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-amber-400 text-amber-950 font-black text-lg flex items-center justify-center shadow">
+                  <span
+                    className={`absolute -top-2 -right-2 w-8 h-8 rounded-full font-black text-lg flex items-center justify-center shadow ${
+                      isActiveReview
+                        ? 'bg-emerald-500 text-white scale-110'
+                        : 'bg-amber-400 text-amber-950'
+                    }`}
+                  >
                     {countedOrder + 1}
                   </span>
                 )}

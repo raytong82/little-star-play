@@ -53,3 +53,11 @@
 - [x] Push initial commit (`3075261`) to `main` branch
 - [x] Set `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` GitHub Actions secrets
 - [x] Add `VERCEL_TOKEN` secret in GitHub Actions and verify auto-deploy run (Run #47548208983 passed in 45s)
+
+## Phase 8: Mobile Polish, Audio Feedback & Butterfly Coloring Game
+- [x] Make `TopBar` compact & responsive for narrow mobile screens (fits down to 320px)
+- [x] Fix HomeScreen scroll vs tap (`onClick` + pointer movement guard + `touch-pan-y`) so scrolling never accidentally launches a game
+- [x] Add **Butterfly Coloring & Flying Game** (`src/games/ButterflyColorGame.tsx`) with color palette, finger painting, and "Done! Fly!" animation
+- [x] Speak wrong answer aloud before "try again" across all quiz games (Numbers, Colors, Shapes, Comparisons, Animals)
+- [x] Add 1-by-1 animated count-aloud review at the end of every Numbers round
+- [x] Generate 20 new Cantonese & English MP3 clips (164 total) and push to `main`

@@ -24,6 +24,7 @@ import { ShapesGame } from './games/ShapesGame';
 import { ComparisonGame } from './games/ComparisonGame';
 import { AnimalsGame } from './games/AnimalsGame';
 import { MultiTouchParty } from './games/MultiTouchParty';
+import { ButterflyColorGame } from './games/ButterflyColorGame';
 import { stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -33,6 +34,7 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   comparison: 'comparison',
   animals: 'animals',
   party: 'party',
+  butterfly: 'butterfly',
 };
 
 const AppShell: React.FC = () => {
@@ -159,6 +161,13 @@ const AppShell: React.FC = () => {
 
         {activeGame === 'party' && (
           <MultiTouchParty onEarnStar={() => handleEarnStar('party')} />
+        )}
+
+        {activeGame === 'butterfly' && (
+          <ButterflyColorGame
+            onEarnStar={() => handleEarnStar('butterfly')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+          />
         )}
       </main>
 

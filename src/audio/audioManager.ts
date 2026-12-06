@@ -108,3 +108,60 @@ export function playRandomPraise(lang: Language): Promise<void> {
   const pick = choices[Math.floor(Math.random() * choices.length)];
   return playVoice(pick, lang);
 }
+
+/**
+ * Plays a sequence of voice clips one after another (e.g., wrong answer name + "try again").
+ * Stops early if another voice playback interrupts it.
+ */
+export async function playVoiceSequence(clips: VoiceClipId[], lang: Language): Promise<void> {
+  if (muted || clips.length === 0) return;
+  stopVoice();
+  const seqToken = playToken;
+
+  for (const clipId of clips) {
+    if (muted || playToken !== seqToken) return;
+    await playVoiceInternal(clipId, lang, seqToken);
+  }
+}
+
+function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: number): Promise<void> {
+  unlockSfx();
+  if (muted || playToken !== expectedToken) return Promise.resolve();
+
+  const src = `/audio/${lang}/${clipId}.mp3`;
+  const fallbackText = VOICE_CLIPS[clipId][lang];
+
+  return new Promise((resolve) => {
+    const audio = new Audio(src);
+    currentAudio = audio;
+
+    const cleanup = () => {
+      if (currentAudio === audio) {
+        currentAudio = null;
+      }
+    };
+
+    audio.onended = () => {
+      cleanup();
+      resolve();
+    };
+
+    audio.onerror = () => {
+      cleanup();
+      if (playToken !== expectedToken) {
+        resolve();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(resolve);
+    };
+
+    audio.play().catch(() => {
+      cleanup();
+      if (playToken !== expectedToken) {
+        resolve();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(resolve);
+    });
+  });
+}

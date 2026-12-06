@@ -11,15 +11,16 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 
 ## Features
 - **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages at any moment—even mid-game—and the active prompt immediately replays in the selected language.
-- **Pre-Generated Friendly Voice Audio**: 144 bundled MP3 clips (`zh-HK-HiuMaanNeural` for Cantonese + `en-US-AnaNeural` for English) plus Web Audio sound effects and automatic Web Speech API fallback.
+- **Pre-Generated Friendly Voice Audio**: 164 bundled MP3 clips (`zh-HK-HiuMaanNeural` for Cantonese + `en-US-AnaNeural` for English) plus Web Audio sound effects and automatic Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (小鯊魚芬尼), Mimi (米米兔), and Pip (星星狐皮皮).
-- **6 Toddler-Friendly Modules**:
-  1. **Numbers (數數字)** — tap to count 1–8 aloud and pick the matching number.
-  2. **Colors (認顏色)** — pop glossy balloons matching the spoken color.
+- **7 Toddler-Friendly Modules**:
+  1. **Numbers (數數字)** — tap to count 1–8 aloud, pick the matching number, and count 1-by-1 with audio at the end of each round.
+  2. **Colors (認顏色)** — pop glossy balloons matching the spoken color (wrong taps speak the chosen color aloud).
   3. **Shapes (認形狀)** — match circle, square, triangle, star, and heart silhouettes.
   4. **Comparison (比一比)** — big/small, more/less, tall/short, long/short.
   5. **Animals (動物朋友)** — explore mode (names + sounds) and quiz mode.
-  6. **Multi-Touch Rainbow Party (彩虹派對)** — pop bubbles and draw rainbow trails with multiple fingers simultaneously.
+  6. **Butterfly Coloring (蝴蝶填色)** — pick colors, tap or swipe to paint the butterfly's wings, then tap **Done! Fly!** to watch it flap and fly away.
+  7. **Multi-Touch Rainbow Party (彩虹派對)** — pop bubbles and draw rainbow trails with multiple fingers simultaneously.
 - **Local Camera & Selfie Fun (100% Private)**: Take a selfie profile avatar and snap celebration photos with mascot frames & stickers saved locally in browser `IndexedDB` (never uploaded).
 - **Accidental Quit / Back Protection**: In-app Home/Back button, browser Back (`popstate`), and tab close (`beforeunload`) always ask for confirmation.
 - **Browser Cache Persistence**: Stars, language, mascot, avatar, and selfie album persist automatically across reloads.

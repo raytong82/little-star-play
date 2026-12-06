@@ -1,7 +1,7 @@
 import { Language } from '../i18n/translations';
 
 export type MascotId = 'finny' | 'mimi' | 'pip';
-export type GameId = 'numbers' | 'colors' | 'shapes' | 'comparison' | 'animals' | 'party';
+export type GameId = 'numbers' | 'colors' | 'shapes' | 'comparison' | 'animals' | 'party' | 'butterfly';
 
 export interface ProgressState {
   language: Language;
@@ -27,6 +27,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     comparison: 0,
     animals: 0,
     party: 0,
+    butterfly: 0,
   },
   avatarDataUrl: null,
   lastPlayed: Date.now(),

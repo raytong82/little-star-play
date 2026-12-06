@@ -59,6 +59,13 @@ const GAME_CARDS: {
     border: 'border-blue-500',
   },
   {
+    id: 'butterfly',
+    titleKey: 'butterfly',
+    emoji: '🦋',
+    gradient: 'from-cyan-300 via-sky-300 to-indigo-400',
+    border: 'border-indigo-500',
+  },
+  {
     id: 'party',
     titleKey: 'party',
     emoji: '🌈',
@@ -81,11 +88,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [resetMessage, setResetMessage] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
 
+  // Track pointer movement so scrolling never accidentally triggers a game card tap
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didScrollRef = useRef(false);
+
   useEffect(() => {
-    // Remember welcome prompt so toggling language on Home speaks the greeting
     speak('welcome', true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleContainerPointerDown = (e: React.PointerEvent) => {
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    didScrollRef.current = false;
+  };
+
+  const handleContainerPointerMove = (e: React.PointerEvent) => {
+    if (!pointerStartRef.current) return;
+    const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+    const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      didScrollRef.current = true;
+    }
+  };
 
   const handleParentHoldStart = () => {
     holdTimerRef.current = window.setTimeout(() => {
@@ -102,19 +126,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4 overflow-y-auto">
+    <div
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handleContainerPointerMove}
+      className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4 overflow-y-auto touch-pan-y"
+    >
       {/* Hero Banner: Kid Selfie Avatar + Active Mascot + Mascot Picker */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-sm rounded-[2rem] border-4 border-sky-200 shadow-md px-4 py-3">
+      <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-sm rounded-[2rem] border-4 border-sky-200 shadow-md px-4 py-3 shrink-0">
         <div className="flex items-center gap-3">
           {/* Kid Selfie Avatar Button */}
           <button
             type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
+            onClick={() => {
+              if (didScrollRef.current) return;
               playPop(2);
               onOpenAvatarCamera();
             }}
-            className="kid-btn relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-yellow-100 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
+            className="kid-btn relative w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-yellow-100 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
             title={tUi('myAvatar', lang)}
             aria-label={tUi('myAvatar', lang)}
           >
@@ -125,24 +153,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Camera className="w-8 h-8 text-amber-600" />
+              <Camera className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600" />
             )}
             <span className="absolute bottom-0 right-0 bg-pink-500 text-white rounded-full p-1 shadow">
-              <Camera className="w-3.5 h-3.5" />
+              <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </span>
           </button>
 
           {/* Active Mascot */}
           <button
             type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
+            onClick={() => {
+              if (didScrollRef.current) return;
               playPop(3);
               speak(MASCOT_META[progress.mascot].voiceId, false);
             }}
             className="flex items-center gap-2 cursor-pointer"
           >
-            <MascotSvg id={progress.mascot} mood="happy" size={76} />
+            <MascotSvg id={progress.mascot} mood="happy" size={68} />
             <div className="text-left">
               <div className="text-xs sm:text-sm font-extrabold text-sky-500">
                 {MASCOT_META[progress.mascot].name[lang]}
@@ -160,8 +188,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               key={mId}
               type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
+              onClick={() => {
+                if (didScrollRef.current) return;
                 playPop(2);
                 onSelectMascot(mId);
                 speak(MASCOT_META[mId].voiceId, false);
@@ -173,29 +201,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               }`}
               aria-label={MASCOT_META[mId].name[lang]}
             >
-              <MascotSvg id={mId} size={42} />
+              <MascotSvg id={mId} size={40} />
             </button>
           ))}
         </div>
       </div>
 
-      {/* 6 Big Educational Game Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full my-3 flex-1 content-center">
+      {/* 7 Big Educational Game Cards — uses onClick + scroll guard so dragging/scrolling never enters a game by mistake */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full my-3">
         {GAME_CARDS.map((card) => {
           const stars = progress.starsByGame[card.id] || 0;
           return (
             <button
               key={card.id}
               type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
+              onClick={() => {
+                if (didScrollRef.current) return;
                 playPop(2);
                 onSelectGame(card.id);
               }}
-              className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-6 px-3 text-white cursor-pointer`}
+              className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-6 px-3 text-white cursor-pointer touch-pan-y`}
             >
               <span className="text-5xl sm:text-6xl drop-shadow">{card.emoji}</span>
-              <span className="font-black text-xl sm:text-2xl drop-shadow-sm">
+              <span className="font-black text-lg sm:text-2xl drop-shadow-sm">
                 {tUi(card.titleKey, lang)}
               </span>
               {stars > 0 && (
@@ -210,31 +238,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Bottom Fun Bar: Selfie Booth, Album, Parent Settings (Hold 1.5s) */}
-      <div className="w-full flex items-center justify-between gap-3 pt-1">
+      <div className="w-full flex items-center justify-between gap-2 pt-1 pb-2 shrink-0">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
+            onClick={() => {
+              if (didScrollRef.current) return;
               playPop(3);
               onOpenPhotoBooth();
             }}
-            className="kid-btn flex items-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-base sm:text-lg px-4 py-3 border-4 border-pink-600 cursor-pointer"
+            className="kid-btn flex items-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm sm:text-lg px-3.5 py-2.5 sm:px-4 sm:py-3 border-4 border-pink-600 cursor-pointer"
           >
-            <Camera className="w-6 h-6" />
+            <Camera className="w-5 h-5 sm:w-6 sm:h-6" />
             <span>{tUi('photoBooth', lang)}</span>
           </button>
 
           <button
             type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
+            onClick={() => {
+              if (didScrollRef.current) return;
               playPop(2);
               onOpenPhotoAlbum();
             }}
-            className="kid-btn flex items-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-base sm:text-lg px-4 py-3 border-4 border-amber-500 cursor-pointer"
+            className="kid-btn flex items-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm sm:text-lg px-3.5 py-2.5 sm:px-4 sm:py-3 border-4 border-amber-500 cursor-pointer"
           >
-            <Images className="w-6 h-6" />
+            <Images className="w-5 h-5 sm:w-6 sm:h-6" />
             <span>{tUi('photoAlbum', lang)}</span>
           </button>
         </div>
@@ -277,7 +305,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <button
               type="button"
-              onPointerDown={() => {
+              onClick={() => {
                 onResetProgress();
                 setResetMessage(true);
                 window.setTimeout(() => setResetMessage(false), 2000);
@@ -290,7 +318,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             <button
               type="button"
-              onPointerDown={() => setShowParentDrawer(false)}
+              onClick={() => setShowParentDrawer(false)}
               className="w-full rounded-2xl bg-slate-100 text-slate-700 font-bold py-3 cursor-pointer"
             >
               {tUi('close', lang)}
