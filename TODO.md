@@ -61,3 +61,6 @@
 - [x] Speak wrong answer aloud before "try again" across all quiz games (Numbers, Colors, Shapes, Comparisons, Animals)
 - [x] Add 1-by-1 animated count-aloud review at the end of every Numbers round
 - [x] Generate 20 new Cantonese & English MP3 clips (164 total) and push to `main`
+- [x] Expand Butterfly Coloring game to 24 paintable parts + 7.2s looping flight animation with mid-flight confetti
+- [x] Speed up 1-by-1 counting review in Numbers game (~2x faster with `1.45x` playback rate)
+- [x] Upgrade wrong-answer spoken feedback to "唔係XXX呀！" / "Not XXX!" across all 5 quiz games (236 total MP3 clips)

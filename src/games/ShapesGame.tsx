@@ -160,7 +160,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       setWrongId(shape.id);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([shape.nameClip, 'try_again'], lang);
+      playVoiceSequence([`wrong_shape_${shape.id}` as VoiceClipId, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongId(null);
         setMood('idle');

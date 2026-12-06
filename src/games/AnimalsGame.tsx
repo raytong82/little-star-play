@@ -111,7 +111,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       setWrongId(animal.id);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([animal.soundClip, 'try_again'], lang);
+      playVoiceSequence([`wrong_animal_${animal.id}` as VoiceClipId, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongId(null);
         setMood('idle');

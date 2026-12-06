@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Camera, Eraser, RotateCw, Sparkles, Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -13,57 +13,93 @@ interface ButterflyColorGameProps {
 interface PaintColor {
   id: string;
   hex: string;
-  ring: string;
   voiceClip: VoiceClipId;
 }
 
 const PALETTE: PaintColor[] = [
-  { id: 'red', hex: '#ef4444', ring: '#b91c1c', voiceClip: 'color_red' },
-  { id: 'orange', hex: '#f97316', ring: '#c2410c', voiceClip: 'color_orange' },
-  { id: 'yellow', hex: '#facc15', ring: '#ca8a04', voiceClip: 'color_yellow' },
-  { id: 'green', hex: '#22c55e', ring: '#15803d', voiceClip: 'color_green' },
-  { id: 'blue', hex: '#38bdf8', ring: '#0284c7', voiceClip: 'color_blue' },
-  { id: 'purple', hex: '#a855f7', ring: '#7e22ce', voiceClip: 'color_purple' },
-  { id: 'pink', hex: '#ec4899', ring: '#be185d', voiceClip: 'color_pink' },
+  { id: 'red', hex: '#ef4444', voiceClip: 'color_red' },
+  { id: 'orange', hex: '#f97316', voiceClip: 'color_orange' },
+  { id: 'yellow', hex: '#facc15', voiceClip: 'color_yellow' },
+  { id: 'green', hex: '#22c55e', voiceClip: 'color_green' },
+  { id: 'blue', hex: '#38bdf8', voiceClip: 'color_blue' },
+  { id: 'purple', hex: '#a855f7', voiceClip: 'color_purple' },
+  { id: 'pink', hex: '#ec4899', voiceClip: 'color_pink' },
 ];
 
 type PartId =
-  | 'leftUpperWing'
-  | 'rightUpperWing'
-  | 'leftLowerWing'
-  | 'rightLowerWing'
+  | 'leftUpperOuter'
+  | 'rightUpperOuter'
+  | 'leftUpperInner'
+  | 'rightUpperInner'
   | 'leftUpperSpot'
   | 'rightUpperSpot'
+  | 'leftUpperMiniSpot'
+  | 'rightUpperMiniSpot'
+  | 'leftUpperTip'
+  | 'rightUpperTip'
+  | 'leftLowerOuter'
+  | 'rightLowerOuter'
+  | 'leftLowerInner'
+  | 'rightLowerInner'
   | 'leftLowerSpot'
   | 'rightLowerSpot'
-  | 'body'
-  | 'head';
+  | 'leftLowerMiniSpot'
+  | 'rightLowerMiniSpot'
+  | 'bodyTop'
+  | 'bodyMid'
+  | 'bodyBottom'
+  | 'head'
+  | 'leftAntennaTip'
+  | 'rightAntennaTip';
 
 const INITIAL_COLORS: Record<PartId, string> = {
-  leftUpperWing: '#ffffff',
-  rightUpperWing: '#ffffff',
-  leftLowerWing: '#ffffff',
-  rightLowerWing: '#ffffff',
+  leftUpperOuter: '#ffffff',
+  rightUpperOuter: '#ffffff',
+  leftUpperInner: '#f8fafc',
+  rightUpperInner: '#f8fafc',
   leftUpperSpot: '#fef9c3',
   rightUpperSpot: '#fef9c3',
+  leftUpperMiniSpot: '#e0f2fe',
+  rightUpperMiniSpot: '#e0f2fe',
+  leftUpperTip: '#fce7f3',
+  rightUpperTip: '#fce7f3',
+  leftLowerOuter: '#ffffff',
+  rightLowerOuter: '#ffffff',
+  leftLowerInner: '#f8fafc',
+  rightLowerInner: '#f8fafc',
   leftLowerSpot: '#fce7f3',
   rightLowerSpot: '#fce7f3',
-  body: '#fde68a',
+  leftLowerMiniSpot: '#dcfce7',
+  rightLowerMiniSpot: '#dcfce7',
+  bodyTop: '#fde68a',
+  bodyMid: '#fef3c7',
+  bodyBottom: '#fde68a',
   head: '#fde68a',
+  leftAntennaTip: '#f9a8d4',
+  rightAntennaTip: '#f9a8d4',
 };
+
+const FLY_DURATION_MS = 7200;
 
 export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
   onEarnStar,
   onOpenPhotoBooth,
 }) => {
   const { lang, speak } = useLanguage();
-  const [selectedColor, setSelectedColor] = useState<PaintColor>(PALETTE[6]); // Start with bright pink
+  const [selectedColor, setSelectedColor] = useState<PaintColor>(PALETTE[6]);
   const [partColors, setPartColors] = useState<Record<PartId, string>>({ ...INITIAL_COLORS });
   const [phase, setPhase] = useState<'painting' | 'flying' | 'flown'>('painting');
   const [isPointerPainting, setIsPointerPainting] = useState(false);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
 
   useEffect(() => {
     speak('butterfly_intro', true);
+    return clearTimers;
   }, [speak]);
 
   const paintPart = (part: PartId) => {
@@ -90,29 +126,38 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
 
   const handleDoneFly = () => {
     if (phase !== 'painting') return;
+    clearTimers();
     setPhase('flying');
     playFanfare();
     speak('butterfly_fly', false);
     onEarnStar();
-    confetti({
-      particleCount: 80,
-      spread: 85,
-      origin: { y: 0.65 },
-    });
 
-    window.setTimeout(() => {
-      setPhase('flown');
-    }, 2800);
+    // Launch joyful sparkle bursts throughout the long flight!
+    confetti({ particleCount: 70, spread: 80, origin: { y: 0.65 } });
+    timersRef.current.push(
+      window.setTimeout(() => {
+        confetti({ particleCount: 45, spread: 70, origin: { x: 0.3, y: 0.5 } });
+      }, 2000),
+      window.setTimeout(() => {
+        confetti({ particleCount: 45, spread: 70, origin: { x: 0.7, y: 0.45 } });
+      }, 4200),
+      window.setTimeout(() => {
+        confetti({ particleCount: 55, spread: 85, origin: { x: 0.5, y: 0.35 } });
+      }, 6000),
+      window.setTimeout(() => {
+        setPhase('flown');
+      }, FLY_DURATION_MS),
+    );
   };
 
   const handlePaintAnother = () => {
+    clearTimers();
     playPop(2);
     setPartColors({ ...INITIAL_COLORS });
     setPhase('painting');
     speak('butterfly_intro', true);
   };
 
-  // Allow dragging finger across wings to paint smoothly (supports touch & multi-touch)
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!isPointerPainting || phase !== 'painting') return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
@@ -121,6 +166,19 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
       paintPart(part);
     }
   };
+
+  const partProps = (part: PartId) => ({
+    'data-part': part,
+    fill: partColors[part],
+    stroke: '#334155',
+    strokeLinejoin: 'round' as const,
+    onPointerDown: (e: React.PointerEvent) => {
+      e.stopPropagation();
+      setIsPointerPainting(true);
+      paintPart(part);
+    },
+    className: 'cursor-pointer transition-colors duration-150',
+  });
 
   return (
     <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto px-3 sm:px-5 py-2 sm:py-4 overflow-hidden">
@@ -132,14 +190,13 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
       >
         <span className="text-2xl">🦋</span>
         <span className="text-sm sm:text-xl font-black text-sky-900 text-left">
-          {tVoice('butterfly_intro', lang)}
+          {phase === 'flying' ? tVoice('butterfly_fly', lang) : tVoice('butterfly_intro', lang)}
         </span>
         <Volume2 className="w-5 h-5 sm:w-6 sm:h-6 text-sky-500 shrink-0" />
       </button>
 
       {/* Butterfly Canvas Stage */}
       <div className="relative flex-1 flex items-center justify-center w-full min-h-0 my-2">
-        {/* Decorative sky clouds */}
         <div className="pointer-events-none absolute top-4 left-6 text-4xl opacity-60 animate-float-slow">
           ☁️
         </div>
@@ -155,8 +212,8 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
         {phase !== 'flown' ? (
           <div className={phase === 'flying' ? 'animate-butterfly-fly' : 'animate-float-slow'}>
             <svg
-              viewBox="0 0 360 280"
-              className={`w-[290px] h-[230px] sm:w-[370px] sm:h-[290px] drop-shadow-xl touch-none ${
+              viewBox="0 0 380 300"
+              className={`w-[300px] h-[240px] sm:w-[390px] sm:h-[305px] drop-shadow-xl touch-none ${
                 phase === 'flying' ? 'animate-butterfly-flap' : ''
               }`}
               onPointerDown={() => setIsPointerPainting(true)}
@@ -166,197 +223,103 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
             >
               {/* Antennae */}
               <path
-                d="M168 82 Q148 36 126 42"
+                d="M178 86 Q156 38 130 44"
                 fill="none"
                 stroke="#334155"
                 strokeWidth="6"
                 strokeLinecap="round"
               />
-              <circle cx="124" cy="43" r="8" fill="#f472b6" stroke="#334155" strokeWidth="4" />
+              <circle cx="126" cy="45" r="11" strokeWidth="4.5" {...partProps('leftAntennaTip')} />
+
               <path
-                d="M192 82 Q212 36 234 42"
+                d="M202 86 Q224 38 250 44"
                 fill="none"
                 stroke="#334155"
                 strokeWidth="6"
                 strokeLinecap="round"
               />
-              <circle cx="236" cy="43" r="8" fill="#f472b6" stroke="#334155" strokeWidth="4" />
+              <circle cx="254" cy="45" r="11" strokeWidth="4.5" {...partProps('rightAntennaTip')} />
 
-              {/* Left Upper Wing */}
+              {/* Left Upper Wing — Outer & Inner Bands */}
               <path
-                data-part="leftUpperWing"
-                d="M166 125 C120 42, 22 40, 24 118 C26 168, 92 178, 162 156 Z"
-                fill={partColors.leftUpperWing}
-                stroke="#334155"
+                d="M175 130 C125 36, 18 36, 20 122 C22 174, 96 188, 170 162 Z"
                 strokeWidth="6"
-                strokeLinejoin="round"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('leftUpperWing');
-                }}
-                className="cursor-pointer transition-colors duration-150"
+                {...partProps('leftUpperOuter')}
               />
-
-              {/* Right Upper Wing */}
               <path
-                data-part="rightUpperWing"
-                d="M194 125 C240 42, 338 40, 336 118 C334 168, 268 178, 198 156 Z"
-                fill={partColors.rightUpperWing}
-                stroke="#334155"
-                strokeWidth="6"
-                strokeLinejoin="round"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('rightUpperWing');
-                }}
-                className="cursor-pointer transition-colors duration-150"
+                d="M172 135 C140 88, 92 92, 92 134 C92 162, 134 166, 168 156 Z"
+                strokeWidth="5"
+                {...partProps('leftUpperInner')}
               />
+              {/* Left Upper Wing Tip & Spots */}
+              <ellipse cx="52" cy="84" rx="22" ry="16" transform="rotate(-28 52 84)" strokeWidth="4.5" {...partProps('leftUpperTip')} />
+              <circle cx="80" cy="128" r="22" strokeWidth="4.5" {...partProps('leftUpperSpot')} />
+              <circle cx="122" cy="82" r="14" strokeWidth="4.5" {...partProps('leftUpperMiniSpot')} />
 
-              {/* Left Lower Wing */}
+              {/* Right Upper Wing — Outer & Inner Bands */}
               <path
-                data-part="leftLowerWing"
-                d="M164 160 C105 162, 46 184, 58 232 C70 272, 138 258, 168 206 Z"
-                fill={partColors.leftLowerWing}
-                stroke="#334155"
+                d="M205 130 C255 36, 362 36, 360 122 C358 174, 284 188, 210 162 Z"
                 strokeWidth="6"
-                strokeLinejoin="round"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('leftLowerWing');
-                }}
-                className="cursor-pointer transition-colors duration-150"
+                {...partProps('rightUpperOuter')}
               />
-
-              {/* Right Lower Wing */}
               <path
-                data-part="rightLowerWing"
-                d="M196 160 C255 162, 314 184, 302 232 C290 272, 222 258, 192 206 Z"
-                fill={partColors.rightLowerWing}
-                stroke="#334155"
+                d="M208 135 C240 88, 288 92, 288 134 C288 162, 246 166, 212 156 Z"
+                strokeWidth="5"
+                {...partProps('rightUpperInner')}
+              />
+              {/* Right Upper Wing Tip & Spots */}
+              <ellipse cx="328" cy="84" rx="22" ry="16" transform="rotate(28 328 84)" strokeWidth="4.5" {...partProps('rightUpperTip')} />
+              <circle cx="300" cy="128" r="22" strokeWidth="4.5" {...partProps('rightUpperSpot')} />
+              <circle cx="258" cy="82" r="14" strokeWidth="4.5" {...partProps('rightUpperMiniSpot')} />
+
+              {/* Left Lower Wing — Outer & Inner Bands */}
+              <path
+                d="M172 168 C108 168, 44 192, 58 244 C72 288, 146 272, 178 214 Z"
                 strokeWidth="6"
-                strokeLinejoin="round"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('rightLowerWing');
-                }}
-                className="cursor-pointer transition-colors duration-150"
+                {...partProps('leftLowerOuter')}
               />
+              <path
+                d="M170 176 C136 180, 108 198, 114 224 C120 246, 152 238, 172 208 Z"
+                strokeWidth="5"
+                {...partProps('leftLowerInner')}
+              />
+              <circle cx="94" cy="230" r="20" strokeWidth="4.5" {...partProps('leftLowerSpot')} />
+              <circle cx="136" cy="248" r="13" strokeWidth="4.5" {...partProps('leftLowerMiniSpot')} />
 
-              {/* Upper Wing Decorative Spots */}
-              <circle
-                data-part="leftUpperSpot"
-                cx="86"
-                cy="112"
-                r="26"
-                fill={partColors.leftUpperSpot}
-                stroke="#334155"
-                strokeWidth="5"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('leftUpperSpot');
-                }}
-                className="cursor-pointer transition-colors duration-150"
-              />
-              <circle
-                data-part="rightUpperSpot"
-                cx="274"
-                cy="112"
-                r="26"
-                fill={partColors.rightUpperSpot}
-                stroke="#334155"
-                strokeWidth="5"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('rightUpperSpot');
-                }}
-                className="cursor-pointer transition-colors duration-150"
-              />
-
-              {/* Lower Wing Decorative Spots */}
-              <circle
-                data-part="leftLowerSpot"
-                cx="104"
-                cy="214"
-                r="20"
-                fill={partColors.leftLowerSpot}
-                stroke="#334155"
-                strokeWidth="5"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('leftLowerSpot');
-                }}
-                className="cursor-pointer transition-colors duration-150"
-              />
-              <circle
-                data-part="rightLowerSpot"
-                cx="256"
-                cy="214"
-                r="20"
-                fill={partColors.rightLowerSpot}
-                stroke="#334155"
-                strokeWidth="5"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('rightLowerSpot');
-                }}
-                className="cursor-pointer transition-colors duration-150"
-              />
-
-              {/* Butterfly Body */}
-              <ellipse
-                data-part="body"
-                cx="180"
-                cy="172"
-                rx="18"
-                ry="54"
-                fill={partColors.body}
-                stroke="#334155"
+              {/* Right Lower Wing — Outer & Inner Bands */}
+              <path
+                d="M208 168 C272 168, 336 192, 322 244 C308 288, 234 272, 202 214 Z"
                 strokeWidth="6"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('body');
-                }}
-                className="cursor-pointer transition-colors duration-150"
+                {...partProps('rightLowerOuter')}
               />
+              <path
+                d="M210 176 C244 180, 272 198, 266 224 C260 246, 228 238, 208 208 Z"
+                strokeWidth="5"
+                {...partProps('rightLowerInner')}
+              />
+              <circle cx="286" cy="230" r="20" strokeWidth="4.5" {...partProps('rightLowerSpot')} />
+              <circle cx="244" cy="248" r="13" strokeWidth="4.5" {...partProps('rightLowerMiniSpot')} />
 
-              {/* Butterfly Cute Head */}
-              <circle
-                data-part="head"
-                cx="180"
-                cy="98"
-                r="24"
-                fill={partColors.head}
-                stroke="#334155"
-                strokeWidth="6"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  setIsPointerPainting(true);
-                  paintPart('head');
-                }}
-                className="cursor-pointer transition-colors duration-150"
-              />
+              {/* 3-Segment Paintable Body */}
+              <ellipse cx="190" cy="146" rx="18" ry="20" strokeWidth="5.5" {...partProps('bodyTop')} />
+              <ellipse cx="190" cy="182" rx="17" ry="20" strokeWidth="5.5" {...partProps('bodyMid')} />
+              <ellipse cx="190" cy="216" rx="15" ry="20" strokeWidth="5.5" {...partProps('bodyBottom')} />
+
+              {/* Cute Head */}
+              <circle cx="190" cy="102" r="25" strokeWidth="6" {...partProps('head')} />
               {/* Cute Smiling Face */}
-              <circle cx="171" cy="94" r="3.8" fill="#1e293b" className="pointer-events-none" />
-              <circle cx="189" cy="94" r="3.8" fill="#1e293b" className="pointer-events-none" />
+              <circle cx="181" cy="98" r="3.8" fill="#1e293b" className="pointer-events-none" />
+              <circle cx="199" cy="98" r="3.8" fill="#1e293b" className="pointer-events-none" />
               <path
-                d="M172 104 Q180 112 188 104"
+                d="M182 108 Q190 116 198 108"
                 fill="none"
                 stroke="#1e293b"
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 className="pointer-events-none"
               />
-              <circle cx="164" cy="101" r="3.5" fill="#fb7185" opacity="0.6" className="pointer-events-none" />
-              <circle cx="196" cy="101" r="3.5" fill="#fb7185" opacity="0.6" className="pointer-events-none" />
+              <circle cx="173" cy="105" r="3.5" fill="#fb7185" opacity="0.6" className="pointer-events-none" />
+              <circle cx="207" cy="105" r="3.5" fill="#fb7185" opacity="0.6" className="pointer-events-none" />
             </svg>
           </div>
         ) : (
@@ -390,7 +353,6 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
       {/* Paint Palette + Clear + Done! Fly! Controls */}
       {phase === 'painting' && (
         <div className="w-full flex flex-col items-center gap-2.5 shrink-0 pb-1">
-          {/* Paint Pots */}
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white/90 rounded-3xl px-3 py-2.5 border-2 border-sky-200 shadow">
             {PALETTE.map((c) => {
               const isSelected = selectedColor.id === c.id;
@@ -409,7 +371,6 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
             })}
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-center gap-3 w-full max-w-md">
             <button
               type="button"

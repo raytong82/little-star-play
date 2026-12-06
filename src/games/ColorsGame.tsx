@@ -106,7 +106,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       setWrongId(item.id);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([item.nameClip, 'try_again'], lang);
+      playVoiceSequence([`wrong_color_${item.id}` as VoiceClipId, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongId(null);
         setMood('idle');

@@ -36,12 +36,12 @@ const SCENARIOS: { kind: ComparisonKind; questionClip: VoiceClipId; emojis: stri
 ];
 
 const WRONG_SIDE_CLIP: Record<ComparisonKind, VoiceClipId> = {
-  bigger: 'ans_smaller',
-  smaller: 'ans_bigger',
-  more: 'ans_less',
-  less: 'ans_more',
-  taller: 'ans_shorter_height',
-  longer: 'ans_shorter_len',
+  bigger: 'wrong_bigger',
+  smaller: 'wrong_smaller',
+  more: 'wrong_more',
+  less: 'wrong_less',
+  taller: 'wrong_taller',
+  longer: 'wrong_longer',
 };
 
 function makeRound(roundIdx: number): ComparisonRound {

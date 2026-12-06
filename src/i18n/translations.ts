@@ -164,6 +164,48 @@ export const VOICE_CLIPS = {
   ans_shorter_height: { yue: '呢個係矮啲嘅！', en: 'This one is shorter!' },
   ans_longer: { yue: '呢條係長啲嘅！', en: 'This one is longer!' },
   ans_shorter_len: { yue: '呢條係短啲嘅！', en: 'This one is shorter!' },
+
+  // "Not XXX!" wrong-answer spoken feedback
+  wrong_num_1: { yue: '唔係一呀！', en: 'Not one!' },
+  wrong_num_2: { yue: '唔係二呀！', en: 'Not two!' },
+  wrong_num_3: { yue: '唔係三呀！', en: 'Not three!' },
+  wrong_num_4: { yue: '唔係四呀！', en: 'Not four!' },
+  wrong_num_5: { yue: '唔係五呀！', en: 'Not five!' },
+  wrong_num_6: { yue: '唔係六呀！', en: 'Not six!' },
+  wrong_num_7: { yue: '唔係七呀！', en: 'Not seven!' },
+  wrong_num_8: { yue: '唔係八呀！', en: 'Not eight!' },
+  wrong_num_9: { yue: '唔係九呀！', en: 'Not nine!' },
+  wrong_num_10: { yue: '唔係十呀！', en: 'Not ten!' },
+
+  wrong_color_red: { yue: '唔係紅色呀！', en: 'Not red!' },
+  wrong_color_blue: { yue: '唔係藍色呀！', en: 'Not blue!' },
+  wrong_color_yellow: { yue: '唔係黃色呀！', en: 'Not yellow!' },
+  wrong_color_green: { yue: '唔係綠色呀！', en: 'Not green!' },
+  wrong_color_orange: { yue: '唔係橙色呀！', en: 'Not orange!' },
+  wrong_color_purple: { yue: '唔係紫色呀！', en: 'Not purple!' },
+  wrong_color_pink: { yue: '唔係粉紅色呀！', en: 'Not pink!' },
+
+  wrong_shape_circle: { yue: '唔係圓形呀！', en: 'Not circle!' },
+  wrong_shape_square: { yue: '唔係正方形呀！', en: 'Not square!' },
+  wrong_shape_triangle: { yue: '唔係三角形呀！', en: 'Not triangle!' },
+  wrong_shape_star: { yue: '唔係星形呀！', en: 'Not star!' },
+  wrong_shape_heart: { yue: '唔係心形呀！', en: 'Not heart!' },
+
+  wrong_animal_cat: { yue: '唔係貓咪呀！', en: 'Not the cat!' },
+  wrong_animal_dog: { yue: '唔係狗狗呀！', en: 'Not the dog!' },
+  wrong_animal_duck: { yue: '唔係小鴨呀！', en: 'Not the duck!' },
+  wrong_animal_cow: { yue: '唔係牛牛呀！', en: 'Not the cow!' },
+  wrong_animal_lion: { yue: '唔係獅子呀！', en: 'Not the lion!' },
+  wrong_animal_elephant: { yue: '唔係大象呀！', en: 'Not the elephant!' },
+  wrong_animal_frog: { yue: '唔係青蛙呀！', en: 'Not the frog!' },
+  wrong_animal_chick: { yue: '唔係小雞呀！', en: 'Not the chick!' },
+
+  wrong_bigger: { yue: '唔係細啲嗰個呀！', en: 'Not the smaller one!' },
+  wrong_smaller: { yue: '唔係大啲嗰個呀！', en: 'Not the bigger one!' },
+  wrong_more: { yue: '唔係少啲嗰邊呀！', en: 'Not the side with less!' },
+  wrong_less: { yue: '唔係多啲嗰邊呀！', en: 'Not the side with more!' },
+  wrong_taller: { yue: '唔係矮啲嗰個呀！', en: 'Not the shorter one!' },
+  wrong_longer: { yue: '唔係短啲嗰條呀！', en: 'Not the shorter one!' },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;

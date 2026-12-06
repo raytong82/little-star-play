@@ -108,20 +108,20 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       await playRandomPraise(langRef.current);
       if (!mountedRef.current) return;
 
-      // Count 1 by 1 with audio & visual highlight up to the correct number!
+      // Count 1 by 1 quickly with audio & visual highlight up to the correct number!
       setCountedIndices([]);
       for (let step = 1; step <= round.target; step++) {
         if (!mountedRef.current) return;
         setReviewCount(step);
         setCountedIndices(Array.from({ length: step }, (_, i) => i));
         playPop(step);
-        await playVoice(`num_${step}` as VoiceClipId, langRef.current);
+        await playVoice(`num_${step}` as VoiceClipId, langRef.current, 1.45);
         if (!mountedRef.current) return;
-        await new Promise((r) => window.setTimeout(r, 180));
+        await new Promise((r) => window.setTimeout(r, 40));
       }
 
       if (!mountedRef.current) return;
-      await new Promise((r) => window.setTimeout(r, 350));
+      await new Promise((r) => window.setTimeout(r, 200));
       if (!mountedRef.current) return;
 
       if (roundIdx + 1 >= TOTAL_ROUNDS) {
@@ -135,8 +135,8 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       setWrongOption(num);
       setMood('encourage');
       playGentleTryAgain();
-      // Say out loud what wrong number was chosen, then encourage trying again
-      playVoiceSequence([`num_${num}` as VoiceClipId, 'try_again'], lang);
+      // Say "not XXX ah!" + "try again"
+      playVoiceSequence([`wrong_num_${num}` as VoiceClipId, 'try_again'], lang);
       window.setTimeout(() => {
         setWrongOption(null);
         setMood('idle');

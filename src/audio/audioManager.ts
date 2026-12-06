@@ -59,7 +59,11 @@ function speakWithWebSpeech(text: string, lang: Language): Promise<void> {
   });
 }
 
-export async function playVoice(clipId: VoiceClipId, lang: Language): Promise<void> {
+export async function playVoice(
+  clipId: VoiceClipId,
+  lang: Language,
+  playbackRate = 1,
+): Promise<void> {
   unlockSfx();
   if (muted) return;
 
@@ -70,6 +74,7 @@ export async function playVoice(clipId: VoiceClipId, lang: Language): Promise<vo
 
   return new Promise((resolve) => {
     const audio = new Audio(src);
+    audio.playbackRate = playbackRate;
     currentAudio = audio;
 
     const cleanup = () => {
