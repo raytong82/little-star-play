@@ -108,6 +108,20 @@ const GAME_CARDS: {
     gradient: 'from-teal-300 via-cyan-400 to-sky-500',
     border: 'border-cyan-600',
   },
+  {
+    id: 'fingermatch',
+    titleKey: 'fingermatch',
+    emoji: '🖐️',
+    gradient: 'from-amber-300 via-orange-400 to-rose-400',
+    border: 'border-orange-500',
+  },
+  {
+    id: 'posematch',
+    titleKey: 'posematch',
+    emoji: '🤸',
+    gradient: 'from-cyan-400 via-sky-500 to-indigo-500',
+    border: 'border-indigo-600',
+  },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({

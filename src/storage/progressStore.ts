@@ -13,7 +13,9 @@ export type GameId =
   | 'soundcards'
   | 'whack'
   | 'spotdiff'
-  | 'brushteeth';
+  | 'brushteeth'
+  | 'fingermatch'
+  | 'posematch';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -92,6 +94,8 @@ export const DEFAULT_PROGRESS: ProgressState = {
     whack: 0,
     spotdiff: 0,
     brushteeth: 0,
+    fingermatch: 0,
+    posematch: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,

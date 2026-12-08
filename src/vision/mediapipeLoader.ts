@@ -1,0 +1,80 @@
+import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
+
+export const WASM_BASE_URL =
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
+
+export const HAND_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+export const POSE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+export interface SimpleLandmark {
+  x: number;
+  y: number;
+  z: number;
+  visibility?: number;
+}
+
+type VisionTasksModule = typeof import('@mediapipe/tasks-vision');
+type WasmFileset = Awaited<ReturnType<VisionTasksModule['FilesetResolver']['forVisionTasks']>>;
+
+let visionFilesetPromise: Promise<WasmFileset> | null = null;
+
+async function getVisionFileset(mod: VisionTasksModule): Promise<WasmFileset> {
+  if (!visionFilesetPromise) {
+    visionFilesetPromise = mod.FilesetResolver.forVisionTasks(WASM_BASE_URL).catch((err) => {
+      visionFilesetPromise = null;
+      throw err;
+    });
+  }
+  return visionFilesetPromise;
+}
+
+export async function createHandLandmarker(): Promise<HandLandmarker> {
+  const mod = await import('@mediapipe/tasks-vision');
+  const vision = await getVisionFileset(mod);
+
+  const createWithDelegate = (delegate: 'GPU' | 'CPU') =>
+    mod.HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: HAND_MODEL_URL,
+        delegate,
+      },
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.45,
+      minHandPresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45,
+    });
+
+  try {
+    return await createWithDelegate('GPU');
+  } catch {
+    return await createWithDelegate('CPU');
+  }
+}
+
+export async function createPoseLandmarker(): Promise<PoseLandmarker> {
+  const mod = await import('@mediapipe/tasks-vision');
+  const vision = await getVisionFileset(mod);
+
+  const createWithDelegate = (delegate: 'GPU' | 'CPU') =>
+    mod.PoseLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: POSE_MODEL_URL,
+        delegate,
+      },
+      runningMode: 'VIDEO',
+      numPoses: 1,
+      minPoseDetectionConfidence: 0.45,
+      minPosePresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45,
+    });
+
+  try {
+    return await createWithDelegate('GPU');
+  } catch {
+    return await createWithDelegate('CPU');
+  }
+}

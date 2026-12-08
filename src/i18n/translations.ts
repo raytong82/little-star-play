@@ -285,6 +285,20 @@ export const VOICE_CLIPS = {
   that_animal_chick: { yue: '呢隻係小雞呀！', en: "That's the chick!" },
 
   listen_again_prompt: { yue: '一齊再聽一次啦！', en: "Let's listen again!" },
+
+  // Finger Match & Body Pose Match (100% on-device camera games)
+  finger_show_1: { yue: '伸出 1 隻手指仔啦！', en: 'Show 1 finger!' },
+  finger_show_2: { yue: '伸出 2 隻手指仔啦！', en: 'Show 2 fingers!' },
+  finger_show_3: { yue: '伸出 3 隻手指仔啦！', en: 'Show 3 fingers!' },
+  finger_show_4: { yue: '伸出 4 隻手指仔啦！', en: 'Show 4 fingers!' },
+  finger_show_5: { yue: '伸出 5 隻手指仔，張開手掌啦！', en: 'Show 5 fingers!' },
+
+  pose_hands_up: { yue: '舉高雙手呀！', en: 'Hands up high!' },
+  pose_airplane: { yue: '做隻大飛機，張開雙手啦！', en: 'Stretch wide like an airplane!' },
+  pose_hands_on_head: { yue: '雙手擺喺頭仔上面呀！', en: 'Put both hands on your head!' },
+  pose_wave_one_hand: { yue: '舉高一隻手仔揮揮手啦！', en: 'Wave one hand up high!' },
+  pose_strong_flex: { yue: '一齊舉起手臂做大力士呀！', en: 'Show your strong muscles!' },
+  pose_big_hug: { yue: '畀自己一個大擁抱啦！', en: 'Give a big warm hug!' },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -310,6 +324,28 @@ export const UI_TEXT = {
   whackCompleteTitle: { yue: '好叻呀！全部篤中晒！', en: 'Awesome! You Bonked Them All!' },
   spotdiff: { yue: '搵唔同', en: 'Spot Diff' },
   brushteeth: { yue: '齊齊刷牙', en: 'Brush Teeth' },
+  fingermatch: { yue: '手指配對', en: 'Finger Match' },
+  posematch: { yue: '動作配對', en: 'Pose Match' },
+  cameraPrivacyBadge: { yue: '只限裝置辨識 · 唔會儲存或上傳', en: 'On-device only · Never saved' },
+  loadingCameraAi: { yue: '準備緊魔法鏡頭⋯', en: 'Warming up magic camera...' },
+  cameraPermissionTitle: { yue: '未開啟鏡頭權限', en: 'Camera Access Needed' },
+  cameraPermissionHint: {
+    yue: '請喺瀏覽器允許使用相機，所有畫面只會喺呢部裝置即時處理，唔會上傳。',
+    en: 'Please allow camera access in your browser. Everything stays 100% on your device and is never saved.',
+  },
+  modelLoadError: {
+    yue: '載入鏡頭辨識模型失敗，請檢查網絡後再試。',
+    en: 'Could not load camera detection model. Check connection and try again.',
+  },
+  retryBtn: { yue: '再試一次', en: 'Retry' },
+  skipRound: { yue: '跳過', en: 'Skip' },
+  holdStillHint: { yue: '好叻！保持住一秒呀✨', en: 'Great! Hold steady for a moment ✨' },
+  fingersDetectedLabel: { yue: '見到手指', en: 'Fingers' },
+  showHandHint: { yue: '擺隻手仔喺鏡頭前面呀！', en: 'Hold your hand up to the camera!' },
+  stepBackHint: { yue: '退後少少，令膊頭同雙手入鏡呀！', en: 'Step back a little so shoulders & arms show!' },
+  poseMatchedLabel: { yue: '動作啱晒呀！保持住！', en: 'Pose matched! Hold it!' },
+  fingerCompleteTitle: { yue: '好叻呀！手指小達人！', en: 'Amazing Finger Matching!' },
+  poseCompleteTitle: { yue: '好叻呀！動作小達人！', en: 'Awesome Body Poses!' },
   spotDiffTimerSetting: { yue: '搵唔同倒數時間', en: 'Spot Diff Countdown' },
   spotDiffTimerNote: {
     yue: '預設 30 秒搵出 3 個唔同（答錯唔扣分，時間到會顯示答案）。',

@@ -46,6 +46,8 @@ import { SoundCardsGame } from './games/SoundCardsGame';
 import { WhackAMoleGame } from './games/WhackAMoleGame';
 import { SpotDiffGame } from './games/SpotDiffGame';
 import { BrushTeethGame } from './games/BrushTeethGame';
+import { FingerMatchGame } from './games/FingerMatchGame';
+import { PoseMatchGame } from './games/PoseMatchGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -61,6 +63,8 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   whack: 'whack',
   spotdiff: 'spotdiff',
   brushteeth: 'brushteeth',
+  fingermatch: 'fingermatch',
+  posematch: 'posematch',
 };
 
 const AppShell: React.FC = () => {
@@ -307,6 +311,26 @@ const AppShell: React.FC = () => {
           <BrushTeethGame
             mascot={progress.mascot}
             onEarnStar={() => handleEarnStar('brushteeth')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'fingermatch' && (
+          <FingerMatchGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('fingermatch')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'posematch' && (
+          <PoseMatchGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('posematch')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
           />
