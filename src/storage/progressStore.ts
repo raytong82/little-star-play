@@ -23,7 +23,15 @@ export type GameId =
   | 'airxylophone'
   | 'feedmascot'
   | 'colorhunt'
-  | 'balloonpong';
+  | 'balloonpong'
+  | 'keepyuppy'
+  | 'highfive'
+  | 'bubblewash'
+  | 'twindinos'
+  | 'passpresent'
+  | 'duetband'
+  | 'shoutrocket'
+  | 'facetwins';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -112,6 +120,14 @@ export const DEFAULT_PROGRESS: ProgressState = {
     feedmascot: 0,
     colorhunt: 0,
     balloonpong: 0,
+    keepyuppy: 0,
+    highfive: 0,
+    bubblewash: 0,
+    twindinos: 0,
+    passpresent: 0,
+    duetband: 0,
+    shoutrocket: 0,
+    facetwins: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,

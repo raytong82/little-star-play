@@ -15,6 +15,7 @@ interface FullCameraCanvasStageProps {
   onRetryModel?: () => void;
   paused: boolean;
   initialFacingMode?: 'user' | 'environment';
+  highRes?: boolean;
   onDetectFrame?: (
     video: HTMLVideoElement,
     timestampMs: number,
@@ -40,6 +41,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   onRetryModel,
   paused,
   initialFacingMode = 'user',
+  highRes = false,
   onDetectFrame,
   onRenderFrame,
   onCanvasPointerDown,
@@ -90,8 +92,8 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
       .getUserMedia({
         video: {
           facingMode,
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: highRes ? 1280 : 640 },
+          height: { ideal: highRes ? 720 : 480 },
         },
         audio: false,
       })
@@ -117,7 +119,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
       cancelled = true;
       stopStream();
     };
-  }, [facingMode, cameraRetryKey]);
+  }, [facingMode, cameraRetryKey, highRes]);
 
   // 60 FPS canvas render loop + throttled ~10 FPS on-device vision detection
   useEffect(() => {

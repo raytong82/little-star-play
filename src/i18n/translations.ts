@@ -361,6 +361,38 @@ export const VOICE_CLIPS = {
     yue: '橫放手機開鏡頭，兩個人揮手拍氣球乒乓啦！',
     en: 'Rotate your phone and wave your hands on camera to bounce the balloon together!',
   },
+  keepyuppy_intro: {
+    yue: '兩個人一齊揮手，拍氣球唔好跌落地呀！',
+    en: 'Wave your hands together to keep the balloon floating up!',
+  },
+  highfive_intro: {
+    yue: '兩個人一齊伸手入中間嘅星星，擊個掌啦！',
+    en: 'Both put a hand into the middle star at the same time for a high-five!',
+  },
+  bubblewash_intro: {
+    yue: '揮手抹走泡泡，睇吓下面藏咗乜嘢！',
+    en: 'Wipe the bubbles away with your hands to find the hidden friend!',
+  },
+  twindinos_intro: {
+    yue: '望住鏡頭，張大口食生果，一齊孵恐龍蛋啦！',
+    en: 'Look at the camera and open wide to eat the fruit together and hatch the egg!',
+  },
+  passpresent_intro: {
+    yue: '揮手將禮物傳俾朋友，輪流玩呀！',
+    en: 'Wave to pass the present to your friend. Take turns!',
+  },
+  duetband_intro: {
+    yue: '揮手敲響大鼓同鈴鐺，兩個人一齊奏出煙花音樂！',
+    en: 'Wave at the drums and bells. Play together to make fireworks!',
+  },
+  shoutrocket_intro: {
+    yue: '兩個人一齊大叫「嗚～」同揮手，火箭就會升空！',
+    en: 'Shout WHOOSH together and wave to blast the rocket off!',
+  },
+  facetwins_intro: {
+    yue: '兩個人一齊扮同一個表情，彩虹橋就會出現！',
+    en: 'Make the same silly face together to build a rainbow bridge!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -465,6 +497,19 @@ export const UI_TEXT = {
   pongDragHintLeft: { yue: '上下滑動', en: 'Drag ↕' },
   pongDragHintTop: { yue: '左右滑動', en: 'Drag ↔' },
   pongResetBtn: { yue: '重新開始', en: 'Restart' },
+  keepyuppy: { yue: '氣球頂高高', en: 'Keepy-Uppy Balloon' },
+  highfive: { yue: '魔法擊掌', en: 'Magic High-Five' },
+  bubblewash: { yue: '泡泡洗洗', en: 'Bubble Wash' },
+  twindinos: { yue: '雙胞胎食生果', en: 'Twin Hungry Dinos' },
+  passpresent: { yue: '傳禮物', en: 'Pass the Present' },
+  duetband: { yue: '雙人小樂隊', en: 'Duet Air Band' },
+  shoutrocket: { yue: '大叫火箭', en: 'Shout & Wave Rocket' },
+  facetwins: { yue: '搞怪雙胞胎', en: 'Silly Face Twins' },
+  twinWaveBoth: { yue: '兩位小朋友一齊揮揮手！', en: 'Both friends wave hello!' },
+  twinTogether: { yue: '我哋一齊', en: 'Together' },
+  twinDoneTitle: { yue: '你哋好叻呀！大家都贏！🎉', en: 'You did it together! 🎉' },
+  twinHintDino: { yue: '望住鏡頭呀！', en: 'Look at the camera!' },
+  twinShout: { yue: '大叫「嗚～」同揮手！', en: 'Shout WHOOSH & wave!' },
   pongWaveHandsHint: { yue: '揮手拍氣球過對面呀！', en: 'Wave hands to bounce!' },
   loadingCameraAi: { yue: '準備緊魔法鏡頭⋯', en: 'Warming up magic camera...' },
   cameraPermissionTitle: { yue: '未開啟鏡頭權限', en: 'Camera Access Needed' },

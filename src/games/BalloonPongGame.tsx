@@ -341,7 +341,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             const palm = mapper.toCanvas(hand[9]);
             const middleTip = mapper.toCanvas(hand[12]);
             const span = Math.hypot(middleTip.x - wrist.x, middleTip.y - wrist.y);
-            const radius = Math.max(28, Math.min(68, span * 0.58));
+            const radius = Math.max(46, Math.min(92, span * 0.9));
             const points = HAND_KEY_INDICES.map((idx) => mapper.toCanvas(hand[idx]));
             const side: 'blue' | 'pink' = (
               isLand ? palm.x < mapper.width * 0.5 : palm.y < mapper.height * 0.5
@@ -756,6 +756,18 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
                 );
                 break;
               }
+            }
+          }
+
+          // Hands-free safety net for toddlers ~1m away: if the camera cannot see anyone on the
+          // defending side, a soft cloud bounce saves the ball just before it leaves the court.
+          if (st.hitCooldown <= 0) {
+            const defender: 'blue' | 'pink' | null =
+              st.longDir === -1 && st.longPos < 0.05 ? 'blue' : st.longDir === 1 && st.longPos > 0.95 ? 'pink' : null;
+            if (defender && !freshHands.some((hd) => hd.side === defender)) {
+              const bx = isLand ? st.longPos * w : st.crossPos * w;
+              const by = isLand ? st.crossPos * h : st.longPos * h;
+              triggerBounceHit(st, bx, by, isLand ? by : bx, isLand ? by : bx, ballRadiusPx, defender);
             }
           }
 

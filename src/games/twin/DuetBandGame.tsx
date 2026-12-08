@@ -1,0 +1,134 @@
+import React, { useCallback, useRef, useState } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { tUi } from '../../i18n/translations';
+import { playFanfare, playNote, playPop } from '../../audio/sfx';
+import {
+  CONFETTI_COLORS,
+  EmojiPicker,
+  Particle,
+  SIDE_COLOR,
+  Side,
+  TwinCtx,
+  TwinGameProps,
+  TwinShell,
+  burst,
+  drawEmoji,
+  drawLabel,
+  handHit,
+  stepParticles,
+} from './twinKit';
+
+const SETS = [
+  { id: 'bells', emoji: '🔔', notes: [261.6, 329.6, 392, 523.3] },
+  { id: 'drums', emoji: '🥁', notes: [130.8, 164.8, 196, 261.6] },
+  { id: 'piano', emoji: '🎹', notes: [293.7, 370, 440, 587.3] },
+];
+const GOAL = 5;
+const PAD_X = [0.14, 0.36, 0.64, 0.86];
+const PAD_COLORS = ['#38bdf8', '#60a5fa', '#f472b6', '#fb7185'];
+
+interface St {
+  glow: number[];
+  cool: number[];
+  last: Record<Side, number>;
+  clock: number;
+  idle: number;
+  duets: number;
+  particles: Particle[];
+}
+const fresh = (): St => ({
+  glow: [0, 0, 0, 0], cool: [0, 0, 0, 0], last: { L: -9, R: -9 }, clock: 0, idle: 0, duets: 0, particles: [],
+});
+
+export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
+  const { lang } = useLanguage();
+  const [setId, setSetId] = useState('bells');
+  const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
+  const st = useRef<St>(fresh());
+  const setRef = useRef(setId);
+  setRef.current = setId;
+
+  const restart = useCallback(() => {
+    playPop(2);
+    st.current = fresh();
+    setDone(null);
+  }, []);
+
+  const onRender = (dt: number, ctx: CanvasRenderingContext2D, w: number, h: number, t: TwinCtx) => {
+    const s = st.current;
+    const u = Math.min(w, h);
+    const set = SETS.find((x) => x.id === setRef.current) ?? SETS[0];
+    const r = u * 0.2;
+    const y = h * 0.55;
+    s.clock += dt;
+    s.idle += dt;
+
+    const trigger = (i: number) => {
+      const side: Side = i < 2 ? 'L' : 'R';
+      s.glow[i] = 1;
+      s.cool[i] = 0.45;
+      s.last[side] = s.clock;
+      s.idle = 0;
+      playNote(set.notes[i]);
+      burst(s.particles, w * PAD_X[i], y, 10, [PAD_COLORS[i], '#fde047', '#ffffff'], 140);
+      if (Math.abs(s.last.L - s.last.R) < 1) {
+        s.duets += 1;
+        s.last = { L: -9, R: -9 };
+        burst(s.particles, w / 2, h * 0.3, 50, CONFETTI_COLORS, 300);
+        set.notes.forEach((n, k) => window.setTimeout(() => playNote(n * 1.5, 0.5), k * 90));
+        if (s.duets >= GOAL) {
+          playFanfare();
+          setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${set.emoji} x ${s.duets}` });
+        }
+      }
+    };
+
+    for (let i = 0; i < 4; i++) {
+      s.glow[i] = Math.max(0, s.glow[i] - dt * 2.2);
+      s.cool[i] = Math.max(0, s.cool[i] - dt);
+      if (s.cool[i] <= 0 && handHit(t.hands, w * PAD_X[i], y, r * 0.7)) trigger(i);
+    }
+    // gentle auto-help: demo one pad that is waiting for a friend
+    if (s.idle > 10) {
+      const waiting: Side = s.clock - s.last.L < 1 ? 'R' : 'L';
+      trigger(waiting === 'L' ? 0 : 3);
+    }
+
+    // glowing hint on the pad that should be played next
+    const hintSide: Side | null = s.clock - s.last.L < 1 ? 'R' : s.clock - s.last.R < 1 ? 'L' : null;
+    for (let i = 0; i < 4; i++) {
+      const cx = w * PAD_X[i];
+      const side: Side = i < 2 ? 'L' : 'R';
+      const hint = hintSide === side ? 0.5 + 0.5 * Math.sin(s.clock * 8) : 0;
+      ctx.save();
+      ctx.globalAlpha = 0.5 + s.glow[i] * 0.5;
+      ctx.fillStyle = PAD_COLORS[i];
+      ctx.beginPath();
+      ctx.arc(cx, y, r * (1 + s.glow[i] * 0.2 + hint * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = hint > 0 ? '#fde047' : SIDE_COLOR[side];
+      ctx.stroke();
+      ctx.restore();
+      drawEmoji(ctx, set.emoji, cx, y, r * 1.2);
+    }
+    stepParticles(ctx, s.particles, dt);
+    drawLabel(ctx, `${set.emoji} ${s.duets} / ${GOAL} 🎶`, w / 2, u * 0.1, u * 0.08);
+  };
+
+  return (
+    <TwinShell
+      {...props}
+      mode="hands"
+      introClip="duetband_intro"
+      options={<EmojiPicker items={SETS} value={setId} onChange={setSetId} />}
+      speedLevel={level}
+      onSpeedChange={setLevel}
+      onRestart={restart}
+      done={done}
+      onRender={onRender}
+    />
+  );
+};

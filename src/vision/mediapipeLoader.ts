@@ -83,7 +83,7 @@ export async function createPoseLandmarker(): Promise<PoseLandmarker> {
   }
 }
 
-export async function createFaceLandmarker(): Promise<FaceLandmarker> {
+export async function createFaceLandmarker(numFaces = 1): Promise<FaceLandmarker> {
   const mod = await import('@mediapipe/tasks-vision');
   const vision = await getVisionFileset(mod);
 
@@ -94,7 +94,7 @@ export async function createFaceLandmarker(): Promise<FaceLandmarker> {
         delegate,
       },
       runningMode: 'VIDEO',
-      numFaces: 1,
+      numFaces,
       outputFaceBlendshapes: true,
       minFaceDetectionConfidence: 0.45,
       minFacePresenceConfidence: 0.45,
