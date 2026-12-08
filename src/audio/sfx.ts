@@ -359,3 +359,39 @@ export function playCandleBlowOut(candleIndex = 1) {
   osc.start(now);
   osc.stop(now + 0.12);
 }
+
+export function playBalloonBoing(pitchStep = 0) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const baseFreq = 270 + Math.min(pitchStep, 8) * 26;
+
+  // Squishy rubbery balloon bounce sweep
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.05);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.13);
+
+  gain.gain.setValueAtTime(0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.16);
+
+  // Soft warm triangle overtone
+  const overtone = ctx.createOscillator();
+  const overGain = ctx.createGain();
+  overtone.type = 'triangle';
+  overtone.frequency.setValueAtTime(baseFreq * 1.5, now);
+  overGain.gain.setValueAtTime(0.07, now);
+  overGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+  overtone.connect(overGain);
+  overGain.connect(ctx.destination);
+  overtone.start(now);
+  overtone.stop(now + 0.1);
+}

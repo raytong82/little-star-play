@@ -55,6 +55,7 @@ import { FreezeDanceGame } from './games/FreezeDanceGame';
 import { AirXylophoneGame } from './games/AirXylophoneGame';
 import { FeedMascotGame } from './games/FeedMascotGame';
 import { ColorHuntGame } from './games/ColorHuntGame';
+import { BalloonPongGame } from './games/BalloonPongGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -79,6 +80,7 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   airxylophone: 'airxylophone',
   feedmascot: 'feedmascot',
   colorhunt: 'colorhunt',
+  balloonpong: 'balloonpong',
 };
 
 const AppShell: React.FC = () => {
@@ -416,6 +418,16 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('colorhunt')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'balloonpong' && (
+          <BalloonPongGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('balloonpong')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
           />

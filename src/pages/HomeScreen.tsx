@@ -181,6 +181,14 @@ const GAME_CARDS: {
     border: 'border-teal-600',
     sensor: '📷',
   },
+  {
+    id: 'balloonpong',
+    titleKey: 'balloonpong',
+    emoji: '🏓',
+    gradient: 'from-sky-400 via-indigo-400 to-pink-400',
+    border: 'border-indigo-500',
+    sensor: '👥',
+  },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
