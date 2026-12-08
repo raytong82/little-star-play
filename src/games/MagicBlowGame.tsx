@@ -7,7 +7,7 @@ import { MascotId } from '../storage/progressStore';
 import { MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playBlowSparkle, playPop, playSuccessChime } from '../audio/sfx';
-import { playRandomPraise } from '../audio/audioManager';
+import { isVoiceAudioPlaying, playRandomPraise } from '../audio/audioManager';
 
 interface MagicBlowGameProps {
   mascot: MascotId;
@@ -18,6 +18,7 @@ interface MagicBlowGameProps {
 }
 
 type BlowSceneId = 'candles' | 'pinwheel' | 'balloon' | 'roar';
+type MicSensitivity = 'high' | 'medium' | 'low';
 
 const SCENES: { id: BlowSceneId; emoji: string; labelKey: 'blowSceneCandles' | 'blowScenePinwheel' | 'blowSceneBalloon' | 'blowSceneRoar'; clip: VoiceClipId }[] = [
   { id: 'candles', emoji: '🎂', labelKey: 'blowSceneCandles', clip: 'blow_candles' },
@@ -25,6 +26,24 @@ const SCENES: { id: BlowSceneId; emoji: string; labelKey: 'blowSceneCandles' | '
   { id: 'balloon', emoji: '🎈', labelKey: 'blowSceneBalloon', clip: 'blow_balloon' },
   { id: 'roar', emoji: '🦁', labelKey: 'blowSceneRoar', clip: 'blow_roar' },
 ];
+
+const SENSITIVITY_ORDER: MicSensitivity[] = ['high', 'medium', 'low'];
+
+const SENSITIVITY_PRESETS: Record<
+  MicSensitivity,
+  { baseFloor: number; span: number; labelKey: 'micSensHigh' | 'micSensMed' | 'micSensLow' }
+> = {
+  high: { baseFloor: 0.007, span: 0.048, labelKey: 'micSensHigh' },
+  medium: { baseFloor: 0.014, span: 0.085, labelKey: 'micSensMed' },
+  low: { baseFloor: 0.028, span: 0.14, labelKey: 'micSensLow' },
+};
+
+const SCENE_THRESHOLDS: Record<BlowSceneId, number> = {
+  candles: 0.18,
+  pinwheel: 0.12,
+  balloon: 0.12,
+  roar: 0.24,
+};
 
 const CANDLE_COUNT = 5;
 const SCENES_FOR_ROUND_COMPLETE = 3;
@@ -36,11 +55,14 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
   onOpenPhotoBooth,
   onGoHome,
 }) => {
-  const { lang, muted, speak } = useLanguage();
+  const { lang, speak } = useLanguage();
   const [scene, setScene] = useState<BlowSceneId>('candles');
   const [micReady, setMicReady] = useState(false);
   const [micError, setMicError] = useState(false);
+  const [micSuspended, setMicSuspended] = useState(false);
+  const [micNeedsHttps, setMicNeedsHttps] = useState(false);
   const [micRetryKey, setMicRetryKey] = useState(0);
+  const [sensitivity, setSensitivity] = useState<MicSensitivity>('high');
 
   const [level, setLevel] = useState(0); // 0 to 1 smoothed loudness
   const [candlesOut, setCandlesOut] = useState(0);
@@ -58,25 +80,27 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
   const tapBoostRef = useRef(0);
   const smoothedLevelRef = useRef(0);
   const sceneRef = useRef<BlowSceneId>('candles');
+  const sensitivityRef = useRef<MicSensitivity>('high');
+  const ambientFloorRef = useRef(0.006);
+  const micStartedAtRef = useRef(0);
+  const voiceStartedAtRef = useRef(0);
   const celebratedRef = useRef(false);
   const candlesOutRef = useRef(0);
   const candleCooldownRef = useRef(0);
   const progressRef = useRef(0);
   const angleRef = useRef(0);
-  const lastSparkleAtRef = useRef(0);
   const scenesDoneRef = useRef(0);
   const finishTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
-  const mutedRef = useRef(muted);
   const langRef = useRef(lang);
-
-  useEffect(() => {
-    mutedRef.current = muted;
-  }, [muted]);
 
   useEffect(() => {
     langRef.current = lang;
   }, [lang]);
+
+  useEffect(() => {
+    sensitivityRef.current = sensitivity;
+  }, [sensitivity]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -88,7 +112,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
     };
   }, []);
 
-  // Microphone stream setup (RMS loudness only, never recorded or saved)
+  // Microphone stream setup (raw local loudness only, never recorded or saved)
   useEffect(() => {
     let cancelled = false;
 
@@ -98,6 +122,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         streamRef.current = null;
       }
       if (audioCtxRef.current) {
+        audioCtxRef.current.onstatechange = null;
         audioCtxRef.current.close().catch(() => {});
         audioCtxRef.current = null;
       }
@@ -106,39 +131,99 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
     setMicReady(false);
     setMicError(false);
+    setMicSuspended(false);
+    setMicNeedsHttps(false);
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setMicNeedsHttps(true);
+      setMicError(true);
+      return;
+    }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setMicError(true);
       return;
     }
 
-    navigator.mediaDevices
-      .getUserMedia({ audio: true, video: false })
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      setMicError(true);
+      return;
+    }
+
+    // Create & unlock AudioContext before async getUserMedia so mobile Safari/Chrome stays closer to the tap
+    const ctx = new AudioCtx();
+    audioCtxRef.current = ctx;
+    ctx.resume().catch(() => {});
+
+    const getRawMicStream = async (): Promise<MediaStream> => {
+      try {
+        // Disable mobile voice DSP so blowing/airflow isn't stripped as background noise
+        return await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+          video: false,
+        });
+      } catch {
+        return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+    };
+
+    getRawMicStream()
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
+          ctx.onstatechange = null;
+          ctx.close().catch(() => {});
           return;
         }
         streamRef.current = stream;
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtx) {
-          setMicError(true);
-          return;
-        }
-        const ctx = new AudioCtx();
+
         const source = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.25;
+        const silentGain = ctx.createGain();
+        silentGain.gain.value = 0;
 
-        audioCtxRef.current = ctx;
+        // Silent destination pull ensures mobile WebKit/Chromium keeps pumping audio frames
+        source.connect(analyser);
+        analyser.connect(silentGain);
+        silentGain.connect(ctx.destination);
+
+        ctx.onstatechange = () => {
+          if (!cancelled) {
+            setMicSuspended(ctx.state !== 'running');
+          }
+        };
+
+        const audioTrack = stream.getAudioTracks()[0];
+        audioTrack?.addEventListener('ended', () => {
+          if (!cancelled) {
+            setMicReady(false);
+            setMicError(true);
+          }
+        });
+
+        ctx.resume().catch(() => {});
+        setMicSuspended(ctx.state !== 'running');
+        ambientFloorRef.current = 0.006;
+        micStartedAtRef.current = performance.now();
         analyserRef.current = analyser;
         setMicReady(true);
       })
       .catch(() => {
         if (!cancelled) {
+          ctx.onstatechange = null;
+          ctx.close().catch(() => {});
+          if (audioCtxRef.current === ctx) {
+            audioCtxRef.current = null;
+          }
           setMicError(true);
         }
       });
@@ -149,11 +234,37 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
     };
   }, [micRetryKey]);
 
+  // Wake up suspended mobile AudioContext on any pointer/touch gesture
+  useEffect(() => {
+    if (!micReady || !micSuspended) return;
+
+    const wakeMic = () => {
+      const ctx = audioCtxRef.current;
+      if (!ctx) return;
+      ctx
+        .resume()
+        .then(() => {
+          if (mountedRef.current && audioCtxRef.current === ctx) {
+            setMicSuspended(ctx.state !== 'running');
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('pointerdown', wakeMic, { capture: true, passive: true });
+    window.addEventListener('touchstart', wakeMic, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', wakeMic, true);
+      window.removeEventListener('touchstart', wakeMic, true);
+    };
+  }, [micReady, micSuspended]);
+
   const activeSceneMeta = SCENES.find((s) => s.id === scene) ?? SCENES[0];
 
   useEffect(() => {
     sceneRef.current = scene;
     if (!completed) {
+      voiceStartedAtRef.current = performance.now();
       speak(activeSceneMeta.clip, true);
     }
   }, [scene, activeSceneMeta.clip, completed, speak]);
@@ -216,7 +327,8 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
     let rafId = 0;
     let lastNow = 0;
-    let buf: Uint8Array | null = null;
+    let floatBuf: Float32Array<ArrayBuffer> | null = null;
+    let byteBuf: Uint8Array<ArrayBuffer> | null = null;
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
@@ -226,18 +338,65 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
       let micNorm = 0;
       const analyser = analyserRef.current;
-      if (analyser) {
-        if (!buf || buf.length !== analyser.fftSize) {
-          buf = new Uint8Array(analyser.fftSize);
-        }
-        analyser.getByteTimeDomainData(buf);
+      const ctxRunning = audioCtxRef.current?.state === 'running';
+      const voicePlaying = isVoiceAudioPlaying() && now - voiceStartedAtRef.current < 3200;
+
+      if (analyser && ctxRunning) {
+        const size = analyser.fftSize;
+        let mean = 0;
+        let peak = 0;
         let sumSq = 0;
-        for (let i = 0; i < buf.length; i++) {
-          const v = (buf[i] - 128) / 128;
-          sumSq += v * v;
+
+        if (typeof analyser.getFloatTimeDomainData === 'function') {
+          if (!floatBuf || floatBuf.length !== size) {
+            floatBuf = new Float32Array(size);
+          }
+          analyser.getFloatTimeDomainData(floatBuf);
+          for (let i = 0; i < size; i++) {
+            mean += floatBuf[i];
+          }
+          mean /= size;
+          for (let i = 0; i < size; i++) {
+            const v = floatBuf[i] - mean;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+            sumSq += v * v;
+          }
+        } else {
+          if (!byteBuf || byteBuf.length !== size) {
+            byteBuf = new Uint8Array(size);
+          }
+          analyser.getByteTimeDomainData(byteBuf);
+          for (let i = 0; i < size; i++) {
+            mean += (byteBuf[i] - 128) / 128;
+          }
+          mean /= size;
+          for (let i = 0; i < size; i++) {
+            const v = (byteBuf[i] - 128) / 128 - mean;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+            sumSq += v * v;
+          }
         }
-        const rms = Math.sqrt(sumSq / buf.length);
-        micNorm = Math.min(1, Math.max(0, (rms - 0.025) / 0.16));
+
+        const rms = Math.sqrt(sumSq / size);
+        const energy = Math.max(rms, peak * 0.42);
+
+        if (!voicePlaying) {
+          if (now - micStartedAtRef.current < 450) {
+            ambientFloorRef.current =
+              ambientFloorRef.current * 0.8 + Math.min(energy, 0.025) * 0.2;
+          } else if (energy < ambientFloorRef.current) {
+            ambientFloorRef.current = ambientFloorRef.current * 0.9 + energy * 0.1;
+          }
+
+          const preset = SENSITIVITY_PRESETS[sensitivityRef.current];
+          const effectiveFloor = Math.min(
+            preset.baseFloor + 0.022,
+            Math.max(preset.baseFloor, ambientFloorRef.current * 1.45),
+          );
+          micNorm = Math.min(1, Math.max(0, (energy - effectiveFloor) / preset.span));
+        }
       }
 
       if (tapBoostRef.current > 0) {
@@ -245,7 +404,8 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
       }
 
       const combined = Math.max(micNorm, tapBoostRef.current);
-      const nextLevel = smoothedLevelRef.current * 0.68 + combined * 0.32;
+      const alpha = combined > smoothedLevelRef.current ? 0.55 : 0.22;
+      const nextLevel = smoothedLevelRef.current * (1 - alpha) + combined * alpha;
       smoothedLevelRef.current = nextLevel;
       setLevel(nextLevel);
 
@@ -258,18 +418,15 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
       if (celebratedRef.current) return;
 
-      if (nextLevel > 0.22 && !mutedRef.current && now - lastSparkleAtRef.current > 360) {
-        lastSparkleAtRef.current = now;
-        playBlowSparkle(nextLevel);
-      }
+      const threshold = SCENE_THRESHOLDS[curScene];
 
       if (curScene === 'candles') {
         if (candleCooldownRef.current > 0) {
           candleCooldownRef.current -= dtMs;
-        } else if (nextLevel > 0.24 && candlesOutRef.current < CANDLE_COUNT) {
+        } else if (nextLevel > threshold && candlesOutRef.current < CANDLE_COUNT) {
           const nextOut = candlesOutRef.current + 1;
           candlesOutRef.current = nextOut;
-          candleCooldownRef.current = 320;
+          candleCooldownRef.current = 420;
           setCandlesOut(nextOut);
           playPop(nextOut);
           if (nextOut >= CANDLE_COUNT) {
@@ -277,7 +434,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           }
         }
       } else if (curScene === 'pinwheel') {
-        if (nextLevel > 0.18) {
+        if (nextLevel > threshold) {
           progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
         } else {
           progressRef.current = Math.max(0, progressRef.current - dtMs * 0.01);
@@ -287,7 +444,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           triggerSceneSuccess();
         }
       } else if (curScene === 'balloon') {
-        if (nextLevel > 0.18) {
+        if (nextLevel > threshold) {
           progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
         } else {
           progressRef.current = Math.max(0, progressRef.current - dtMs * 0.008);
@@ -297,7 +454,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           triggerSceneSuccess();
         }
       } else if (curScene === 'roar') {
-        if (nextLevel > 0.34) {
+        if (nextLevel > threshold) {
           progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.09);
         } else {
           progressRef.current = Math.max(0, progressRef.current - dtMs * 0.025);
@@ -315,7 +472,14 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
   const handleTapBlow = () => {
     if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume().catch(() => {});
+      audioCtxRef.current
+        .resume()
+        .then(() => {
+          if (mountedRef.current && audioCtxRef.current) {
+            setMicSuspended(audioCtxRef.current.state !== 'running');
+          }
+        })
+        .catch(() => {});
     }
     tapBoostRef.current = 0.95;
     playBlowSparkle(0.8);
@@ -326,6 +490,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
     setScenesDone(0);
     setCompleted(false);
     resetCurrentSceneState(scene);
+    voiceStartedAtRef.current = performance.now();
     speak(activeSceneMeta.clip, true);
   };
 
@@ -523,7 +688,10 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
         <button
           type="button"
-          onClick={() => speak(activeSceneMeta.clip, true)}
+          onClick={() => {
+            voiceStartedAtRef.current = performance.now();
+            speak(activeSceneMeta.clip, true);
+          }}
           className="kid-btn flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer shrink-0"
           aria-label="Replay instructions"
         >
@@ -579,14 +747,19 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         <div className="w-full max-w-md flex flex-col gap-1.5 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-lg">🐭</span>
-            <div className="flex-1 h-4 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden p-0.5">
+            <div className="relative flex-1 h-4 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden p-0.5">
               <div
                 className={`h-full rounded-full transition-all duration-75 ${
-                  level > 0.35
+                  level > SCENE_THRESHOLDS[scene]
                     ? 'bg-gradient-to-r from-amber-400 to-orange-500'
                     : 'bg-sky-400'
                 }`}
                 style={{ width: `${Math.round(level * 100)}%` }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-amber-600/75"
+                style={{ left: `${Math.round(SCENE_THRESHOLDS[scene] * 100)}%` }}
               />
             </div>
             <span className="text-lg">🦁</span>
@@ -601,8 +774,8 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         </div>
       </div>
 
-      {/* Bottom Mic Status / Tactile Fallback Blow Button */}
-      <div className="w-full max-w-md flex items-center justify-center gap-2 shrink-0 pb-1">
+      {/* Bottom Mic Status, Sensitivity Toggle & Action Button */}
+      <div className="w-full max-w-lg flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 pb-1">
         {micError ? (
           <button
             type="button"
@@ -610,41 +783,74 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
               playPop(2);
               setMicRetryKey((k) => k + 1);
             }}
-            className="kid-btn flex items-center gap-1.5 rounded-2xl bg-slate-100 border-2 border-slate-300 text-slate-700 font-black text-xs sm:text-sm px-3.5 py-2.5 cursor-pointer"
+            className="kid-btn flex items-center gap-1 rounded-2xl bg-slate-100 border-2 border-slate-300 text-slate-700 font-black text-xs px-2.5 py-2 cursor-pointer shrink-0"
           >
-            <MicOff className="w-4 h-4 text-amber-600" />
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{tUi('retryMicBtn', lang)}</span>
+            <MicOff className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <RefreshCw className="w-3 h-3 shrink-0" />
+            <span>{tUi(micNeedsHttps ? 'micHttpsHint' : 'retryMicBtn', lang)}</span>
+          </button>
+        ) : micReady && micSuspended ? (
+          <button
+            type="button"
+            onClick={() => {
+              audioCtxRef.current
+                ?.resume()
+                .then(() => {
+                  if (mountedRef.current && audioCtxRef.current) {
+                    setMicSuspended(audioCtxRef.current.state !== 'running');
+                  }
+                })
+                .catch(() => {});
+            }}
+            className="kid-btn flex items-center gap-1 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-xs px-2.5 py-2 cursor-pointer shrink-0 animate-pulse"
+          >
+            <Mic className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>{tUi('micWakeBtn', lang)}</span>
           </button>
         ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-2xl bg-white/90 border-2 border-sky-200 px-3 py-2 text-xs sm:text-sm font-black text-sky-800">
-            <Mic className={`w-4 h-4 ${micReady ? 'text-emerald-500 animate-pulse' : 'text-slate-400'}`} />
+          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/90 border-2 border-sky-200 px-2.5 py-2 text-xs font-black text-sky-800 shrink-0">
+            <Mic className={`w-3.5 h-3.5 shrink-0 ${micReady ? 'text-emerald-500 animate-pulse' : 'text-slate-400'}`} />
             <span>{micReady ? tUi('micListeningLabel', lang) : tUi('micStartingLabel', lang)}</span>
           </div>
         )}
 
         <button
           type="button"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            handleTapBlow();
+          onClick={() => {
+            playPop(1);
+            setSensitivity((prev) => {
+              const idx = SENSITIVITY_ORDER.indexOf(prev);
+              return SENSITIVITY_ORDER[(idx + 1) % SENSITIVITY_ORDER.length];
+            });
           }}
-          className="kid-btn flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-500 hover:brightness-105 text-white font-black text-base sm:text-lg py-2.5 px-4 border-4 border-sky-600 cursor-pointer"
+          className="kid-btn rounded-2xl bg-white/90 border-2 border-sky-200 text-sky-900 font-black text-xs px-2.5 py-2 cursor-pointer shrink-0"
         >
-          <Wind className="w-5 h-5" />
-          <span>{sceneCelebrated ? tUi('resetSceneBtn', lang) : tUi('tapBlowBtn', lang)}</span>
+          {tUi(SENSITIVITY_PRESETS[sensitivity].labelKey, lang)}
         </button>
 
-        {sceneCelebrated && (
+        {sceneCelebrated ? (
           <button
             type="button"
             onClick={() => {
               playPop(2);
               resetCurrentSceneState(scene);
             }}
-            className="kid-btn rounded-2xl bg-emerald-400 border-4 border-emerald-500 text-emerald-950 font-black text-sm sm:text-base px-4 py-2.5 cursor-pointer"
+            className="kid-btn flex-1 min-w-0 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-400 hover:brightness-105 text-emerald-950 font-black text-sm sm:text-base py-2.5 px-3 sm:px-4 border-4 border-emerald-500 cursor-pointer"
           >
-            {tUi('playAgain', lang)}
+            <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate">{tUi('resetSceneBtn', lang)}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              handleTapBlow();
+            }}
+            className="kid-btn flex-1 min-w-0 flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-500 hover:brightness-105 text-white font-black text-sm sm:text-lg py-2.5 px-3 sm:px-4 border-4 border-sky-600 cursor-pointer"
+          >
+            <Wind className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate">{tUi('tapBlowBtn', lang)}</span>
           </button>
         )}
       </div>

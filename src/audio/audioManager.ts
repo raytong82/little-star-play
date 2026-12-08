@@ -63,6 +63,10 @@ export function isAudioMuted(): boolean {
   return muted;
 }
 
+export function isVoiceAudioPlaying(): boolean {
+  return currentAudio !== null;
+}
+
 export function stopVoice() {
   playToken++;
   if (currentAudio) {
