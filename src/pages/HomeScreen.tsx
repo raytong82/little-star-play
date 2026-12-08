@@ -187,7 +187,7 @@ const GAME_CARDS: {
     emoji: '🏓',
     gradient: 'from-sky-400 via-indigo-400 to-pink-400',
     border: 'border-indigo-500',
-    sensor: '👥',
+    sensor: '📷👥',
   },
 ];
 

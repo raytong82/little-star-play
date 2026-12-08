@@ -34,9 +34,10 @@ async function getVisionFileset(mod: VisionTasksModule): Promise<WasmFileset> {
   return visionFilesetPromise;
 }
 
-export async function createHandLandmarker(): Promise<HandLandmarker> {
+export async function createHandLandmarker(numHands = 2): Promise<HandLandmarker> {
   const mod = await import('@mediapipe/tasks-vision');
   const vision = await getVisionFileset(mod);
+  const confidence = numHands > 2 ? 0.4 : 0.45;
 
   const createWithDelegate = (delegate: 'GPU' | 'CPU') =>
     mod.HandLandmarker.createFromOptions(vision, {
@@ -45,10 +46,10 @@ export async function createHandLandmarker(): Promise<HandLandmarker> {
         delegate,
       },
       runningMode: 'VIDEO',
-      numHands: 2,
-      minHandDetectionConfidence: 0.45,
-      minHandPresenceConfidence: 0.45,
-      minTrackingConfidence: 0.45,
+      numHands,
+      minHandDetectionConfidence: confidence,
+      minHandPresenceConfidence: confidence,
+      minTrackingConfidence: confidence,
     });
 
   try {

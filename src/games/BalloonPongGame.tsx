@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import { RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi, UiTextKey } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { FrameMapper } from '../components/CameraMatchStage';
+import { FullCameraCanvasStage } from '../components/FullCameraCanvasStage';
 import { playBalloonBoing, playPop, playSuccessChime } from '../audio/sfx';
 import { isAudioMuted } from '../audio/audioManager';
+import { createHandLandmarker } from '../vision/mediapipeLoader';
 
 interface BalloonPongGameProps {
   mascot: MascotId;
@@ -27,21 +31,29 @@ const PONG_OBJECTS: { id: PongObjectId; emoji: string; labelKey: UiTextKey }[] =
   { id: 'donut', emoji: '🍩', labelKey: 'pongObjDonut' },
 ];
 
+// Slowed down 50% compared to standard paddle rally speeds for joyful AR hand hitting
 const SPEED_PRESETS: Record<
   SpeedLevel,
   { emoji: string; courtLengthsPerSec: number; labelKey: UiTextKey }
 > = {
-  1: { emoji: '🐌', courtLengthsPerSec: 0.2, labelKey: 'pongSpeed1' },
-  2: { emoji: '🐢', courtLengthsPerSec: 0.3, labelKey: 'pongSpeed2' },
-  3: { emoji: '🐥', courtLengthsPerSec: 0.42, labelKey: 'pongSpeed3' },
-  4: { emoji: '🐇', courtLengthsPerSec: 0.58, labelKey: 'pongSpeed4' },
-  5: { emoji: '🚀', courtLengthsPerSec: 0.78, labelKey: 'pongSpeed5' },
+  1: { emoji: '🐌', courtLengthsPerSec: 0.1, labelKey: 'pongSpeed1' },
+  2: { emoji: '🐢', courtLengthsPerSec: 0.15, labelKey: 'pongSpeed2' },
+  3: { emoji: '🐥', courtLengthsPerSec: 0.21, labelKey: 'pongSpeed3' },
+  4: { emoji: '🐇', courtLengthsPerSec: 0.29, labelKey: 'pongSpeed4' },
+  5: { emoji: '🚀', courtLengthsPerSec: 0.39, labelKey: 'pongSpeed5' },
 };
 
 const WIN_SCORE = 5;
-const P1_LONG = 0.068;
-const P2_LONG = 0.932;
-const PADDLE_HALF_LEN = 0.145; // 29% of cross-axis for generous kid-friendly hits
+const HAND_KEY_INDICES = [0, 4, 5, 8, 9, 12, 16, 20];
+
+interface DetectedHand {
+  palmX: number;
+  palmY: number;
+  radius: number;
+  points: { x: number; y: number }[];
+  side: 'blue' | 'pink';
+  updatedAt: number;
+}
 
 interface TrailPoint {
   longPos: number;
@@ -59,27 +71,31 @@ interface BurstParticle {
   life: number;
 }
 
+interface HitRing {
+  x: number;
+  y: number;
+  color: string;
+  ageMs: number;
+  maxAgeMs: number;
+}
+
 interface PongRuntimeState {
   longPos: number;
   crossPos: number;
   longDir: 1 | -1;
   angleRad: number;
-  p1Cross: number;
-  p2Cross: number;
   p1Score: number;
   p2Score: number;
   rally: number;
   bestRally: number;
   servePause: number;
+  hitCooldown: number;
   squash: number;
   spinAngle: number;
-  p1HitFlash: number;
-  p2HitFlash: number;
-  p1HasMoved: boolean;
-  p2HasMoved: boolean;
   pointBanner: 'blue' | 'pink' | null;
   trail: TrailPoint[];
   particles: BurstParticle[];
+  hitRings: HitRing[];
 }
 
 function createInitialRuntime(): PongRuntimeState {
@@ -89,23 +105,19 @@ function createInitialRuntime(): PongRuntimeState {
     longPos: 0.5,
     crossPos: 0.5,
     longDir: dir,
-    angleRad: sign * (0.22 + Math.random() * 0.16),
-    p1Cross: 0.5,
-    p2Cross: 0.5,
+    angleRad: sign * (0.2 + Math.random() * 0.16),
     p1Score: 0,
     p2Score: 0,
     rally: 0,
     bestRally: 0,
-    servePause: 0.55,
+    servePause: 0.65,
+    hitCooldown: 0,
     squash: 0,
     spinAngle: 0,
-    p1HitFlash: 0,
-    p2HitFlash: 0,
-    p1HasMoved: false,
-    p2HasMoved: false,
     pointBanner: null,
     trail: [],
     particles: [],
+    hitRings: [],
   };
 }
 
@@ -159,7 +171,7 @@ function spawnParticles(
 ) {
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-    const speed = 70 + Math.random() * 140;
+    const speed = 75 + Math.random() * 150;
     list.push({
       x,
       y,
@@ -188,19 +200,22 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const [isLandscape, setIsLandscape] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= window.innerHeight : true,
   );
+  const [handsVisible, setHandsVisible] = useState(false);
+  const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [modelRetryKey, setModelRetryKey] = useState(0);
   const [winner, setWinner] = useState<'blue' | 'pink' | null>(null);
   const [finalBestRally, setFinalBestRally] = useState(0);
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const handLandmarkerRef = useRef<HandLandmarker | null>(null);
+  const detectedHandsRef = useRef<DetectedHand[]>([]);
+  const handsVisibleRef = useRef(false);
   const stageSizeRef = useRef<{ width: number; height: number }>({ width: 640, height: 360 });
   const isLandscapeRef = useRef<boolean>(isLandscape);
   const selectedObjectRef = useRef<PongObjectId>(selectedObject);
   const speedLevelRef = useRef<SpeedLevel>(speedLevel);
+  const winnerRef = useRef<'blue' | 'pink' | null>(null);
   const langRef = useRef(lang);
   const stateRef = useRef<PongRuntimeState>(createInitialRuntime());
-  const activePointersRef = useRef<Map<number, 'p1' | 'p2'>>(new Map());
-  const pressedKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     selectedObjectRef.current = selectedObject;
@@ -211,6 +226,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   }, [speedLevel]);
 
   useEffect(() => {
+    winnerRef.current = winner;
+  }, [winner]);
+
+  useEffect(() => {
     langRef.current = lang;
   }, [lang]);
 
@@ -219,445 +238,409 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Measure container & auto-switch Left/Right (landscape) <-> Top/Bottom (portrait)
+  // Load MediaPipe 4-hand detector (2 hands per player, 100% on-device)
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
+    let cancelled = false;
+    setModelStatus('loading');
 
-    const updateSize = (width: number, height: number) => {
-      if (width <= 0 || height <= 0) return;
-      stageSizeRef.current = { width, height };
-      const nextLandscape = width >= height;
-      if (nextLandscape !== isLandscapeRef.current) {
-        isLandscapeRef.current = nextLandscape;
-        setIsLandscape(nextLandscape);
-      }
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const targetW = Math.round(width * dpr);
-        const targetH = Math.round(height * dpr);
-        if (canvas.width !== targetW || canvas.height !== targetH) {
-          canvas.width = targetW;
-          canvas.height = targetH;
+    createHandLandmarker(4)
+      .then((lm) => {
+        if (cancelled) {
+          lm.close();
+          return;
         }
-      }
-    };
+        handLandmarkerRef.current = lm;
+        setModelStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setModelStatus('error');
+      });
 
-    const rect = el.getBoundingClientRect();
-    updateSize(rect.width, rect.height);
-
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        updateSize(entry.contentRect.width, entry.contentRect.height);
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Keyboard support (W/S or A/D for P1, Arrow keys for P2)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 's', 'S', 'a', 'A', 'd', 'D'].includes(
-          e.key,
-        )
-      ) {
-        pressedKeysRef.current.add(e.key);
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      pressedKeysRef.current.delete(e.key);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
+      cancelled = true;
+      if (handLandmarkerRef.current) {
+        handLandmarkerRef.current.close();
+        handLandmarkerRef.current = null;
+      }
     };
-  }, []);
+  }, [modelRetryKey]);
 
   const handleRestartMatch = useCallback(() => {
     playPop(2);
     stateRef.current = createInitialRuntime();
-    activePointersRef.current.clear();
+    winnerRef.current = null;
     setWinner(null);
     setFinalBestRally(0);
   }, []);
 
-  // Main 60 FPS game physics & canvas renderer
-  useEffect(() => {
-    let rafId = 0;
-    let lastNow = 0;
-
-    const drawPaddle = (
-      ctx: CanvasRenderingContext2D,
-      cx: number,
-      cy: number,
-      pw: number,
-      ph: number,
-      fillColor: string,
-      borderColor: string,
-      flash: number,
+  const triggerBounceHit = useCallback(
+    (
+      st: PongRuntimeState,
       ballX: number,
       ballY: number,
-      isPortraitMode: boolean,
+      ballCrossPx: number,
+      targetCrossPx: number,
+      ballRadiusPx: number,
+      hitSide: 'blue' | 'pink',
     ) => {
-      const scale = 1 + flash * 0.14;
+      st.longDir = hitSide === 'blue' ? 1 : -1;
+      const hitOffset = Math.max(
+        -1,
+        Math.min(1, (ballCrossPx - targetCrossPx) / (ballRadiusPx * 2.2)),
+      );
+      let nextAngle = Math.max(
+        -0.62,
+        Math.min(0.62, hitOffset * 0.58 + (Math.random() - 0.5) * 0.1),
+      );
+      if (Math.abs(nextAngle) < 0.08) {
+        nextAngle = nextAngle >= 0 ? 0.1 : -0.1;
+      }
+      st.angleRad = nextAngle;
+      st.hitCooldown = 0.42;
+      st.rally += 1;
+      st.bestRally = Math.max(st.bestRally, st.rally);
+      st.squash = 0.34;
+      st.hitRings.push({
+        x: ballX,
+        y: ballY,
+        color: hitSide === 'blue' ? '#38bdf8' : '#f472b6',
+        ageMs: 0,
+        maxAgeMs: 420,
+      });
+      spawnParticles(
+        st.particles,
+        ballX,
+        ballY,
+        14,
+        hitSide === 'blue'
+          ? ['#38bdf8', '#fde047', '#ffffff', '#60a5fa']
+          : ['#f472b6', '#fde047', '#ffffff', '#fb7185'],
+      );
+      if (!isAudioMuted()) {
+        playBalloonBoing(st.rally);
+      }
+    },
+    [],
+  );
+
+  // ~10 FPS MediaPipe multi-hand landmark detection
+  const handleDetectFrame = useCallback(
+    (video: HTMLVideoElement, timestampMs: number, mapper: FrameMapper) => {
+      const lm = handLandmarkerRef.current;
+      if (!lm || winnerRef.current) return;
+
+      try {
+        const res = lm.detectForVideo(video, timestampMs);
+        const now = performance.now();
+        const isLand = mapper.width >= mapper.height;
+        const mappedHands: DetectedHand[] = [];
+
+        if (res.landmarks && res.landmarks.length > 0) {
+          for (const hand of res.landmarks) {
+            const wrist = mapper.toCanvas(hand[0]);
+            const palm = mapper.toCanvas(hand[9]);
+            const middleTip = mapper.toCanvas(hand[12]);
+            const span = Math.hypot(middleTip.x - wrist.x, middleTip.y - wrist.y);
+            const radius = Math.max(28, Math.min(68, span * 0.58));
+            const points = HAND_KEY_INDICES.map((idx) => mapper.toCanvas(hand[idx]));
+            const side: 'blue' | 'pink' = (
+              isLand ? palm.x < mapper.width * 0.5 : palm.y < mapper.height * 0.5
+            )
+              ? 'blue'
+              : 'pink';
+
+            mappedHands.push({
+              palmX: palm.x,
+              palmY: palm.y,
+              radius,
+              points,
+              side,
+              updatedAt: now,
+            });
+          }
+        }
+
+        detectedHandsRef.current = mappedHands;
+        const nextVisible = mappedHands.length > 0;
+        if (nextVisible !== handsVisibleRef.current) {
+          handsVisibleRef.current = nextVisible;
+          setHandsVisible(nextVisible);
+        }
+      } catch {
+        // Ignore single transient video frame hiccup
+      }
+    },
+    [],
+  );
+
+  const drawObject = (
+    ctx: CanvasRenderingContext2D,
+    obj: PongObjectId,
+    x: number,
+    y: number,
+    r: number,
+    squash: number,
+    spinAngle: number,
+    vx: number,
+    vy: number,
+    nowMs: number,
+  ) => {
+    const moveAngle = Math.atan2(vy, vx);
+    const bobY = obj === 'balloon' ? Math.sin(nowMs * 0.0045) * 3 : 0;
+
+    ctx.save();
+    ctx.translate(x, y + bobY);
+
+    if (squash > 0.01) {
+      ctx.rotate(moveAngle);
+      ctx.scale(1 - squash * 0.25, 1 + squash * 0.28);
+      ctx.rotate(-moveAngle);
+    }
+
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
+    ctx.shadowBlur = 12;
+
+    if (obj === 'balloon') {
+      // Wavy curly ribbon string trailing opposite velocity
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(scale, scale);
-
-      // Soft shadow
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-      drawRoundedRect(ctx, -pw / 2 + 2, -ph / 2 + 4, pw, ph, Math.min(pw, ph) / 2);
-      ctx.fill();
-
-      // Main pill paddle
-      ctx.fillStyle = fillColor;
-      ctx.strokeStyle = borderColor;
-      ctx.lineWidth = 3.5;
-      drawRoundedRect(ctx, -pw / 2, -ph / 2, pw, ph, Math.min(pw, ph) / 2);
-      ctx.fill();
+      ctx.rotate(moveAngle + Math.PI);
+      ctx.beginPath();
+      const wave = Math.sin(nowMs * 0.01) * 5;
+      ctx.moveTo(r * 0.95, 0);
+      ctx.quadraticCurveTo(r * 1.45, wave, r * 1.9, -wave * 0.8);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
       ctx.stroke();
 
-      // Cute glossy highlight
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      if (isPortraitMode) {
-        drawRoundedRect(ctx, -pw * 0.34, -ph * 0.32, pw * 0.68, Math.max(4, ph * 0.24), 4);
-      } else {
-        drawRoundedRect(ctx, -pw * 0.32, -ph * 0.34, Math.max(4, pw * 0.24), ph * 0.68, 4);
-      }
+      ctx.beginPath();
+      ctx.moveTo(r * 0.84, -4.5);
+      ctx.lineTo(r * 1.04, 0);
+      ctx.lineTo(r * 0.84, 4.5);
+      ctx.closePath();
+      ctx.fillStyle = '#e11d48';
+      ctx.fill();
+      ctx.restore();
+
+      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r * 1.05);
+      grad.addColorStop(0, '#fda4af');
+      grad.addColorStop(0.55, '#fb7185');
+      grad.addColorStop(1, '#e11d48');
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.92, r * 1.02, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#be123c';
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.34, -r * 0.36, r * 0.2, r * 0.34, -0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.fill();
 
-      // Cute eyes tracking the object!
-      const lookAngle = Math.atan2(ballY - cy, ballX - cx);
-      const pupilDx = Math.cos(lookAngle) * 1.8;
-      const pupilDy = Math.sin(lookAngle) * 1.8;
-      const eyeOffset = isPortraitMode ? 9 : 11;
-      const eyeCoords = isPortraitMode
-        ? [
-            { x: -eyeOffset, y: 0 },
-            { x: eyeOffset, y: 0 },
-          ]
-        : [
-            { x: 0, y: -eyeOffset },
-            { x: 0, y: eyeOffset },
-          ];
-      eyeCoords.forEach((ep) => {
-        ctx.beginPath();
-        ctx.arc(ep.x, ep.y, 4.6, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(ep.x + pupilDx, ep.y + pupilDy, 2.3, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-      });
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-r * 0.24, -r * 0.06, r * 0.09, 0, Math.PI * 2);
+      ctx.arc(r * 0.24, -r * 0.06, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, r * 0.08, r * 0.24, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    } else if (obj === 'bubble') {
+      const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+      grad.addColorStop(0.65, 'rgba(125, 211, 252, 0.42)');
+      grad.addColorStop(0.88, 'rgba(244, 114, 182, 0.55)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.92)');
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.stroke();
 
-      ctx.restore();
-    };
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, -2.55, -1.55);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
 
-    const drawObject = (
-      ctx: CanvasRenderingContext2D,
-      obj: PongObjectId,
-      x: number,
-      y: number,
-      r: number,
-      squash: number,
-      spinAngle: number,
-      vx: number,
-      vy: number,
-      nowMs: number,
-    ) => {
-      const moveAngle = Math.atan2(vy, vx);
-      const bobY = obj === 'balloon' ? Math.sin(nowMs * 0.0045) * 3 : 0;
-
+      ctx.beginPath();
+      ctx.arc(r * 0.36, r * 0.36, r * 0.14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.fill();
+    } else if (obj === 'beachball') {
+      ctx.rotate(spinAngle);
+      const colors = ['#ef4444', '#ffffff', '#facc15', '#ffffff', '#38bdf8', '#22c55e'];
       ctx.save();
-      ctx.translate(x, y + bobY);
-
-      if (squash > 0.01) {
-        ctx.rotate(moveAngle);
-        ctx.scale(1 - squash * 0.25, 1 + squash * 0.28);
-        ctx.rotate(-moveAngle);
-      }
-
-      if (obj === 'balloon') {
-        // Wavy curly ribbon string trailing behind direction of travel
-        ctx.save();
-        ctx.rotate(moveAngle + Math.PI);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+      for (let i = 0; i < 6; i++) {
         ctx.beginPath();
-        const wave = Math.sin(nowMs * 0.01) * 5;
-        ctx.moveTo(r * 0.95, 0);
-        ctx.quadraticCurveTo(r * 1.45, wave, r * 1.9, -wave * 0.8);
-        ctx.strokeStyle = '#fb7185';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        // Balloon knot
-        ctx.beginPath();
-        ctx.moveTo(r * 0.84, -4.5);
-        ctx.lineTo(r * 1.04, 0);
-        ctx.lineTo(r * 0.84, 4.5);
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r + 2, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
         ctx.closePath();
-        ctx.fillStyle = '#e11d48';
+        ctx.fillStyle = colors[i];
         ctx.fill();
-        ctx.restore();
+      }
+      ctx.restore();
 
-        // Glossy balloon oval
-        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r * 1.05);
-        grad.addColorStop(0, '#fda4af');
-        grad.addColorStop(0.55, '#fb7185');
-        grad.addColorStop(1, '#e11d48');
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.92, r * 1.02, 0, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#be123c';
-        ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
 
-        // Specular shine
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.34, -r * 0.36, r * 0.2, r * 0.34, -0.5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+    } else if (obj === 'star') {
+      ctx.rotate(Math.sin(nowMs * 0.004) * 0.25);
+      drawStarPath(ctx, 5, r * 1.12, r * 0.56);
+      const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 2, 0, 0, r * 1.1);
+      grad.addColorStop(0, '#fef9c3');
+      grad.addColorStop(0.5, '#fde047');
+      grad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#d97706';
+      ctx.stroke();
 
-        // Cute smiling face
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-r * 0.24, -r * 0.06, r * 0.09, 0, Math.PI * 2);
-        ctx.arc(r * 0.24, -r * 0.06, r * 0.09, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, r * 0.08, r * 0.24, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      } else if (obj === 'bubble') {
-        const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-        grad.addColorStop(0.65, 'rgba(125, 211, 252, 0.34)');
-        grad.addColorStop(0.88, 'rgba(244, 114, 182, 0.48)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.88)');
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
-        ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-r * 0.2, -r * 0.06, r * 0.085, 0, Math.PI * 2);
+      ctx.arc(r * 0.2, -r * 0.06, r * 0.085, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, r * 0.08, r * 0.22, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    } else if (obj === 'butterfly') {
+      const wingFlap = 0.62 + 0.38 * Math.abs(Math.sin(nowMs * 0.013));
+      ctx.rotate(moveAngle + Math.PI / 2);
 
-        // Iridescent top-left arc
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.72, -2.55, -1.55);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(r * 0.36, r * 0.36, r * 0.14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.fill();
-      } else if (obj === 'beachball') {
-        ctx.rotate(spinAngle);
-        const colors = ['#ef4444', '#ffffff', '#facc15', '#ffffff', '#38bdf8', '#22c55e'];
+      [-1, 1].forEach((side) => {
         ctx.save();
+        ctx.scale(side * wingFlap, 1);
         ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.clip();
-        for (let i = 0; i < 6; i++) {
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.arc(0, 0, r + 2, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
-          ctx.closePath();
-          ctx.fillStyle = colors[i];
-          ctx.fill();
-        }
-        ctx.restore();
-
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#1e293b';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#1e293b';
-        ctx.stroke();
-      } else if (obj === 'star') {
-        ctx.rotate(Math.sin(nowMs * 0.004) * 0.25);
-        drawStarPath(ctx, 5, r * 1.12, r * 0.56);
-        const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 2, 0, 0, r * 1.1);
-        grad.addColorStop(0, '#fef9c3');
-        grad.addColorStop(0.5, '#fde047');
-        grad.addColorStop(1, '#f59e0b');
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#d97706';
-        ctx.stroke();
-
-        // Smiling face
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-r * 0.2, -r * 0.06, r * 0.085, 0, Math.PI * 2);
-        ctx.arc(r * 0.2, -r * 0.06, r * 0.085, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, r * 0.08, r * 0.22, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      } else if (obj === 'butterfly') {
-        const wingFlap = 0.62 + 0.38 * Math.abs(Math.sin(nowMs * 0.013));
-        ctx.rotate(moveAngle + Math.PI / 2);
-
-        // Left & right wings
-        [-1, 1].forEach((side) => {
-          ctx.save();
-          ctx.scale(side * wingFlap, 1);
-          // Upper wing
-          ctx.beginPath();
-          ctx.ellipse(r * 0.55, -r * 0.26, r * 0.62, r * 0.46, -0.35, 0, Math.PI * 2);
-          ctx.fillStyle = '#c084fc';
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = '#7e22ce';
-          ctx.stroke();
-          // Lower wing
-          ctx.beginPath();
-          ctx.ellipse(r * 0.44, r * 0.34, r * 0.46, r * 0.36, 0.35, 0, Math.PI * 2);
-          ctx.fillStyle = '#f472b6';
-          ctx.fill();
-          ctx.strokeStyle = '#be185d';
-          ctx.stroke();
-          // Cute wing dot
-          ctx.beginPath();
-          ctx.arc(r * 0.58, -r * 0.26, r * 0.17, 0, Math.PI * 2);
-          ctx.fillStyle = '#fde047';
-          ctx.fill();
-          ctx.restore();
-        });
-
-        // Body & antennae
-        ctx.fillStyle = '#1e293b';
-        drawRoundedRect(ctx, -r * 0.14, -r * 0.52, r * 0.28, r * 1.05, r * 0.14);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-3, -r * 0.48);
-        ctx.quadraticCurveTo(-9, -r * 0.85, -13, -r * 0.82);
-        ctx.moveTo(3, -r * 0.48);
-        ctx.quadraticCurveTo(9, -r * 0.85, 13, -r * 0.82);
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-      } else {
-        // 'donut'
-        ctx.rotate(spinAngle);
-        // Dough base
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#b45309';
-        ctx.stroke();
-
-        // Pink frosting ring
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
-        ctx.fillStyle = '#f472b6';
-        ctx.fill();
-
-        // Sprinkles
-        const sprinkleColors = ['#38bdf8', '#fde047', '#4ade80', '#ffffff', '#fb7185'];
-        for (let i = 0; i < 8; i++) {
-          const a = (Math.PI * 2 * i) / 8 + 0.2;
-          const sx = Math.cos(a) * r * 0.58;
-          const sy = Math.sin(a) * r * 0.58;
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(a + 0.8);
-          ctx.fillStyle = sprinkleColors[i % sprinkleColors.length];
-          drawRoundedRect(ctx, -4, -1.8, 8, 3.6, 1.8);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Donut hole
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
-        ctx.fillStyle = '#f0f9ff';
+        ctx.ellipse(r * 0.55, -r * 0.26, r * 0.62, r * 0.46, -0.35, 0, Math.PI * 2);
+        ctx.fillStyle = '#c084fc';
         ctx.fill();
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#b45309';
+        ctx.strokeStyle = '#7e22ce';
         ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(r * 0.44, r * 0.34, r * 0.46, r * 0.36, 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = '#f472b6';
+        ctx.fill();
+        ctx.strokeStyle = '#be185d';
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(r * 0.58, -r * 0.26, r * 0.17, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde047';
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(ctx, -r * 0.14, -r * 0.52, r * 0.28, r * 1.05, r * 0.14);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-3, -r * 0.48);
+      ctx.quadraticCurveTo(-9, -r * 0.85, -13, -r * 0.82);
+      ctx.moveTo(3, -r * 0.48);
+      ctx.quadraticCurveTo(9, -r * 0.85, 13, -r * 0.82);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    } else {
+      ctx.rotate(spinAngle);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#b45309';
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+      ctx.fillStyle = '#f472b6';
+      ctx.fill();
+
+      const sprinkleColors = ['#38bdf8', '#fde047', '#4ade80', '#ffffff', '#fb7185'];
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8 + 0.2;
+        const sx = Math.cos(a) * r * 0.58;
+        const sy = Math.sin(a) * r * 0.58;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a + 0.8);
+        ctx.fillStyle = sprinkleColors[i % sprinkleColors.length];
+        drawRoundedRect(ctx, -4, -1.8, 8, 3.6, 1.8);
+        ctx.fill();
+        ctx.restore();
       }
 
-      ctx.restore();
-    };
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = '#f0f9ff';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#b45309';
+      ctx.stroke();
+    }
 
-    const loop = (now: number) => {
-      rafId = window.requestAnimationFrame(loop);
-      const dt = lastNow > 0 ? Math.min((now - lastNow) / 1000, 0.05) : 0.016;
-      lastNow = now;
+    ctx.restore();
+  };
 
-      const { width: w, height: h } = stageSizeRef.current;
-      const canvas = canvasRef.current;
-      if (!canvas || w < 20 || h < 20) return;
+  // 60 FPS AR overlay render & physics update inside FullCameraCanvasStage
+  const handleRenderFrame = useCallback(
+    (deltaMs: number, ctx: CanvasRenderingContext2D, w: number, h: number) => {
+      if (w < 20 || h < 20) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      stageSizeRef.current = { width: w, height: h };
+      const isLand = w >= h;
+      if (isLand !== isLandscapeRef.current) {
+        isLandscapeRef.current = isLand;
+        setIsLandscape(isLand);
+      }
 
-      const isLand = isLandscapeRef.current;
+      const dt = Math.min(deltaMs / 1000, 0.05);
+      const now = performance.now();
       const longPx = isLand ? w : h;
       const crossPx = isLand ? h : w;
-      const ballRadiusPx = Math.max(22, Math.min(36, Math.min(w, h) * 0.072));
-      const paddleHalfThickPx = Math.max(9, Math.min(14, Math.min(w, h) * 0.028));
+      const ballRadiusPx = Math.max(26, Math.min(44, Math.min(w, h) * 0.095));
       const rLong = ballRadiusPx / longPx;
       const rCross = ballRadiusPx / crossPx;
 
       const st = stateRef.current;
-      const minClamp = PADDLE_HALF_LEN + 0.02;
-      const maxClamp = 1 - PADDLE_HALF_LEN - 0.02;
 
-      // Keyboard movement for P1 and P2
-      if (!paused && !winner) {
-        const keys = pressedKeysRef.current;
-        const keySpeed = 0.88;
-        if (keys.has('w') || keys.has('W') || (!isLand && (keys.has('a') || keys.has('A')))) {
-          st.p1Cross = Math.max(minClamp, st.p1Cross - keySpeed * dt);
-          st.p1HasMoved = true;
-        }
-        if (keys.has('s') || keys.has('S') || (!isLand && (keys.has('d') || keys.has('D')))) {
-          st.p1Cross = Math.min(maxClamp, st.p1Cross + keySpeed * dt);
-          st.p1HasMoved = true;
-        }
-        if (keys.has('ArrowUp') || (!isLand && keys.has('ArrowLeft'))) {
-          st.p2Cross = Math.max(minClamp, st.p2Cross - keySpeed * dt);
-          st.p2HasMoved = true;
-        }
-        if (keys.has('ArrowDown') || (!isLand && keys.has('ArrowRight'))) {
-          st.p2Cross = Math.min(maxClamp, st.p2Cross + keySpeed * dt);
-          st.p2HasMoved = true;
-        }
-      }
-
-      // Decay flashes & squash
       st.squash = Math.max(0, st.squash - dt * 2.6);
-      st.p1HitFlash = Math.max(0, st.p1HitFlash - dt * 4.5);
-      st.p2HitFlash = Math.max(0, st.p2HitFlash - dt * 4.5);
+      st.hitCooldown = Math.max(0, st.hitCooldown - dt);
 
       for (let i = st.particles.length - 1; i >= 0; i--) {
         const pt = st.particles[i];
@@ -670,15 +653,28 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       }
 
       for (let i = st.trail.length - 1; i >= 0; i--) {
-        st.trail[i].life -= dt * 3.2;
+        st.trail[i].life -= dt * 3.0;
         if (st.trail[i].life <= 0) st.trail.splice(i, 1);
       }
 
-      // Step ball physics
+      for (let i = st.hitRings.length - 1; i >= 0; i--) {
+        st.hitRings[i].ageMs += deltaMs;
+        if (st.hitRings[i].ageMs >= st.hitRings[i].maxAgeMs) {
+          st.hitRings.splice(i, 1);
+        }
+      }
+
+      // Fresh hands (< 260ms)
+      const freshHands = detectedHandsRef.current.filter((hand) => now - hand.updatedAt < 260);
+      if (freshHands.length === 0 && handsVisibleRef.current) {
+        handsVisibleRef.current = false;
+        setHandsVisible(false);
+      }
+
       let vLongPx = 0;
       let vCrossPx = 0;
 
-      if (!paused && !winner) {
+      if (!paused && !winnerRef.current) {
         const speedPreset = SPEED_PRESETS[speedLevelRef.current];
         const rallyBoost = Math.min(1.15, 1 + st.rally * 0.02);
         const speedPx = speedPreset.courtLengthsPerSec * rallyBoost * longPx;
@@ -691,17 +687,22 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             st.pointBanner = null;
           }
         } else {
-          const prevLong = st.longPos;
           st.longPos += (vLongPx * dt) / longPx;
           st.crossPos += (vCrossPx * dt) / crossPx;
-          st.spinAngle = (st.spinAngle + dt * (1.8 + speedLevelRef.current * 0.7)) % (Math.PI * 2);
+          st.spinAngle = (st.spinAngle + dt * (1.4 + speedLevelRef.current * 0.45)) % (Math.PI * 2);
 
-          if (st.trail.length === 0 || Math.hypot(st.longPos - st.trail[st.trail.length - 1].longPos, st.crossPos - st.trail[st.trail.length - 1].crossPos) > 0.018) {
+          if (
+            st.trail.length === 0 ||
+            Math.hypot(
+              st.longPos - st.trail[st.trail.length - 1].longPos,
+              st.crossPos - st.trail[st.trail.length - 1].crossPos,
+            ) > 0.018
+          ) {
             st.trail.push({ longPos: st.longPos, crossPos: st.crossPos, life: 1 });
             if (st.trail.length > 10) st.trail.shift();
           }
 
-          // Cross-axis side walls
+          // Cross-axis side wall bounce
           if (st.crossPos - rCross < 0) {
             st.crossPos = rCross;
             st.angleRad = Math.abs(st.angleRad);
@@ -720,68 +721,42 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             if (!isAudioMuted()) playPop(0);
           }
 
-          // P1 (Blue: Left / Top) collision
-          const p1FaceLong = P1_LONG + paddleHalfThickPx / longPx;
-          if (
-            st.longDir === -1 &&
-            st.longPos - rLong <= p1FaceLong &&
-            prevLong - rLong >= P1_LONG - paddleHalfThickPx / longPx - rLong * 0.6 &&
-            Math.abs(st.crossPos - st.p1Cross) <= PADDLE_HALF_LEN + rCross * 0.92
-          ) {
-            st.longPos = p1FaceLong + rLong + 0.002;
-            st.longDir = 1;
-            const hitOffset = Math.max(
-              -1,
-              Math.min(1, (st.crossPos - st.p1Cross) / (PADDLE_HALF_LEN + rCross * 0.5)),
-            );
-            let nextAngle = Math.max(
-              -0.68,
-              Math.min(0.68, hitOffset * 0.62 + (Math.random() - 0.5) * 0.08),
-            );
-            if (Math.abs(nextAngle) < 0.08) {
-              nextAngle = nextAngle >= 0 ? 0.1 : -0.1;
-            }
-            st.angleRad = nextAngle;
-            st.rally += 1;
-            st.bestRally = Math.max(st.bestRally, st.rally);
-            st.squash = 0.28;
-            st.p1HitFlash = 1;
-            const hx = isLand ? p1FaceLong * w : st.crossPos * w;
-            const hy = isLand ? st.crossPos * h : p1FaceLong * h;
-            spawnParticles(st.particles, hx, hy, 10, ['#38bdf8', '#fde047', '#ffffff', '#60a5fa']);
-            if (!isAudioMuted()) playBalloonBoing(st.rally);
-          }
+          // On-camera hand hit detection (Blue hits incoming left/top, Pink hits incoming right/bottom)
+          if (st.hitCooldown <= 0) {
+            const ballX = isLand ? st.longPos * w : st.crossPos * w;
+            const ballY = isLand ? st.crossPos * h : st.longPos * h;
+            const ballCrossPx = isLand ? ballY : ballX;
 
-          // P2 (Pink: Right / Bottom) collision
-          const p2FaceLong = P2_LONG - paddleHalfThickPx / longPx;
-          if (
-            st.longDir === 1 &&
-            st.longPos + rLong >= p2FaceLong &&
-            prevLong + rLong <= P2_LONG + paddleHalfThickPx / longPx + rLong * 0.6 &&
-            Math.abs(st.crossPos - st.p2Cross) <= PADDLE_HALF_LEN + rCross * 0.92
-          ) {
-            st.longPos = p2FaceLong - rLong - 0.002;
-            st.longDir = -1;
-            const hitOffset = Math.max(
-              -1,
-              Math.min(1, (st.crossPos - st.p2Cross) / (PADDLE_HALF_LEN + rCross * 0.5)),
-            );
-            let nextAngle = Math.max(
-              -0.68,
-              Math.min(0.68, hitOffset * 0.62 + (Math.random() - 0.5) * 0.08),
-            );
-            if (Math.abs(nextAngle) < 0.08) {
-              nextAngle = nextAngle >= 0 ? 0.1 : -0.1;
+            for (const hand of freshHands) {
+              const blueCanHit = hand.side === 'blue' && st.longDir === -1 && st.longPos < 0.58;
+              const pinkCanHit = hand.side === 'pink' && st.longDir === 1 && st.longPos > 0.42;
+              if (!blueCanHit && !pinkCanHit) continue;
+
+              const palmDist = Math.hypot(hand.palmX - ballX, hand.palmY - ballY);
+              let hit = palmDist <= ballRadiusPx + hand.radius * 0.85;
+              if (!hit) {
+                for (const pt of hand.points) {
+                  if (Math.hypot(pt.x - ballX, pt.y - ballY) <= ballRadiusPx + 30) {
+                    hit = true;
+                    break;
+                  }
+                }
+              }
+
+              if (hit) {
+                const handPalmCrossPx = isLand ? hand.palmY : hand.palmX;
+                triggerBounceHit(
+                  st,
+                  ballX,
+                  ballY,
+                  ballCrossPx,
+                  handPalmCrossPx,
+                  ballRadiusPx,
+                  hand.side,
+                );
+                break;
+              }
             }
-            st.angleRad = nextAngle;
-            st.rally += 1;
-            st.bestRally = Math.max(st.bestRally, st.rally);
-            st.squash = 0.28;
-            st.p2HitFlash = 1;
-            const hx = isLand ? p2FaceLong * w : st.crossPos * w;
-            const hy = isLand ? st.crossPos * h : p2FaceLong * h;
-            spawnParticles(st.particles, hx, hy, 10, ['#f472b6', '#fde047', '#ffffff', '#fb7185']);
-            if (!isAudioMuted()) playBalloonBoing(st.rally);
           }
 
           // Check scoring
@@ -799,7 +774,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
               st.particles,
               sx,
               sy,
-              20,
+              22,
               scorer === 'blue'
                 ? ['#38bdf8', '#fde047', '#4ade80', '#ffffff']
                 : ['#f472b6', '#fde047', '#fb7185', '#ffffff'],
@@ -807,12 +782,13 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             if (!isAudioMuted()) playSuccessChime();
 
             if (st.p1Score >= WIN_SCORE || st.p2Score >= WIN_SCORE) {
+              winnerRef.current = scorer;
               setFinalBestRally(st.bestRally);
               onEarnStar();
               setWinner(scorer);
             } else {
               st.pointBanner = scorer;
-              st.servePause = 0.95;
+              st.servePause = 1.0;
               st.rally = 0;
               st.longPos = 0.5;
               st.crossPos = 0.5;
@@ -824,67 +800,58 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         }
       }
 
-      // --- Render Canvas ---
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      // Court soft halves (Blue P1 vs Pink P2)
+      // --- Render Translucent AR Overlays over Live Camera Feed ---
+      // 1. Subtle side edge vignettes (keep camera center crystal clear)
       if (isLand) {
-        const g1 = ctx.createLinearGradient(0, 0, w * 0.5, 0);
-        g1.addColorStop(0, '#dbeafe');
-        g1.addColorStop(1, '#f0f9ff');
+        const g1 = ctx.createLinearGradient(0, 0, w * 0.35, 0);
+        g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+        g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w / 2, h);
+        ctx.fillRect(0, 0, w * 0.35, h);
 
-        const g2 = ctx.createLinearGradient(w * 0.5, 0, w, 0);
-        g2.addColorStop(0, '#fdf2f8');
-        g2.addColorStop(1, '#fce7f3');
+        const g2 = ctx.createLinearGradient(w * 0.65, 0, w, 0);
+        g2.addColorStop(0, 'rgba(244, 114, 182, 0)');
+        g2.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
         ctx.fillStyle = g2;
-        ctx.fillRect(w / 2, 0, w / 2, h);
-
-        // Center dashed line
-        ctx.save();
-        ctx.setLineDash([10, 10]);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(w / 2, 12);
-        ctx.lineTo(w / 2, h - 12);
-        ctx.stroke();
-        ctx.restore();
+        ctx.fillRect(w * 0.65, 0, w * 0.35, h);
       } else {
-        const g1 = ctx.createLinearGradient(0, 0, 0, h * 0.5);
-        g1.addColorStop(0, '#dbeafe');
-        g1.addColorStop(1, '#f0f9ff');
+        const g1 = ctx.createLinearGradient(0, 0, 0, h * 0.35);
+        g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+        g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w, h / 2);
+        ctx.fillRect(0, 0, w, h * 0.35);
 
-        const g2 = ctx.createLinearGradient(0, h * 0.5, 0, h);
-        g2.addColorStop(0, '#fdf2f8');
-        g2.addColorStop(1, '#fce7f3');
+        const g2 = ctx.createLinearGradient(0, h * 0.65, 0, h);
+        g2.addColorStop(0, 'rgba(244, 114, 182, 0)');
+        g2.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
         ctx.fillStyle = g2;
-        ctx.fillRect(0, h / 2, w, h / 2);
-
-        // Center dashed line
-        ctx.save();
-        ctx.setLineDash([10, 10]);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(12, h / 2);
-        ctx.lineTo(w - 12, h / 2);
-        ctx.stroke();
-        ctx.restore();
+        ctx.fillRect(0, h * 0.65, w, h * 0.35);
       }
 
-      // Center circle
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.14, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      // 2. Crisp center net line + center circle with soft dark shadow
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
+      ctx.shadowBlur = 4;
+      ctx.setLineDash([10, 10]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
       ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (isLand) {
+        ctx.moveTo(w / 2, 12);
+        ctx.lineTo(w / 2, h - 12);
+      } else {
+        ctx.moveTo(12, h / 2);
+        ctx.lineTo(w - 12, h / 2);
+      }
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+      ctx.stroke();
+      ctx.restore();
 
-      // In-court translucent scoreboard badges
+      // 3. High-contrast frosted scoreboard badges
       const activeLang = langRef.current;
       const blueLabel = tUi('pongBluePlayer', activeLang);
       const pinkLabel = tUi('pongPinkPlayer', activeLang);
@@ -892,12 +859,12 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
       const drawScoreBadge = (bx: number, by: number, text: string, bg: string, fg: string) => {
         ctx.save();
-        ctx.font = '900 15px Nunito, "PingFang HK", sans-serif';
+        ctx.font = '900 14px Nunito, "PingFang HK", sans-serif';
         const metrics = ctx.measureText(text);
-        const bw = Math.max(70, metrics.width + 20);
-        const bh = 28;
+        const bw = Math.max(66, metrics.width + 18);
+        const bh = 26;
         ctx.fillStyle = bg;
-        drawRoundedRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 14);
+        drawRoundedRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 13);
         ctx.fill();
         ctx.fillStyle = fg;
         ctx.textAlign = 'center';
@@ -907,46 +874,63 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       };
 
       if (isLand) {
-        drawScoreBadge(w * 0.25, 22, `${blueLabel} ${st.p1Score}`, 'rgba(219, 234, 254, 0.9)', '#1d4ed8');
-        drawScoreBadge(w * 0.5, 22, `${rallyLabel} ${st.rally}`, 'rgba(255, 255, 255, 0.9)', '#475569');
-        drawScoreBadge(w * 0.75, 22, `${pinkLabel} ${st.p2Score}`, 'rgba(252, 231, 243, 0.9)', '#be185d');
+        // Centered at top, clear of top-left statusBanner and top-right flip-camera button
+        drawScoreBadge(w * 0.5 - 92, 22, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
+        drawScoreBadge(w * 0.5, 22, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
+        drawScoreBadge(w * 0.5 + 92, 22, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
       } else {
-        drawScoreBadge(w * 0.22, h * 0.5 - 22, `${blueLabel} ${st.p1Score}`, 'rgba(219, 234, 254, 0.92)', '#1d4ed8');
-        drawScoreBadge(w * 0.5, h * 0.5, `${rallyLabel} ${st.rally}`, 'rgba(255, 255, 255, 0.92)', '#475569');
-        drawScoreBadge(w * 0.78, h * 0.5 + 22, `${pinkLabel} ${st.p2Score}`, 'rgba(252, 231, 243, 0.92)', '#be185d');
+        // Centered along the net line in portrait so top banner stays unobstructed
+        drawScoreBadge(w * 0.2, h * 0.5 - 20, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
+        drawScoreBadge(w * 0.5, h * 0.5 - 20, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
+        drawScoreBadge(w * 0.8, h * 0.5 + 20, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
       }
 
-      // Compute pixel positions for paddles and ball
-      const p1X = isLand ? P1_LONG * w : st.p1Cross * w;
-      const p1Y = isLand ? st.p1Cross * h : P1_LONG * h;
-      const p2X = isLand ? P2_LONG * w : st.p2Cross * w;
-      const p2Y = isLand ? st.p2Cross * h : P2_LONG * h;
+      // 4. AR Magic Hand Auras on camera
+      freshHands.forEach((hand) => {
+        const isBlue = hand.side === 'blue';
+        const grad = ctx.createRadialGradient(
+          hand.palmX,
+          hand.palmY,
+          4,
+          hand.palmX,
+          hand.palmY,
+          hand.radius * 1.1,
+        );
+        grad.addColorStop(0, isBlue ? 'rgba(56, 189, 248, 0.58)' : 'rgba(244, 114, 182, 0.58)');
+        grad.addColorStop(1, isBlue ? 'rgba(56, 189, 248, 0)' : 'rgba(244, 114, 182, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(hand.palmX, hand.palmY, hand.radius * 1.1, 0, Math.PI * 2);
+        ctx.fill();
 
-      const paddleLenPx = PADDLE_HALF_LEN * 2 * crossPx;
-      const paddleW = isLand ? paddleHalfThickPx * 2 : paddleLenPx;
-      const paddleH = isLand ? paddleLenPx : paddleHalfThickPx * 2;
+        ctx.beginPath();
+        ctx.arc(hand.palmX, hand.palmY, hand.radius * 0.85, 0, Math.PI * 2);
+        ctx.strokeStyle = isBlue ? 'rgba(125, 211, 252, 0.85)' : 'rgba(249, 168, 212, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
 
-      const ballX = isLand ? st.longPos * w : st.crossPos * w;
-      const ballY = isLand ? st.crossPos * h : st.longPos * h;
+        hand.points.forEach((pt) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fde047';
+          ctx.fill();
+        });
+      });
 
-      // Subtle drag hints before each player moves
-      ctx.save();
-      ctx.font = '800 13px Nunito, "PingFang HK", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      if (!st.p1HasMoved) {
-        ctx.fillStyle = 'rgba(29, 78, 216, 0.55)';
-        const hint = tUi(isLand ? 'pongDragHintLeft' : 'pongDragHintTop', activeLang);
-        ctx.fillText(hint, isLand ? p1X + 44 : p1X, isLand ? p1Y : p1Y + 34);
-      }
-      if (!st.p2HasMoved) {
-        ctx.fillStyle = 'rgba(190, 24, 93, 0.55)';
-        const hint = tUi(isLand ? 'pongDragHintLeft' : 'pongDragHintTop', activeLang);
-        ctx.fillText(hint, isLand ? p2X - 44 : p2X, isLand ? p2Y : p2Y - 34);
-      }
-      ctx.restore();
+      // 5. Impact shockwave rings
+      st.hitRings.forEach((ring) => {
+        const t = ring.ageMs / ring.maxAgeMs;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ballRadiusPx + t * 52, 0, Math.PI * 2);
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+      });
 
-      // Trail behind moving object
+      // 6. Trail & particles
       const activeObj = selectedObjectRef.current;
       st.trail.forEach((tp) => {
         const tx = isLand ? tp.longPos * w : tp.crossPos * w;
@@ -955,42 +939,13 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         ctx.arc(tx, ty, ballRadiusPx * 0.42 * tp.life, 0, Math.PI * 2);
         ctx.fillStyle =
           activeObj === 'star'
-            ? `rgba(250, 204, 21, ${0.32 * tp.life})`
+            ? `rgba(250, 204, 21, ${0.42 * tp.life})`
             : activeObj === 'bubble'
-              ? `rgba(125, 211, 252, ${0.28 * tp.life})`
-              : `rgba(244, 114, 182, ${0.22 * tp.life})`;
+              ? `rgba(125, 211, 252, ${0.38 * tp.life})`
+              : `rgba(244, 114, 182, ${0.32 * tp.life})`;
         ctx.fill();
       });
 
-      // Draw Paddles
-      drawPaddle(
-        ctx,
-        p1X,
-        p1Y,
-        paddleW,
-        paddleH,
-        '#38bdf8',
-        '#0284c7',
-        st.p1HitFlash,
-        ballX,
-        ballY,
-        !isLand,
-      );
-      drawPaddle(
-        ctx,
-        p2X,
-        p2Y,
-        paddleW,
-        paddleH,
-        '#f472b6',
-        '#db2777',
-        st.p2HitFlash,
-        ballX,
-        ballY,
-        !isLand,
-      );
-
-      // Draw Burst Particles
       st.particles.forEach((pt) => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, pt.life);
@@ -1001,7 +956,9 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         ctx.restore();
       });
 
-      // Draw Active Bouncing Object
+      // 7. Visual Object
+      const ballX = isLand ? st.longPos * w : st.crossPos * w;
+      const ballY = isLand ? st.crossPos * h : st.longPos * h;
       drawObject(
         ctx,
         activeObj,
@@ -1015,8 +972,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         now,
       );
 
-      // Positive point scored banner
-      if (st.pointBanner && !winner) {
+      // 8. Positive point toast banner
+      if (st.pointBanner && !winnerRef.current) {
         const bannerText = tUi(
           st.pointBanner === 'blue' ? 'pongBluePoint' : 'pongPinkPoint',
           activeLang,
@@ -1026,7 +983,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         const metrics = ctx.measureText(bannerText);
         const bw = Math.min(w - 24, metrics.width + 44);
         const bh = 46;
-        ctx.fillStyle = st.pointBanner === 'blue' ? 'rgba(219, 234, 254, 0.96)' : 'rgba(252, 231, 243, 0.96)';
+        ctx.fillStyle =
+          st.pointBanner === 'blue' ? 'rgba(219, 234, 254, 0.96)' : 'rgba(252, 231, 243, 0.96)';
         ctx.strokeStyle = st.pointBanner === 'blue' ? '#3b82f6' : '#ec4899';
         ctx.lineWidth = 3.5;
         drawRoundedRect(ctx, w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, 23);
@@ -1039,184 +997,153 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         ctx.fillText(bannerText, w / 2, h / 2 + 1);
         ctx.restore();
       }
+    },
+    [onEarnStar, paused, triggerBounceHit],
+  );
 
-      ctx.restore();
-    };
+  // Tactile tap fallback: tap near the floating object or on the receiving half to bounce it back
+  const handleCanvasPointerDown = useCallback(
+    (x: number, y: number, width: number, height: number) => {
+      if (paused || winnerRef.current || width < 20 || height < 20) return;
+      const st = stateRef.current;
+      if (st.servePause > 0 || st.hitCooldown > 0) return;
 
-    rafId = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [onEarnStar, paused, winner]);
+      const isLand = width >= height;
+      const ballRadiusPx = Math.max(26, Math.min(44, Math.min(width, height) * 0.095));
+      const ballX = isLand ? st.longPos * width : st.crossPos * width;
+      const ballY = isLand ? st.crossPos * height : st.longPos * height;
+      const dist = Math.hypot(x - ballX, y - ballY);
+      const tapSide: 'blue' | 'pink' = (isLand ? x < width * 0.5 : y < height * 0.5) ? 'blue' : 'pink';
 
-  // Multi-touch independent paddle handlers
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+      const nearObject = dist <= ballRadiusPx * 2.5;
+      const headingTowardTapSide =
+        (tapSide === 'blue' && st.longDir === -1 && st.longPos < 0.65) ||
+        (tapSide === 'pink' && st.longDir === 1 && st.longPos > 0.35);
 
-    const relX = (e.clientX - rect.left) / rect.width;
-    const relY = (e.clientY - rect.top) / rect.height;
-    const isLand = isLandscapeRef.current;
-    const player: 'p1' | 'p2' = (isLand ? relX : relY) < 0.5 ? 'p1' : 'p2';
-    activePointersRef.current.set(e.pointerId, player);
-
-    const cross = isLand ? relY : relX;
-    const clamped = Math.max(PADDLE_HALF_LEN + 0.02, Math.min(1 - PADDLE_HALF_LEN - 0.02, cross));
-    if (player === 'p1') {
-      stateRef.current.p1Cross = clamped;
-      stateRef.current.p1HasMoved = true;
-    } else {
-      stateRef.current.p2Cross = clamped;
-      stateRef.current.p2HasMoved = true;
-    }
-
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore synthetic pointer capture errors
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const player = activePointersRef.current.get(e.pointerId);
-    if (!player) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-
-    const isLand = isLandscapeRef.current;
-    const relCross = isLand
-      ? (e.clientY - rect.top) / rect.height
-      : (e.clientX - rect.left) / rect.width;
-    const clamped = Math.max(PADDLE_HALF_LEN + 0.02, Math.min(1 - PADDLE_HALF_LEN - 0.02, relCross));
-
-    if (player === 'p1') {
-      stateRef.current.p1Cross = clamped;
-      stateRef.current.p1HasMoved = true;
-    } else {
-      stateRef.current.p2Cross = clamped;
-      stateRef.current.p2HasMoved = true;
-    }
-  };
-
-  const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    activePointersRef.current.delete(e.pointerId);
-  };
+      if (nearObject || headingTowardTapSide) {
+        const hitSide: 'blue' | 'pink' = nearObject
+          ? st.longDir === -1
+            ? 'blue'
+            : 'pink'
+          : tapSide;
+        const ballCrossPx = isLand ? ballY : ballX;
+        const tapCrossPx = isLand ? y : x;
+        triggerBounceHit(st, ballX, ballY, ballCrossPx, tapCrossPx, ballRadiusPx, hitSide);
+      }
+    },
+    [paused, triggerBounceHit],
+  );
 
   const activeSpeed = SPEED_PRESETS[speedLevel];
 
-  return (
-    <div className="flex flex-col h-full w-full px-1.5 sm:px-3 py-1 sm:py-1.5 gap-1 overflow-hidden">
-      {/* Compact Single-Line Toolbar: Object Selector + Speed Stepper + Reset */}
-      <div className="shrink-0 w-full flex items-center justify-between gap-1 sm:gap-2">
-        {/* Object Selector */}
-        <div
-          className="flex items-center gap-0.5 sm:gap-1 bg-white/90 rounded-2xl p-0.5 sm:p-1 border-2 border-sky-200 shadow-sm shrink-0"
-          role="group"
-          aria-label="Object selector"
-        >
-          {PONG_OBJECTS.map((obj) => {
-            const active = selectedObject === obj.id;
-            return (
-              <button
-                key={obj.id}
-                type="button"
-                onClick={() => {
-                  playPop(2);
-                  setSelectedObject(obj.id);
-                }}
-                aria-label={tUi(obj.labelKey, lang)}
-                title={tUi(obj.labelKey, lang)}
-                className={`kid-btn flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-xl text-base sm:text-xl cursor-pointer transition-all shrink-0 ${
-                  active
-                    ? 'bg-sky-500 text-white shadow scale-105'
-                    : 'bg-sky-50/80 hover:bg-sky-100'
-                }`}
-              >
-                <span className="leading-none">{obj.emoji}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Speed Stepper & Restart */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div
-            className="flex items-center gap-0.5 sm:gap-1 bg-white/90 rounded-2xl p-0.5 sm:p-1 border-2 border-amber-200 shadow-sm shrink-0"
-            role="group"
-            aria-label={tUi('pongSpeedLabel', lang)}
-          >
-            <button
-              type="button"
-              disabled={speedLevel <= 1}
-              onClick={() => {
-                playPop(1);
-                setSpeedLevel((prev) => Math.max(1, prev - 1) as SpeedLevel);
-              }}
-              aria-label="Slower"
-              className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
-            >
-              −
-            </button>
-            <span
-              className="inline-flex items-center gap-0.5 px-1 sm:px-1.5 font-black text-xs sm:text-sm text-amber-950 whitespace-nowrap"
-              title={tUi(activeSpeed.labelKey, lang)}
-            >
-              <span>{activeSpeed.emoji}</span>
-              <span>{speedLevel}</span>
-            </span>
-            <button
-              type="button"
-              disabled={speedLevel >= 5}
-              onClick={() => {
-                playPop(3);
-                setSpeedLevel((prev) => Math.min(5, prev + 1) as SpeedLevel);
-              }}
-              aria-label="Faster"
-              className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
-            >
-              +
-            </button>
-          </div>
-
+  const objectSelector = (
+    <div
+      className="flex items-center gap-0.5 sm:gap-1 bg-white/90 rounded-2xl p-0.5 sm:p-1 border-2 border-sky-200 shadow-sm shrink-0"
+      role="group"
+      aria-label="Object selector"
+    >
+      {PONG_OBJECTS.map((obj) => {
+        const active = selectedObject === obj.id;
+        return (
           <button
+            key={obj.id}
             type="button"
-            onClick={handleRestartMatch}
-            aria-label={tUi('pongResetBtn', lang)}
-            title={tUi('pongResetBtn', lang)}
-            className="kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-emerald-500 text-emerald-950 cursor-pointer shrink-0"
+            onClick={() => {
+              playPop(2);
+              setSelectedObject(obj.id);
+            }}
+            aria-label={tUi(obj.labelKey, lang)}
+            title={tUi(obj.labelKey, lang)}
+            className={`kid-btn flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-xl text-base sm:text-xl cursor-pointer transition-all shrink-0 ${
+              active
+                ? 'bg-sky-500 text-white shadow scale-105'
+                : 'bg-sky-50/80 hover:bg-sky-100'
+            }`}
           >
-            <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.6]" />
+            <span className="leading-none">{obj.emoji}</span>
           </button>
-        </div>
-      </div>
+        );
+      })}
+    </div>
+  );
 
-      {/* Gentle Rotate Hint in Portrait Mode */}
-      {!isLandscape && (
-        <div className="shrink-0 flex justify-center">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-300 text-amber-900 font-black text-[11px] sm:text-xs px-2.5 py-0.5 shadow-sm">
-            📱 {tUi('pongRotateHint', lang)}
-          </span>
-        </div>
-      )}
-
-      {/* Full-Viewport Multi-Touch Playfield */}
+  const speedAndRestartControls = (
+    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <div
-        ref={stageRef}
-        className="flex-1 min-h-0 w-full relative rounded-2xl sm:rounded-3xl overflow-hidden border-4 border-sky-300 shadow-lg bg-sky-50"
+        className="flex items-center gap-0.5 sm:gap-1 bg-white/90 rounded-2xl p-0.5 sm:p-1 border-2 border-amber-200 shadow-sm shrink-0"
+        role="group"
+        aria-label={tUi('pongSpeedLabel', lang)}
       >
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUpOrCancel}
-          onPointerCancel={handlePointerUpOrCancel}
-          onLostPointerCapture={handlePointerUpOrCancel}
-          className="block w-full h-full touch-none select-none"
-          style={{ touchAction: 'none' }}
-        />
+        <button
+          type="button"
+          disabled={speedLevel <= 1}
+          onClick={() => {
+            playPop(1);
+            setSpeedLevel((prev) => Math.max(1, prev - 1) as SpeedLevel);
+          }}
+          aria-label="Slower"
+          className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
+        >
+          −
+        </button>
+        <span
+          className="inline-flex items-center gap-0.5 px-1 sm:px-1.5 font-black text-xs sm:text-sm text-amber-950 whitespace-nowrap"
+          title={tUi(activeSpeed.labelKey, lang)}
+        >
+          <span>{activeSpeed.emoji}</span>
+          <span>{speedLevel}</span>
+        </span>
+        <button
+          type="button"
+          disabled={speedLevel >= 5}
+          onClick={() => {
+            playPop(3);
+            setSpeedLevel((prev) => Math.min(5, prev + 1) as SpeedLevel);
+          }}
+          aria-label="Faster"
+          className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
+        >
+          +
+        </button>
       </div>
+
+      <button
+        type="button"
+        onClick={handleRestartMatch}
+        aria-label={tUi('pongResetBtn', lang)}
+        title={tUi('pongResetBtn', lang)}
+        className="kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-emerald-500 text-emerald-950 cursor-pointer shrink-0"
+      >
+        <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.6]" />
+      </button>
+    </div>
+  );
+
+  const statusBanner = !isLandscape ? (
+    <div className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-300 text-amber-900 font-black text-[11px] sm:text-xs px-2.5 py-0.5 shadow">
+      <span>📱 {tUi('pongRotateHint', lang)}</span>
+    </div>
+  ) : !handsVisible ? (
+    <div className="inline-flex items-center gap-1 rounded-full bg-slate-900/75 backdrop-blur-sm border border-sky-300/60 text-white font-black text-xs sm:text-sm px-3 py-1 shadow">
+      <span>👋 {tUi('pongWaveHandsHint', lang)}</span>
+    </div>
+  ) : undefined;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <FullCameraCanvasStage
+        headerLeft={objectSelector}
+        headerRight={speedAndRestartControls}
+        accentBorderClass="border-sky-300"
+        statusBanner={statusBanner}
+        modelStatus={modelStatus}
+        onRetryModel={() => setModelRetryKey((k) => k + 1)}
+        paused={paused || Boolean(winner)}
+        initialFacingMode="user"
+        onDetectFrame={handleDetectFrame}
+        onRenderFrame={handleRenderFrame}
+        onCanvasPointerDown={handleCanvasPointerDown}
+      />
 
       {winner && (
         <RoundCompleteOverlay

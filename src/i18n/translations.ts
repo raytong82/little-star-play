@@ -358,8 +358,8 @@ export const VOICE_CLIPS = {
     en: "Look in the magic mirror and let's brush together!",
   },
   balloonpong_intro: {
-    yue: '兩個人一齊玩氣球乒乓啦！橫放手機左右對戰呀！',
-    en: "Let's play two-player Balloon Pong! Rotate your phone for left and right!",
+    yue: '橫放手機開鏡頭，兩個人揮手拍氣球乒乓啦！',
+    en: 'Rotate your phone and wave your hands on camera to bounce the balloon together!',
   },
 } as const;
 
@@ -465,6 +465,7 @@ export const UI_TEXT = {
   pongDragHintLeft: { yue: '上下滑動', en: 'Drag ↕' },
   pongDragHintTop: { yue: '左右滑動', en: 'Drag ↔' },
   pongResetBtn: { yue: '重新開始', en: 'Restart' },
+  pongWaveHandsHint: { yue: '揮手拍氣球過對面呀！', en: 'Wave hands to bounce!' },
   loadingCameraAi: { yue: '準備緊魔法鏡頭⋯', en: 'Warming up magic camera...' },
   cameraPermissionTitle: { yue: '未開啟鏡頭權限', en: 'Camera Access Needed' },
   cameraPermissionHint: {
