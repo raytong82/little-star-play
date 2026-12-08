@@ -386,3 +386,115 @@
   transform-origin: center;
   animation: toothSparkle 1.4s ease-in-out infinite;
 }
+
+@keyframes candleFlameFlicker {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  33% {
+    transform: scale(0.94, 1.07) rotate(-2deg);
+  }
+  66% {
+    transform: scale(1.04, 0.96) rotate(2deg);
+  }
+}
+
+@keyframes candleSmokeRise {
+  0% {
+    transform: translateY(2px) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-24px) translateX(5px) scale(1.25);
+    opacity: 0.25;
+  }
+}
+
+@keyframes candleSmokePuff {
+  0% {
+    transform: translateY(0) scale(0.45);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-22px) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes candleEmberCool {
+  0% {
+    opacity: 1;
+    fill: #fb923c;
+  }
+  35% {
+    opacity: 0.95;
+    fill: #ef4444;
+  }
+  100% {
+    opacity: 0.15;
+    fill: #7f1d1d;
+  }
+}
+
+@keyframes candleSparkPop {
+  0% {
+    transform: translateY(0) scale(0.3);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(-14px) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes candleSnuffRing {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.candle-flame-flicker {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: candleFlameFlicker 1.3s ease-in-out infinite;
+}
+
+.candle-smoke-rise {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: candleSmokeRise 1.4s ease-out forwards;
+}
+
+.candle-smoke-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: candleSmokePuff 1.05s ease-out forwards;
+}
+
+.candle-ember-cool {
+  animation: candleEmberCool 1.2s ease-out forwards;
+}
+
+.candle-spark-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: candleSparkPop 0.65s ease-out forwards;
+}
+
+.candle-snuff-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: candleSnuffRing 0.48s ease-out forwards;
+}

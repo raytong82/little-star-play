@@ -6,8 +6,8 @@ import { VoiceClipId, tUi, tVoice } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
-import { playBlowSparkle, playPop, playSuccessChime } from '../audio/sfx';
-import { isVoiceAudioPlaying, playRandomPraise } from '../audio/audioManager';
+import { playBlowSparkle, playCandleBlowOut, playPop, playSuccessChime } from '../audio/sfx';
+import { isAudioMuted, isVoiceAudioPlaying, playRandomPraise } from '../audio/audioManager';
 
 interface MagicBlowGameProps {
   mascot: MascotId;
@@ -33,9 +33,9 @@ const SENSITIVITY_PRESETS: Record<
   MicSensitivity,
   { baseFloor: number; span: number; labelKey: 'micSensHigh' | 'micSensMed' | 'micSensLow' }
 > = {
-  high: { baseFloor: 0.007, span: 0.048, labelKey: 'micSensHigh' },
-  medium: { baseFloor: 0.014, span: 0.085, labelKey: 'micSensMed' },
-  low: { baseFloor: 0.028, span: 0.14, labelKey: 'micSensLow' },
+  high: { baseFloor: 0.0035, span: 0.024, labelKey: 'micSensHigh' },
+  medium: { baseFloor: 0.007, span: 0.042, labelKey: 'micSensMed' },
+  low: { baseFloor: 0.014, span: 0.07, labelKey: 'micSensLow' },
 };
 
 const SCENE_THRESHOLDS: Record<BlowSceneId, number> = {
@@ -81,7 +81,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
   const smoothedLevelRef = useRef(0);
   const sceneRef = useRef<BlowSceneId>('candles');
   const sensitivityRef = useRef<MicSensitivity>('high');
-  const ambientFloorRef = useRef(0.006);
+  const ambientFloorRef = useRef(0.003);
   const micStartedAtRef = useRef(0);
   const voiceStartedAtRef = useRef(0);
   const celebratedRef = useRef(false);
@@ -212,7 +212,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
 
         ctx.resume().catch(() => {});
         setMicSuspended(ctx.state !== 'running');
-        ambientFloorRef.current = 0.006;
+        ambientFloorRef.current = 0.003;
         micStartedAtRef.current = performance.now();
         analyserRef.current = analyser;
         setMicReady(true);
@@ -380,20 +380,20 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         }
 
         const rms = Math.sqrt(sumSq / size);
-        const energy = Math.max(rms, peak * 0.42);
+        const energy = Math.max(rms, peak * 0.5);
 
         if (!voicePlaying) {
           if (now - micStartedAtRef.current < 450) {
             ambientFloorRef.current =
-              ambientFloorRef.current * 0.8 + Math.min(energy, 0.025) * 0.2;
+              ambientFloorRef.current * 0.8 + Math.min(energy, 0.015) * 0.2;
           } else if (energy < ambientFloorRef.current) {
             ambientFloorRef.current = ambientFloorRef.current * 0.9 + energy * 0.1;
           }
 
           const preset = SENSITIVITY_PRESETS[sensitivityRef.current];
           const effectiveFloor = Math.min(
-            preset.baseFloor + 0.022,
-            Math.max(preset.baseFloor, ambientFloorRef.current * 1.45),
+            preset.baseFloor + 0.012,
+            Math.max(preset.baseFloor, ambientFloorRef.current * 1.25),
           );
           micNorm = Math.min(1, Math.max(0, (energy - effectiveFloor) / preset.span));
         }
@@ -426,9 +426,11 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         } else if (nextLevel > threshold && candlesOutRef.current < CANDLE_COUNT) {
           const nextOut = candlesOutRef.current + 1;
           candlesOutRef.current = nextOut;
-          candleCooldownRef.current = 420;
+          candleCooldownRef.current = 460;
           setCandlesOut(nextOut);
-          playPop(nextOut);
+          if (!isAudioMuted()) {
+            playCandleBlowOut(nextOut);
+          }
           if (nextOut >= CANDLE_COUNT) {
             triggerSceneSuccess();
           }
@@ -494,6 +496,9 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
     speak(activeSceneMeta.clip, true);
   };
 
+  const litCandles = Math.max(0, CANDLE_COUNT - candlesOut);
+  const candlesDimmed = scene === 'candles' && !sceneCelebrated && litCandles > 0;
+
   const renderSceneVisual = () => {
     if (scene === 'candles') {
       return (
@@ -501,10 +506,55 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           viewBox="0 0 260 220"
           style={{ width: 'min(95cqw, 92cqh, 300px)', height: 'min(95cqw, 92cqh, 260px)' }}
         >
-          {/* Celebration sparkle halo */}
-          {sceneCelebrated && <circle cx="130" cy="115" r="102" fill="#dcfce7" opacity="0.7" />}
+          <defs>
+            <radialGradient id="candleHaloGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fef08a" stopOpacity="0.85" />
+              <stop offset="45%" stopColor="#fb923c" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="candleRoomGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fde68a" stopOpacity="0.35" />
+              <stop offset="55%" stopColor="#fb923c" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#1e1b4b" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Cozy twilight stars & diminishing warm candlelight glow */}
+          {candlesDimmed && (
+            <g>
+              <circle cx="30" cy="36" r="2" fill="#fde68a" opacity="0.7" />
+              <circle cx="56" cy="22" r="1.6" fill="#e0f2fe" opacity="0.65" />
+              <circle cx="206" cy="24" r="2" fill="#fde68a" opacity="0.75" />
+              <circle cx="228" cy="42" r="1.5" fill="#e0f2fe" opacity="0.6" />
+              <ellipse
+                cx="130"
+                cy="96"
+                rx="115"
+                ry="72"
+                fill="url(#candleRoomGlow)"
+                opacity={litCandles / CANDLE_COUNT}
+              />
+            </g>
+          )}
+
+          {/* Lights back on celebration halo */}
+          {sceneCelebrated && (
+            <g>
+              <circle cx="130" cy="115" r="106" fill="#fef08a" opacity="0.45" />
+              <circle cx="130" cy="115" r="88" fill="#dcfce7" opacity="0.72" />
+            </g>
+          )}
+
           {/* Plate */}
-          <ellipse cx="130" cy="196" rx="95" ry="14" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="4" />
+          <ellipse
+            cx="130"
+            cy="196"
+            rx="95"
+            ry="14"
+            fill={candlesDimmed ? '#94a3b8' : '#e2e8f0'}
+            stroke={candlesDimmed ? '#475569' : '#94a3b8'}
+            strokeWidth="4"
+          />
           {/* Cake base */}
           <rect x="52" y="132" width="156" height="62" rx="18" fill="#fbcfe8" stroke="#db2777" strokeWidth="4.5" />
           {/* Pink frosting wave */}
@@ -521,32 +571,94 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
             return (
               <g key={cx}>
                 <rect x={cx - 6} y="82" width="12" height="44" rx="5" fill={candleColor} stroke="#0f172a" strokeWidth="3" />
+                <line x1={cx} y1="82" x2={cx} y2="76" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
                 {!isOut ? (
-                  <g
-                    transform={
-                      level > 0.12
-                        ? `translate(${Math.round(level * 5)}, 0) rotate(${Math.round(level * 18)} ${cx} 74)`
-                        : undefined
-                    }
-                  >
-                    <path
-                      d={`M${cx} 54 Q${cx + 11} 70 ${cx} 80 Q${cx - 11} 70 ${cx} 54 Z`}
-                      fill="#fb923c"
+                  <g>
+                    <circle
+                      cx={cx}
+                      cy="68"
+                      r={24 + Math.min(8, level * 14)}
+                      fill="url(#candleHaloGrad)"
+                      opacity={Math.max(0.35, 0.9 - level * 0.35)}
                     />
-                    <path
-                      d={`M${cx} 61 Q${cx + 6} 71 ${cx} 78 Q${cx - 6} 71 ${cx} 61 Z`}
-                      fill="#fef08a"
-                    />
+                    <g
+                      transform={
+                        level > 0.08
+                          ? `translate(${cx} 76) translate(${Math.round(level * 6)}, ${Math.round(level * 2)}) rotate(${Math.round(level * 24)}) scale(1 ${Math.max(0.65, 1 - level * 0.35).toFixed(2)}) translate(${-cx} -76)`
+                          : undefined
+                      }
+                    >
+                      <g
+                        className="candle-flame-flicker"
+                        style={{ animationDelay: `${i * 0.17}s` }}
+                      >
+                        <path
+                          d={`M${cx} 54 Q${cx + 11} 70 ${cx} 80 Q${cx - 11} 70 ${cx} 54 Z`}
+                          fill="#fb923c"
+                        />
+                        <path
+                          d={`M${cx} 61 Q${cx + 6} 71 ${cx} 78 Q${cx - 6} 71 ${cx} 61 Z`}
+                          fill="#fef08a"
+                        />
+                      </g>
+                    </g>
                   </g>
                 ) : (
-                  <path
-                    d={`M${cx} 76 Q${cx - 5} 62 ${cx + 4} 48`}
-                    fill="none"
-                    stroke="#94a3b8"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeDasharray="4 4"
-                  />
+                  <g key={`light-off-${cx}`}>
+                    <circle
+                      cx={cx}
+                      cy="69"
+                      r="10"
+                      fill="none"
+                      stroke="#fde047"
+                      strokeWidth="2.5"
+                      className="candle-snuff-ring"
+                    />
+                    <circle cx={cx} cy="75" r="3.2" fill="#fb923c" className="candle-ember-cool" />
+                    <path
+                      d={`M${cx} 75 Q${cx - 5} 62 ${cx + 4} 48`}
+                      fill="none"
+                      stroke={candlesDimmed ? '#cbd5e1' : '#94a3b8'}
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeDasharray="4 4"
+                      className="candle-smoke-rise"
+                    />
+                    <circle
+                      cx={cx - 2}
+                      cy="67"
+                      r="4"
+                      fill={candlesDimmed ? '#cbd5e1' : '#94a3b8'}
+                      opacity="0.7"
+                      className="candle-smoke-puff"
+                    />
+                    <circle
+                      cx={cx + 3}
+                      cy="60"
+                      r="3"
+                      fill={candlesDimmed ? '#e2e8f0' : '#cbd5e1'}
+                      opacity="0.6"
+                      className="candle-smoke-puff"
+                      style={{ animationDelay: '0.14s' }}
+                    />
+                    <circle cx={cx - 8} cy="66" r="2.2" fill="#fde047" className="candle-spark-pop" />
+                    <circle
+                      cx={cx + 8}
+                      cy="64"
+                      r="2.2"
+                      fill="#7dd3fc"
+                      className="candle-spark-pop"
+                      style={{ animationDelay: '0.07s' }}
+                    />
+                    <circle
+                      cx={cx}
+                      cy="57"
+                      r="2.5"
+                      fill="#fde68a"
+                      className="candle-spark-pop"
+                      style={{ animationDelay: '0.12s' }}
+                    />
+                  </g>
                 )}
               </g>
             );
@@ -722,7 +834,13 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
       </div>
 
       {/* Main Interactive Blow & Sound Stage */}
-      <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-between rounded-[2rem] bg-white/90 border-4 border-sky-200 shadow-lg p-2.5 sm:p-4 gap-1.5">
+      <div
+        className={`flex-1 min-h-0 w-full flex flex-col items-center justify-between rounded-[2rem] border-4 shadow-lg p-2.5 sm:p-4 gap-1.5 transition-colors duration-700 ${
+          candlesDimmed
+            ? 'bg-gradient-to-b from-indigo-950 via-slate-900 to-indigo-950 border-indigo-700'
+            : 'bg-white/90 border-sky-200'
+        }`}
+      >
         <div className="flex items-center gap-2 shrink-0">
           <MascotSvg
             id={mascot}
@@ -730,7 +848,11 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
             size={56}
             className="w-11 h-11 sm:w-14 sm:h-14"
           />
-          <span className="text-base sm:text-2xl font-black text-sky-950">
+          <span
+            className={`text-base sm:text-2xl font-black transition-colors duration-500 ${
+              candlesDimmed ? 'text-amber-100' : 'text-sky-950'
+            }`}
+          >
             {tVoice(activeSceneMeta.clip, lang)}
           </span>
         </div>
@@ -747,7 +869,13 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         <div className="w-full max-w-md flex flex-col gap-1.5 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-lg">🐭</span>
-            <div className="relative flex-1 h-4 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden p-0.5">
+            <div
+              className={`relative flex-1 h-4 rounded-full border-2 overflow-hidden p-0.5 transition-colors duration-500 ${
+                candlesDimmed
+                  ? 'bg-slate-800/80 border-indigo-700'
+                  : 'bg-slate-100 border-slate-200'
+              }`}
+            >
               <div
                 className={`h-full rounded-full transition-all duration-75 ${
                   level > SCENE_THRESHOLDS[scene]
@@ -758,14 +886,22 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-amber-600/75"
+                className={`pointer-events-none absolute top-0 bottom-0 w-0.5 ${
+                  candlesDimmed ? 'bg-amber-400/90' : 'bg-amber-600/75'
+                }`}
                 style={{ left: `${Math.round(SCENE_THRESHOLDS[scene] * 100)}%` }}
               />
             </div>
             <span className="text-lg">🦁</span>
           </div>
 
-          <div className="w-full h-4 rounded-full bg-emerald-50 border-2 border-emerald-200 overflow-hidden p-0.5">
+          <div
+            className={`w-full h-4 rounded-full border-2 overflow-hidden p-0.5 transition-colors duration-500 ${
+              candlesDimmed
+                ? 'bg-indigo-900/70 border-indigo-700'
+                : 'bg-emerald-50 border-emerald-200'
+            }`}
+          >
             <div
               className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-100"
               style={{ width: `${sceneCelebrated ? 100 : scenePct}%` }}

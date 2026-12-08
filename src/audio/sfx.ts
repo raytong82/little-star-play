@@ -311,3 +311,51 @@ export function playBlowSparkle(intensity = 0.6) {
   osc.start(now);
   osc.stop(now + 0.18);
 }
+
+export function playCandleBlowOut(candleIndex = 1) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Airy breath-puff noise burst ("pfff")
+  const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * 0.14));
+  const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.setValueAtTime(1.2, now);
+  filter.frequency.setValueAtTime(1600, now);
+  filter.frequency.exponentialRampToValueAtTime(520, now + 0.13);
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.14, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+  noise.stop(now + 0.14);
+
+  // Companion bubbly ascending pop
+  const osc = ctx.createOscillator();
+  const popGain = ctx.createGain();
+  osc.type = 'sine';
+  const baseFreq = 460 + candleIndex * 55;
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.75, now + 0.09);
+
+  popGain.gain.setValueAtTime(0.17, now);
+  popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+  osc.connect(popGain);
+  popGain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+}
