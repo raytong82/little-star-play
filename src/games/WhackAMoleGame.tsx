@@ -469,7 +469,7 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
       </div>
 
       {/* 6 Big Grassy Mole Burrows */}
-      <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 w-full max-w-4xl place-items-center my-1 min-h-0">
+      <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-5 w-full max-w-5xl place-items-center my-1 min-h-0">
         {holes.map((hole, idx) => {
           const isVisible = hole.status !== 'hidden';
           const isDizzy = hole.status === 'dizzy';
@@ -487,26 +487,26 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
                   ? `${activeChar.label[lang]} hole ${idx + 1}`
                   : `Empty hole ${idx + 1}`
               }
-              className="relative w-full max-w-[210px] h-36 sm:h-48 flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
+              className="relative w-full max-w-[260px] h-44 sm:h-60 md:h-64 max-h-full flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
             >
               {/* Floating BONK stars burst when hit */}
               {isDizzy && (
                 <span
                   key={hole.hitId}
-                  className="animate-bonk-pop pointer-events-none absolute top-2 left-1/2 z-30 text-2xl sm:text-3xl font-black drop-shadow"
+                  className="animate-bonk-pop pointer-events-none absolute top-0 left-1/2 z-30 text-3xl sm:text-4xl font-black drop-shadow"
                 >
                   💫⭐
                 </span>
               )}
 
               {/* Dark burrow opening rim behind character */}
-              <div className="relative w-[86%] h-[82%] flex items-end justify-center overflow-hidden rounded-t-[3rem] pb-4 sm:pb-5">
-                <div className="absolute bottom-2 w-full h-9 sm:h-11 rounded-[50%] bg-amber-950 border-4 border-amber-800 shadow-inner" />
+              <div className="relative w-[92%] h-[88%] flex items-end justify-center overflow-hidden rounded-t-[3.5rem] pb-2 sm:pb-3">
+                <div className="absolute bottom-2 w-full h-10 sm:h-12 rounded-[50%] bg-amber-950 border-4 border-amber-800 shadow-inner" />
 
                 {/* Pop-up Character */}
                 <div
-                  className={`relative z-10 w-24 h-24 sm:w-32 sm:h-32 transition-transform duration-300 ease-out ${
-                    isVisible ? 'translate-y-0' : 'translate-y-[118%]'
+                  className={`relative z-10 w-36 h-36 sm:w-48 sm:h-48 md:w-52 md:h-52 transition-transform duration-300 ease-out ${
+                    isVisible ? 'translate-y-1' : 'translate-y-[120%]'
                   }`}
                 >
                   <WhackCharacterSvg character={character} dizzy={isDizzy} />
@@ -514,7 +514,7 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
               </div>
 
               {/* Front grassy soil mound lip covering bottom edge of hole */}
-              <div className="relative z-20 -mt-5 w-[94%] h-9 sm:h-11 rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-4 border-emerald-700 shadow-md flex items-center justify-center">
+              <div className="relative z-20 -mt-6 sm:-mt-7 w-[96%] h-10 sm:h-12 rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-4 border-emerald-700 shadow-md flex items-center justify-center shrink-0">
                 <div className="w-[70%] h-2 rounded-full bg-lime-200/40 -mt-3" />
               </div>
             </button>
