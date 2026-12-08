@@ -1,0 +1,664 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { Lock, Mic, MicOff, RefreshCw, Volume2, Wind } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { VoiceClipId, tUi, tVoice } from '../i18n/translations';
+import { MascotId } from '../storage/progressStore';
+import { MascotSvg } from '../components/Mascots';
+import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { playBlowSparkle, playPop, playSuccessChime } from '../audio/sfx';
+import { playRandomPraise } from '../audio/audioManager';
+
+interface MagicBlowGameProps {
+  mascot: MascotId;
+  paused: boolean;
+  onEarnStar: () => void;
+  onOpenPhotoBooth: () => void;
+  onGoHome: () => void;
+}
+
+type BlowSceneId = 'candles' | 'pinwheel' | 'balloon' | 'roar';
+
+const SCENES: { id: BlowSceneId; emoji: string; labelKey: 'blowSceneCandles' | 'blowScenePinwheel' | 'blowSceneBalloon' | 'blowSceneRoar'; clip: VoiceClipId }[] = [
+  { id: 'candles', emoji: '🎂', labelKey: 'blowSceneCandles', clip: 'blow_candles' },
+  { id: 'pinwheel', emoji: '🌼', labelKey: 'blowScenePinwheel', clip: 'blow_pinwheel' },
+  { id: 'balloon', emoji: '🎈', labelKey: 'blowSceneBalloon', clip: 'blow_balloon' },
+  { id: 'roar', emoji: '🦁', labelKey: 'blowSceneRoar', clip: 'blow_roar' },
+];
+
+const CANDLE_COUNT = 5;
+const SCENES_FOR_ROUND_COMPLETE = 3;
+
+export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
+  mascot,
+  paused,
+  onEarnStar,
+  onOpenPhotoBooth,
+  onGoHome,
+}) => {
+  const { lang, muted, speak } = useLanguage();
+  const [scene, setScene] = useState<BlowSceneId>('candles');
+  const [micReady, setMicReady] = useState(false);
+  const [micError, setMicError] = useState(false);
+  const [micRetryKey, setMicRetryKey] = useState(0);
+
+  const [level, setLevel] = useState(0); // 0 to 1 smoothed loudness
+  const [candlesOut, setCandlesOut] = useState(0);
+  const [windProgress, setWindProgress] = useState(0); // 0 to 100
+  const [balloonProgress, setBalloonProgress] = useState(0); // 0 to 100
+  const [roarProgress, setRoarProgress] = useState(0); // 0 to 100
+  const [pinwheelDeg, setPinwheelDeg] = useState(0);
+  const [sceneCelebrated, setSceneCelebrated] = useState(false);
+  const [scenesDone, setScenesDone] = useState(0);
+  const [completed, setCompleted] = useState(false);
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const tapBoostRef = useRef(0);
+  const smoothedLevelRef = useRef(0);
+  const sceneRef = useRef<BlowSceneId>('candles');
+  const celebratedRef = useRef(false);
+  const candlesOutRef = useRef(0);
+  const candleCooldownRef = useRef(0);
+  const progressRef = useRef(0);
+  const angleRef = useRef(0);
+  const lastSparkleAtRef = useRef(0);
+  const scenesDoneRef = useRef(0);
+  const finishTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const mutedRef = useRef(muted);
+  const langRef = useRef(lang);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (finishTimerRef.current !== null) {
+        window.clearTimeout(finishTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Microphone stream setup (RMS loudness only, never recorded or saved)
+  useEffect(() => {
+    let cancelled = false;
+
+    const cleanupMic = () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      analyserRef.current = null;
+    };
+
+    setMicReady(false);
+    setMicError(false);
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setMicError(true);
+      return;
+    }
+
+    navigator.mediaDevices
+      .getUserMedia({ audio: true, video: false })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) {
+          setMicError(true);
+          return;
+        }
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+
+        audioCtxRef.current = ctx;
+        analyserRef.current = analyser;
+        setMicReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMicError(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      cleanupMic();
+    };
+  }, [micRetryKey]);
+
+  const activeSceneMeta = SCENES.find((s) => s.id === scene) ?? SCENES[0];
+
+  useEffect(() => {
+    sceneRef.current = scene;
+    if (!completed) {
+      speak(activeSceneMeta.clip, true);
+    }
+  }, [scene, activeSceneMeta.clip, completed, speak]);
+
+  const resetCurrentSceneState = useCallback((targetScene: BlowSceneId) => {
+    if (finishTimerRef.current !== null) {
+      window.clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = null;
+    }
+    celebratedRef.current = false;
+    candlesOutRef.current = 0;
+    candleCooldownRef.current = 0;
+    progressRef.current = 0;
+    tapBoostRef.current = 0;
+    setSceneCelebrated(false);
+    setCandlesOut(0);
+    if (targetScene === 'pinwheel') setWindProgress(0);
+    if (targetScene === 'balloon') setBalloonProgress(0);
+    if (targetScene === 'roar') setRoarProgress(0);
+    setWindProgress(0);
+    setBalloonProgress(0);
+    setRoarProgress(0);
+  }, []);
+
+  const handleSelectScene = (nextScene: BlowSceneId) => {
+    playPop(2);
+    resetCurrentSceneState(nextScene);
+    setScene(nextScene);
+  };
+
+  const triggerSceneSuccess = useCallback(() => {
+    if (celebratedRef.current) return;
+    celebratedRef.current = true;
+    setSceneCelebrated(true);
+    playSuccessChime();
+    onEarnStar();
+    confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
+    playRandomPraise(langRef.current);
+
+    const nextDone = scenesDoneRef.current + 1;
+    scenesDoneRef.current = nextDone;
+    setScenesDone(nextDone);
+
+    if (nextDone >= SCENES_FOR_ROUND_COMPLETE) {
+      if (finishTimerRef.current !== null) {
+        window.clearTimeout(finishTimerRef.current);
+      }
+      finishTimerRef.current = window.setTimeout(() => {
+        finishTimerRef.current = null;
+        if (mountedRef.current) {
+          setCompleted(true);
+        }
+      }, 1500);
+    }
+  }, [onEarnStar]);
+
+  // 30 FPS mic & scene animation loop
+  useEffect(() => {
+    if (paused || completed) return;
+
+    let rafId = 0;
+    let lastNow = 0;
+    let buf: Uint8Array | null = null;
+
+    const tick = (now: number) => {
+      rafId = window.requestAnimationFrame(tick);
+      if (lastNow > 0 && now - lastNow < 32) return;
+      const dtMs = lastNow > 0 ? Math.min(now - lastNow, 80) : 33;
+      lastNow = now;
+
+      let micNorm = 0;
+      const analyser = analyserRef.current;
+      if (analyser) {
+        if (!buf || buf.length !== analyser.fftSize) {
+          buf = new Uint8Array(analyser.fftSize);
+        }
+        analyser.getByteTimeDomainData(buf);
+        let sumSq = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / buf.length);
+        micNorm = Math.min(1, Math.max(0, (rms - 0.025) / 0.16));
+      }
+
+      if (tapBoostRef.current > 0) {
+        tapBoostRef.current = Math.max(0, tapBoostRef.current - dtMs * 0.0016);
+      }
+
+      const combined = Math.max(micNorm, tapBoostRef.current);
+      const nextLevel = smoothedLevelRef.current * 0.68 + combined * 0.32;
+      smoothedLevelRef.current = nextLevel;
+      setLevel(nextLevel);
+
+      const curScene = sceneRef.current;
+
+      if (curScene === 'pinwheel') {
+        angleRef.current = (angleRef.current + (0.6 + nextLevel * 18) * (dtMs / 16)) % 360;
+        setPinwheelDeg(angleRef.current);
+      }
+
+      if (celebratedRef.current) return;
+
+      if (nextLevel > 0.22 && !mutedRef.current && now - lastSparkleAtRef.current > 360) {
+        lastSparkleAtRef.current = now;
+        playBlowSparkle(nextLevel);
+      }
+
+      if (curScene === 'candles') {
+        if (candleCooldownRef.current > 0) {
+          candleCooldownRef.current -= dtMs;
+        } else if (nextLevel > 0.24 && candlesOutRef.current < CANDLE_COUNT) {
+          const nextOut = candlesOutRef.current + 1;
+          candlesOutRef.current = nextOut;
+          candleCooldownRef.current = 320;
+          setCandlesOut(nextOut);
+          playPop(nextOut);
+          if (nextOut >= CANDLE_COUNT) {
+            triggerSceneSuccess();
+          }
+        }
+      } else if (curScene === 'pinwheel') {
+        if (nextLevel > 0.18) {
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
+        } else {
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.01);
+        }
+        setWindProgress(Math.round(progressRef.current));
+        if (progressRef.current >= 100) {
+          triggerSceneSuccess();
+        }
+      } else if (curScene === 'balloon') {
+        if (nextLevel > 0.18) {
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
+        } else {
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.008);
+        }
+        setBalloonProgress(Math.round(progressRef.current));
+        if (progressRef.current >= 100) {
+          triggerSceneSuccess();
+        }
+      } else if (curScene === 'roar') {
+        if (nextLevel > 0.34) {
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.09);
+        } else {
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.025);
+        }
+        setRoarProgress(Math.round(progressRef.current));
+        if (progressRef.current >= 100) {
+          triggerSceneSuccess();
+        }
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [paused, completed, triggerSceneSuccess]);
+
+  const handleTapBlow = () => {
+    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume().catch(() => {});
+    }
+    tapBoostRef.current = 0.95;
+    playBlowSparkle(0.8);
+  };
+
+  const handlePlayAgain = () => {
+    scenesDoneRef.current = 0;
+    setScenesDone(0);
+    setCompleted(false);
+    resetCurrentSceneState(scene);
+    speak(activeSceneMeta.clip, true);
+  };
+
+  const renderSceneVisual = () => {
+    if (scene === 'candles') {
+      return (
+        <svg
+          viewBox="0 0 260 220"
+          style={{ width: 'min(95cqw, 92cqh, 300px)', height: 'min(95cqw, 92cqh, 260px)' }}
+        >
+          {/* Celebration sparkle halo */}
+          {sceneCelebrated && <circle cx="130" cy="115" r="102" fill="#dcfce7" opacity="0.7" />}
+          {/* Plate */}
+          <ellipse cx="130" cy="196" rx="95" ry="14" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="4" />
+          {/* Cake base */}
+          <rect x="52" y="132" width="156" height="62" rx="18" fill="#fbcfe8" stroke="#db2777" strokeWidth="4.5" />
+          {/* Pink frosting wave */}
+          <path
+            d="M52 146 Q72 162 92 146 Q112 162 130 146 Q148 162 168 146 Q188 162 208 146 L208 134 Q208 124 192 124 L68 124 Q52 124 52 134 Z"
+            fill="#f472b6"
+            stroke="#db2777"
+            strokeWidth="4"
+          />
+          {/* 5 Candles */}
+          {[72, 101, 130, 159, 188].map((cx, i) => {
+            const isOut = i < candlesOut;
+            const candleColor = ['#38bdf8', '#facc15', '#4ade80', '#a78bfa', '#fb923c'][i];
+            return (
+              <g key={cx}>
+                <rect x={cx - 6} y="82" width="12" height="44" rx="5" fill={candleColor} stroke="#0f172a" strokeWidth="3" />
+                {!isOut ? (
+                  <g
+                    transform={
+                      level > 0.12
+                        ? `translate(${Math.round(level * 5)}, 0) rotate(${Math.round(level * 18)} ${cx} 74)`
+                        : undefined
+                    }
+                  >
+                    <path
+                      d={`M${cx} 54 Q${cx + 11} 70 ${cx} 80 Q${cx - 11} 70 ${cx} 54 Z`}
+                      fill="#fb923c"
+                    />
+                    <path
+                      d={`M${cx} 61 Q${cx + 6} 71 ${cx} 78 Q${cx - 6} 71 ${cx} 61 Z`}
+                      fill="#fef08a"
+                    />
+                  </g>
+                ) : (
+                  <path
+                    d={`M${cx} 76 Q${cx - 5} 62 ${cx + 4} 48`}
+                    fill="none"
+                    stroke="#94a3b8"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray="4 4"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      );
+    }
+
+    if (scene === 'pinwheel') {
+      const petals = [
+        { rot: 0, fill: '#f43f5e' },
+        { rot: 60, fill: '#f97316' },
+        { rot: 120, fill: '#facc15' },
+        { rot: 180, fill: '#22c55e' },
+        { rot: 240, fill: '#38bdf8' },
+        { rot: 300, fill: '#a855f7' },
+      ];
+      return (
+        <svg
+          viewBox="0 0 240 240"
+          style={{ width: 'min(95cqw, 92cqh, 280px)', height: 'min(95cqw, 92cqh, 260px)' }}
+        >
+          {/* Stick */}
+          <rect x="114" y="108" width="12" height="118" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="3.5" />
+          {/* Floating dandelion wishes */}
+          {level > 0.15 && (
+            <g opacity="0.85">
+              <circle cx="190" cy={72 - level * 20} r="5" fill="#ffffff" stroke="#38bdf8" strokeWidth="2" />
+              <circle cx="48" cy={88 - level * 28} r="4.5" fill="#fef08a" stroke="#f59e0b" strokeWidth="2" />
+            </g>
+          )}
+          {/* Spinning pinwheel blades */}
+          <g transform={`rotate(${pinwheelDeg} 120 105)`}>
+            {petals.map((pt) => (
+              <g key={pt.rot} transform={`rotate(${pt.rot} 120 105)`}>
+                <path
+                  d="M120 105 Q150 40 176 74 Q162 106 120 105 Z"
+                  fill={pt.fill}
+                  stroke="#ffffff"
+                  strokeWidth="3.5"
+                />
+              </g>
+            ))}
+            <circle cx="120" cy="105" r="14" fill="#fef08a" stroke="#ca8a04" strokeWidth="4" />
+          </g>
+        </svg>
+      );
+    }
+
+    if (scene === 'balloon') {
+      const scale = 0.62 + (balloonProgress / 100) * 0.58;
+      const liftY = sceneCelebrated ? -22 : 0;
+      return (
+        <svg
+          viewBox="0 0 240 240"
+          style={{ width: 'min(95cqw, 92cqh, 280px)', height: 'min(95cqw, 92cqh, 260px)' }}
+        >
+          <g transform={`translate(0, ${liftY}) translate(120 120) scale(${scale}) translate(-120 -120)`}>
+            <path d="M120 176 Q110 202 124 226" fill="none" stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
+            <polygon points="112,176 128,176 120,164" fill="#db2777" />
+            <ellipse cx="120" cy="102" rx="64" ry="70" fill="#ec4899" stroke="#be185d" strokeWidth="5" />
+            <ellipse cx="96" cy="74" rx="14" ry="24" transform="rotate(-20 96 74)" fill="#ffffff" opacity="0.4" />
+            <circle cx="102" cy="102" r="6" fill="#1e293b" />
+            <circle cx="138" cy="102" r="6" fill="#1e293b" />
+            <path d="M106 118 Q120 132 134 118" fill="none" stroke="#1e293b" strokeWidth="4.5" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+    }
+
+    // 'roar'
+    const roarScale = 0.92 + level * 0.28;
+    return (
+      <svg
+        viewBox="0 0 240 220"
+        style={{ width: 'min(95cqw, 92cqh, 280px)', height: 'min(95cqw, 92cqh, 250px)' }}
+      >
+        {/* Expanding sound waves when roaring */}
+        {level > 0.25 && (
+          <>
+            <circle cx="120" cy="110" r={72 + level * 26} fill="none" stroke="#fb923c" strokeWidth="4" opacity="0.65" />
+            <circle cx="120" cy="110" r={86 + level * 32} fill="none" stroke="#facc15" strokeWidth="3.5" opacity="0.5" />
+          </>
+        )}
+        <g transform={`translate(120 110) scale(${roarScale}) translate(-120 -110)`}>
+          {/* Cute lion mane */}
+          <circle cx="120" cy="110" r="64" fill="#f97316" stroke="#c2410c" strokeWidth="5" />
+          {/* Ears */}
+          <circle cx="72" cy="64" r="16" fill="#fbbf24" stroke="#b45309" strokeWidth="4" />
+          <circle cx="168" cy="64" r="16" fill="#fbbf24" stroke="#b45309" strokeWidth="4" />
+          {/* Face */}
+          <circle cx="120" cy="114" r="46" fill="#fde047" stroke="#b45309" strokeWidth="4" />
+          <circle cx="102" cy="102" r="6" fill="#1e293b" />
+          <circle cx="138" cy="102" r="6" fill="#1e293b" />
+          <polygon points="112,114 128,114 120,122" fill="#9a3412" />
+          {level > 0.28 || sceneCelebrated ? (
+            <ellipse cx="120" cy="136" rx="16" ry="15" fill="#fb7185" stroke="#1e293b" strokeWidth="3.5" />
+          ) : (
+            <path d="M106 132 Q120 142 134 132" fill="none" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" />
+          )}
+        </g>
+      </svg>
+    );
+  };
+
+  const scenePct =
+    scene === 'candles'
+      ? Math.round((candlesOut / CANDLE_COUNT) * 100)
+      : scene === 'pinwheel'
+        ? windProgress
+        : scene === 'balloon'
+          ? balloonProgress
+          : roarProgress;
+
+  return (
+    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-2.5 sm:px-5 py-1.5 sm:py-3 gap-1.5 overflow-hidden">
+      {/* Top Scene Selector + Replay Voice */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-2 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-sky-200 shadow-sm overflow-x-auto max-w-full">
+          {SCENES.map((s) => {
+            const active = scene === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => handleSelectScene(s.id)}
+                className={`kid-btn flex items-center gap-1 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer transition-all shrink-0 ${
+                  active
+                    ? 'bg-sky-500 text-white border-sky-600 scale-105'
+                    : 'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100'
+                }`}
+              >
+                <span className="text-lg sm:text-2xl leading-none">{s.emoji}</span>
+                <span className="hidden sm:inline">{tUi(s.labelKey, lang)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => speak(activeSceneMeta.clip, true)}
+          className="kid-btn flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer shrink-0"
+          aria-label="Replay instructions"
+        >
+          <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+        </button>
+      </div>
+
+      {/* Progress & Privacy Badge */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 bg-white/90 rounded-full px-3 py-1 border-2 border-amber-300 shadow-sm">
+          {Array.from({ length: SCENES_FOR_ROUND_COMPLETE }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-3 rounded-full transition-all ${
+                i < scenesDone ? 'w-6 bg-amber-400' : 'w-3 bg-amber-200'
+              }`}
+            />
+          ))}
+          <span className="font-black text-xs sm:text-sm text-amber-950 ml-1">
+            ⭐ {scenesDone}/{SCENES_FOR_ROUND_COMPLETE}
+          </span>
+        </div>
+
+        <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border-2 border-emerald-300 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-emerald-800 shadow-sm">
+          <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
+          <span>{tUi('micPrivacyBadge', lang)}</span>
+        </div>
+      </div>
+
+      {/* Main Interactive Blow & Sound Stage */}
+      <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-between rounded-[2rem] bg-white/90 border-4 border-sky-200 shadow-lg p-2.5 sm:p-4 gap-1.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <MascotSvg
+            id={mascot}
+            mood={sceneCelebrated ? 'cheer' : level > 0.2 ? 'happy' : 'idle'}
+            size={56}
+            className="w-11 h-11 sm:w-14 sm:h-14"
+          />
+          <span className="text-base sm:text-2xl font-black text-sky-950">
+            {tVoice(activeSceneMeta.clip, lang)}
+          </span>
+        </div>
+
+        {/* Fluid Scene SVG */}
+        <div
+          className="flex-1 min-h-0 w-full flex items-center justify-center"
+          style={{ containerType: 'size' }}
+        >
+          {renderSceneVisual()}
+        </div>
+
+        {/* Live Volume Meter & Scene Goal Progress */}
+        <div className="w-full max-w-md flex flex-col gap-1.5 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🐭</span>
+            <div className="flex-1 h-4 rounded-full bg-slate-100 border-2 border-slate-200 overflow-hidden p-0.5">
+              <div
+                className={`h-full rounded-full transition-all duration-75 ${
+                  level > 0.35
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                    : 'bg-sky-400'
+                }`}
+                style={{ width: `${Math.round(level * 100)}%` }}
+              />
+            </div>
+            <span className="text-lg">🦁</span>
+          </div>
+
+          <div className="w-full h-4 rounded-full bg-emerald-50 border-2 border-emerald-200 overflow-hidden p-0.5">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-100"
+              style={{ width: `${sceneCelebrated ? 100 : scenePct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Mic Status / Tactile Fallback Blow Button */}
+      <div className="w-full max-w-md flex items-center justify-center gap-2 shrink-0 pb-1">
+        {micError ? (
+          <button
+            type="button"
+            onClick={() => {
+              playPop(2);
+              setMicRetryKey((k) => k + 1);
+            }}
+            className="kid-btn flex items-center gap-1.5 rounded-2xl bg-slate-100 border-2 border-slate-300 text-slate-700 font-black text-xs sm:text-sm px-3.5 py-2.5 cursor-pointer"
+          >
+            <MicOff className="w-4 h-4 text-amber-600" />
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>{tUi('retryMicBtn', lang)}</span>
+          </button>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 rounded-2xl bg-white/90 border-2 border-sky-200 px-3 py-2 text-xs sm:text-sm font-black text-sky-800">
+            <Mic className={`w-4 h-4 ${micReady ? 'text-emerald-500 animate-pulse' : 'text-slate-400'}`} />
+            <span>{micReady ? tUi('micListeningLabel', lang) : tUi('micStartingLabel', lang)}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            handleTapBlow();
+          }}
+          className="kid-btn flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-500 hover:brightness-105 text-white font-black text-base sm:text-lg py-2.5 px-4 border-4 border-sky-600 cursor-pointer"
+        >
+          <Wind className="w-5 h-5" />
+          <span>{sceneCelebrated ? tUi('resetSceneBtn', lang) : tUi('tapBlowBtn', lang)}</span>
+        </button>
+
+        {sceneCelebrated && (
+          <button
+            type="button"
+            onClick={() => {
+              playPop(2);
+              resetCurrentSceneState(scene);
+            }}
+            className="kid-btn rounded-2xl bg-emerald-400 border-4 border-emerald-500 text-emerald-950 font-black text-sm sm:text-base px-4 py-2.5 cursor-pointer"
+          >
+            {tUi('playAgain', lang)}
+          </button>
+        )}
+      </div>
+
+      {completed && (
+        <RoundCompleteOverlay
+          mascot={mascot}
+          starsEarned={SCENES_FOR_ROUND_COMPLETE}
+          title={tUi('magicBlowCompleteTitle', lang)}
+          onPlayAgain={handlePlayAgain}
+          onOpenPhotoBooth={onOpenPhotoBooth}
+          onGoHome={onGoHome}
+        />
+      )}
+    </div>
+  );
+};

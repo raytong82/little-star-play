@@ -23,6 +23,7 @@ const GAME_CARDS: {
   emoji: string;
   gradient: string;
   border: string;
+  sensor?: string;
 }[] = [
   {
     id: 'numbers',
@@ -114,6 +115,7 @@ const GAME_CARDS: {
     emoji: '🖐️',
     gradient: 'from-amber-300 via-orange-400 to-rose-400',
     border: 'border-orange-500',
+    sensor: '📷',
   },
   {
     id: 'posematch',
@@ -121,6 +123,63 @@ const GAME_CARDS: {
     emoji: '🤸',
     gradient: 'from-cyan-400 via-sky-500 to-indigo-500',
     border: 'border-indigo-600',
+    sensor: '📷',
+  },
+  {
+    id: 'airbubbles',
+    titleKey: 'airbubbles',
+    emoji: '🫧',
+    gradient: 'from-fuchsia-400 via-pink-400 to-purple-500',
+    border: 'border-purple-600',
+    sensor: '📷',
+  },
+  {
+    id: 'facematch',
+    titleKey: 'facematch',
+    emoji: '😄',
+    gradient: 'from-rose-400 via-pink-500 to-fuchsia-500',
+    border: 'border-pink-600',
+    sensor: '📷',
+  },
+  {
+    id: 'magicblow',
+    titleKey: 'magicblow',
+    emoji: '🌬️',
+    gradient: 'from-sky-300 via-cyan-400 to-teal-400',
+    border: 'border-teal-500',
+    sensor: '🎤',
+  },
+  {
+    id: 'freezedance',
+    titleKey: 'freezedance',
+    emoji: '🚦',
+    gradient: 'from-lime-400 via-emerald-400 to-cyan-500',
+    border: 'border-emerald-600',
+    sensor: '📷',
+  },
+  {
+    id: 'airxylophone',
+    titleKey: 'airxylophone',
+    emoji: '🎵',
+    gradient: 'from-violet-400 via-purple-500 to-fuchsia-500',
+    border: 'border-violet-600',
+    sensor: '📷',
+  },
+  {
+    id: 'feedmascot',
+    titleKey: 'feedmascot',
+    emoji: '🍎',
+    gradient: 'from-orange-400 via-rose-400 to-red-500',
+    border: 'border-rose-600',
+    sensor: '📷',
+  },
+  {
+    id: 'colorhunt',
+    titleKey: 'colorhunt',
+    emoji: '🕵️',
+    gradient: 'from-emerald-400 via-teal-400 to-sky-500',
+    border: 'border-teal-600',
+    sensor: '📷',
   },
 ];
 
@@ -266,6 +325,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span className="font-black text-lg sm:text-2xl drop-shadow-sm">
                 {tUi(card.titleKey, lang)}
               </span>
+              {card.sensor && (
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-white/85 px-2 py-0.5 text-xs sm:text-sm shadow">
+                  {card.sensor}
+                </span>
+              )}
               {card.id === 'soundcards' && soundCardCount > 0 && (
                 <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-rose-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
                   🎵 {soundCardCount}

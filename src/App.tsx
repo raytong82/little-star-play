@@ -48,6 +48,13 @@ import { SpotDiffGame } from './games/SpotDiffGame';
 import { BrushTeethGame } from './games/BrushTeethGame';
 import { FingerMatchGame } from './games/FingerMatchGame';
 import { PoseMatchGame } from './games/PoseMatchGame';
+import { AirBubblesGame } from './games/AirBubblesGame';
+import { FaceMatchGame } from './games/FaceMatchGame';
+import { MagicBlowGame } from './games/MagicBlowGame';
+import { FreezeDanceGame } from './games/FreezeDanceGame';
+import { AirXylophoneGame } from './games/AirXylophoneGame';
+import { FeedMascotGame } from './games/FeedMascotGame';
+import { ColorHuntGame } from './games/ColorHuntGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -65,6 +72,13 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   brushteeth: 'brushteeth',
   fingermatch: 'fingermatch',
   posematch: 'posematch',
+  airbubbles: 'airbubbles',
+  facematch: 'facematch',
+  magicblow: 'magicblow',
+  freezedance: 'freezedance',
+  airxylophone: 'airxylophone',
+  feedmascot: 'feedmascot',
+  colorhunt: 'colorhunt',
 };
 
 const AppShell: React.FC = () => {
@@ -310,6 +324,7 @@ const AppShell: React.FC = () => {
         {activeGame === 'brushteeth' && (
           <BrushTeethGame
             mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('brushteeth')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -331,6 +346,76 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('posematch')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'airbubbles' && (
+          <AirBubblesGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('airbubbles')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'facematch' && (
+          <FaceMatchGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('facematch')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'magicblow' && (
+          <MagicBlowGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('magicblow')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'freezedance' && (
+          <FreezeDanceGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('freezedance')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'airxylophone' && (
+          <AirXylophoneGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('airxylophone')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'feedmascot' && (
+          <FeedMascotGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('feedmascot')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'colorhunt' && (
+          <ColorHuntGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('colorhunt')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
           />

@@ -1,4 +1,4 @@
-import type { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
+import type { FaceLandmarker, HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 
 export const WASM_BASE_URL =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
@@ -8,6 +8,9 @@ export const HAND_MODEL_URL =
 
 export const POSE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+export const FACE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 export interface SimpleLandmark {
   x: number;
@@ -69,6 +72,31 @@ export async function createPoseLandmarker(): Promise<PoseLandmarker> {
       numPoses: 1,
       minPoseDetectionConfidence: 0.45,
       minPosePresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45,
+    });
+
+  try {
+    return await createWithDelegate('GPU');
+  } catch {
+    return await createWithDelegate('CPU');
+  }
+}
+
+export async function createFaceLandmarker(): Promise<FaceLandmarker> {
+  const mod = await import('@mediapipe/tasks-vision');
+  const vision = await getVisionFileset(mod);
+
+  const createWithDelegate = (delegate: 'GPU' | 'CPU') =>
+    mod.FaceLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: FACE_MODEL_URL,
+        delegate,
+      },
+      runningMode: 'VIDEO',
+      numFaces: 1,
+      outputFaceBlendshapes: true,
+      minFaceDetectionConfidence: 0.45,
+      minFacePresenceConfidence: 0.45,
       minTrackingConfidence: 0.45,
     });
 

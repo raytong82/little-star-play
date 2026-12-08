@@ -15,7 +15,14 @@ export type GameId =
   | 'spotdiff'
   | 'brushteeth'
   | 'fingermatch'
-  | 'posematch';
+  | 'posematch'
+  | 'airbubbles'
+  | 'facematch'
+  | 'magicblow'
+  | 'freezedance'
+  | 'airxylophone'
+  | 'feedmascot'
+  | 'colorhunt';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -96,6 +103,13 @@ export const DEFAULT_PROGRESS: ProgressState = {
     brushteeth: 0,
     fingermatch: 0,
     posematch: 0,
+    airbubbles: 0,
+    facematch: 0,
+    magicblow: 0,
+    freezedance: 0,
+    airxylophone: 0,
+    feedmascot: 0,
+    colorhunt: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,

@@ -29,6 +29,8 @@ interface CameraMatchStageProps {
   matchProgress: number; // 0 to 1
   detectedBadge: React.ReactNode;
   helperTip?: string | null;
+  initialFacingMode?: 'user' | 'environment';
+  centerOverlay?: React.ReactNode;
   onSkipRound: () => void;
   onFrame: (
     video: HTMLVideoElement,
@@ -57,6 +59,8 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
   matchProgress,
   detectedBadge,
   helperTip,
+  initialFacingMode = 'user',
+  centerOverlay,
   onSkipRound,
   onFrame,
 }) => {
@@ -68,7 +72,7 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
   const lastInferenceAtRef = useRef(0);
   const lastTimestampRef = useRef(0);
 
-  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>(initialFacingMode);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
@@ -299,6 +303,12 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
             ref={canvasRef}
             className="absolute inset-0 w-full h-full pointer-events-none"
           />
+
+          {centerOverlay && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+              {centerOverlay}
+            </div>
+          )}
 
           {/* Top-left live detection badge */}
           {cameraReady && modelStatus === 'ready' && (

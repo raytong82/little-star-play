@@ -200,3 +200,114 @@ export function playRinseSplash() {
     osc.stop(now + i * 0.06 + 0.15);
   });
 }
+
+export function playNote(freqHz: number, duration = 0.38) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const harmonic = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const harmGain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freqHz, now);
+  harmonic.type = 'sine';
+  harmonic.frequency.setValueAtTime(freqHz * 2, now);
+
+  gain.gain.setValueAtTime(0.24, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  harmGain.gain.setValueAtTime(0.08, now);
+  harmGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.6);
+
+  osc.connect(gain);
+  harmonic.connect(harmGain);
+  gain.connect(ctx.destination);
+  harmGain.connect(ctx.destination);
+
+  osc.start(now);
+  harmonic.start(now);
+  osc.stop(now + duration + 0.02);
+  harmonic.stop(now + duration * 0.65);
+}
+
+export function playChomp() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Two cute bouncy crunch taps
+  [0, 0.09].forEach((offset, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const startFreq = idx === 0 ? 340 : 440;
+    osc.frequency.setValueAtTime(startFreq, now + offset);
+    osc.frequency.exponentialRampToValueAtTime(140, now + offset + 0.07);
+    gain.gain.setValueAtTime(0.24, now + offset);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.09);
+  });
+}
+
+export function playFreezeChime() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [1174.66, 880, 659.25]; // D6 A5 E5 sparkly freeze signal
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + i * 0.07);
+    gain.gain.setValueAtTime(0.2, now + i * 0.07);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.07);
+    osc.stop(now + i * 0.07 + 0.27);
+  });
+}
+
+const DANCE_BEAT_PENTATONIC = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 440.0, 392.0];
+
+export function playDanceBeatStep(step: number) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const freq = DANCE_BEAT_PENTATONIC[Math.abs(step) % DANCE_BEAT_PENTATONIC.length];
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+export function playBlowSparkle(intensity = 0.6) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const clamped = Math.min(1, Math.max(0.2, intensity));
+  const baseFreq = 520 + clamped * 440;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.15);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
