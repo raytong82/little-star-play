@@ -14,6 +14,7 @@ import {
   burst,
   drawEmoji,
   drawLabel,
+  playCue,
   playSfx,
   stepParticles,
 } from './twinKit';
@@ -83,7 +84,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
     setDone(null);
   }, []);
 
-  const triggerBoo = (s: St, side: Side, w: number, h: number) => {
+  const triggerBoo = (s: St, side: Side, w: number, h: number, cueLang: TwinCtx['lang']) => {
     const ss = s[side];
     ss.hiding = false;
     ss.hiddenTime = 0;
@@ -98,6 +99,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       playPop(4);
       playSuccessChime();
     });
+    playCue('cue_boo', cueLang);
 
     const other: Side = side === 'L' ? 'R' : 'L';
     if (s.clock - s[other].lastBooAt <= 3.5 && s.clock - s.lastMegaAt > 3.5) {
@@ -122,7 +124,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
 
       if (face) {
         if (ss.hiding) {
-          triggerBoo(s, side, w, h);
+          triggerBoo(s, side, w, h, t.lang);
         } else {
           ss.wasSeen = true;
           ss.hiddenTime = 0;
@@ -144,7 +146,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
     if (s.idle > 10 && !doneRef.current) {
       const side: Side = s.boos % 2 === 0 ? 'L' : 'R';
       s[side].wasSeen = true;
-      triggerBoo(s, side, w, h);
+      triggerBoo(s, side, w, h, t.lang);
     }
 
     // Draw stage curtains and peeking animals on each half
@@ -163,15 +165,16 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
         animalEmoji,
         cx,
         peekY,
-        u * 0.38 * popScale,
+        u * 0.44 * popScale,
         ss.booTimer > 0 ? Math.sin(s.clock * 14) * 0.12 : 0,
-        ss.hiding ? 0.25 : 0.95,
+        ss.hiding ? 0.35 : 0.84,
       );
 
-      // Left & Right drapes for this half
+      // Left & Right drapes for this half (translucent so children stay visible)
       const panelMax = halfW * 0.48;
       const panelW = Math.max(u * 0.06, panelMax * (1 - ss.curtain * 0.85));
       ctx.save();
+      ctx.globalAlpha = 0.68;
       const gradL = ctx.createLinearGradient(halfX, 0, halfX + panelW, 0);
       gradL.addColorStop(0, '#991b1b');
       gradL.addColorStop(0.5, '#dc2626');
@@ -188,6 +191,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       ctx.fillRect(rx, 0, panelW, h);
 
       // Gold valance scallops across top of half
+      ctx.globalAlpha = 0.78;
       ctx.fillStyle = '#facc15';
       for (let i = 0; i < 6; i++) {
         ctx.beginPath();
@@ -209,8 +213,9 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
         '🌟',
         w / 2,
         h * 0.45,
-        u * 0.45 * Math.min(1.2, s.megaTimer),
+        u * 0.5 * Math.min(1.2, s.megaTimer),
         s.clock * 2,
+        0.82,
       );
     }
 

@@ -14,6 +14,7 @@ import {
   drawEmoji,
   drawLabel,
   handHit,
+  playSfx,
   stepParticles,
 } from './twinKit';
 
@@ -49,10 +50,12 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
   const st = useRef<St>(fresh());
   const giftRef = useRef(gift);
   giftRef.current = gift;
+  const doneRef = useRef(false);
 
   const restart = useCallback(() => {
-    playPop(2);
+    playSfx(() => playPop(2));
     st.current = fresh();
+    doneRef.current = false;
     setDone(null);
   }, []);
 
@@ -67,12 +70,12 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
 
     if (!s.flying) {
       s.wait += dt;
-      const hit = handHit(t.hands, gx, gy, u * 0.14, s.holder);
+      const hit = handHit(t.hands, gx, gy, u * 0.16, s.holder);
       if (hit || s.wait > 8) {
         s.flying = true;
         s.from = s.holder;
         s.prog = 0;
-        playPop(3);
+        playSfx(() => playPop(3));
       }
     } else {
       s.prog += dt * 0.6 * t.speed;
@@ -86,14 +89,15 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
         s.wait = 0;
         s.passes += 1;
         burst(s.particles, gx, baseY, 14, CONFETTI_COLORS, 150);
-        playSuccessChime();
+        playSfx(() => playSuccessChime());
         if (s.passes % 3 === 0) {
           const e = SURPRISES[s.surprises.length % SURPRISES.length];
           s.surprises.push(e);
           s.reveal = { emoji: e, t: 2 };
           burst(s.particles, w / 2, h / 2, 46, CONFETTI_COLORS, 280);
-          playFanfare();
-          if (s.surprises.length >= GOAL) {
+          playSfx(() => playFanfare());
+          if (s.surprises.length >= GOAL && !doneRef.current) {
+            doneRef.current = true;
             setDone({ title: tUi('twinDoneTitle', lang), subtitle: s.surprises.join(' ') });
           }
         }
@@ -103,14 +107,14 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
     // arrow hint toward the holder's friend
     if (!s.flying) {
       const dir = s.holder === 'L' ? 1 : -1;
-      drawEmoji(ctx, dir > 0 ? '👉' : '👈', gx + dir * u * 0.25, baseY, u * 0.14 + bob);
+      drawEmoji(ctx, dir > 0 ? '👉' : '👈', gx + dir * u * 0.25, baseY, u * 0.18 + bob, 0, 0.82);
     }
     if (s.reveal) {
       s.reveal.t -= dt;
-      drawEmoji(ctx, s.reveal.emoji, w / 2, h / 2 - u * 0.05, u * 0.5 * Math.min(1, 1.4 - s.reveal.t * 0.3));
+      drawEmoji(ctx, s.reveal.emoji, w / 2, h / 2 - u * 0.05, u * 0.52 * Math.min(1, 1.4 - s.reveal.t * 0.3), 0, 0.84);
       if (s.reveal.t <= 0) s.reveal = null;
     }
-    drawEmoji(ctx, giftRef.current, gx, gy, u * 0.3, s.flying ? s.prog * 8 : Math.sin(performance.now() / 500) * 0.1);
+    drawEmoji(ctx, giftRef.current, gx, gy, u * 0.36, s.flying ? s.prog * 8 : Math.sin(performance.now() / 500) * 0.1, 0.82);
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${s.surprises.join('')}  ${s.passes % 3}/3 🎁`, w / 2, u * 0.1, u * 0.08);
   };

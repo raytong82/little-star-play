@@ -24,21 +24,13 @@ export type GameId =
   | 'feedmascot'
   | 'colorhunt'
   | 'balloonpong'
-  | 'keepyuppy'
   | 'highfive'
   | 'bubblewash'
-  | 'twindinos'
-  | 'passpresent'
-  | 'duetband'
-  | 'shoutrocket'
-  | 'facetwins'
   | 'twinpeekaboo'
-  | 'wigglefreeze'
   | 'rowboat'
   | 'hatstack'
   | 'butterflyland'
   | 'reachfireworks'
-  | 'tiltfly'
   | 'catchstars';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
@@ -128,21 +120,13 @@ export const DEFAULT_PROGRESS: ProgressState = {
     feedmascot: 0,
     colorhunt: 0,
     balloonpong: 0,
-    keepyuppy: 0,
     highfive: 0,
     bubblewash: 0,
-    twindinos: 0,
-    passpresent: 0,
-    duetband: 0,
-    shoutrocket: 0,
-    facetwins: 0,
     twinpeekaboo: 0,
-    wigglefreeze: 0,
     rowboat: 0,
     hatstack: 0,
     butterflyland: 0,
     reachfireworks: 0,
-    tiltfly: 0,
     catchstars: 0,
   },
   avatarDataUrl: null,
@@ -153,13 +137,40 @@ export const DEFAULT_PROGRESS: ProgressState = {
   lastPlayed: Date.now(),
 };
 
+const LEGACY_STAR_MAP: Record<string, GameId> = {
+  facetwins: 'facematch',
+  twindinos: 'feedmascot',
+  wigglefreeze: 'freezedance',
+  duetband: 'airxylophone',
+  keepyuppy: 'balloonpong',
+  passpresent: 'balloonpong',
+  tiltfly: 'catchstars',
+  shoutrocket: 'magicblow',
+};
+
 export function loadProgress(): ProgressState {
   if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PROGRESS };
     const parsed = JSON.parse(raw) as Partial<ProgressState>;
-    return {
+    const rawStars = (parsed.starsByGame || {}) as Record<string, unknown>;
+    const mergedStars: Record<GameId, number> = { ...DEFAULT_PROGRESS.starsByGame };
+    for (const key of Object.keys(mergedStars) as GameId[]) {
+      const val = Number(rawStars[key]);
+      if (Number.isFinite(val) && val > 0) mergedStars[key] = val;
+    }
+    let migrated = false;
+    for (const [legacyKey, targetKey] of Object.entries(LEGACY_STAR_MAP)) {
+      if (Object.prototype.hasOwnProperty.call(rawStars, legacyKey)) {
+        const val = Number(rawStars[legacyKey]);
+        if (Number.isFinite(val) && val > 0) {
+          mergedStars[targetKey] += val;
+        }
+        migrated = true;
+      }
+    }
+    const result: ProgressState = {
       ...DEFAULT_PROGRESS,
       ...parsed,
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
@@ -172,11 +183,12 @@ export function loadProgress(): ProgressState {
       spotDiffSeconds: clampSpotDiffSeconds(
         parsed.spotDiffSeconds ?? DEFAULT_SPOT_DIFF_SECONDS,
       ),
-      starsByGame: {
-        ...DEFAULT_PROGRESS.starsByGame,
-        ...(parsed.starsByGame || {}),
-      },
+      starsByGame: mergedStars,
     };
+    if (migrated) {
+      saveProgress(result);
+    }
+    return result;
   } catch {
     return { ...DEFAULT_PROGRESS };
   }

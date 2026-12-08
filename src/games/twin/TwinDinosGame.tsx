@@ -14,6 +14,7 @@ import {
   burst,
   drawEmoji,
   drawLabel,
+  playSfx,
   stepParticles,
 } from './twinKit';
 
@@ -52,10 +53,12 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
   const st = useRef<St>(fresh());
   const hatRef = useRef(hat);
   hatRef.current = hat;
+  const doneRef = useRef(false);
 
   const restart = useCallback(() => {
-    playPop(2);
+    playSfx(() => playPop(2));
     st.current = fresh();
+    doneRef.current = false;
     setDone(null);
   }, []);
 
@@ -73,7 +76,7 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
       ss.chomp = Math.max(0, ss.chomp - dt);
 
       if (ss.eaten >= GOAL) {
-        drawEmoji(ctx, '🥚', homeX, h * 0.55, u * 0.3, Math.sin(performance.now() / 120) * 0.15 * (s.hatch > 0 ? 1 : 0.4));
+        drawEmoji(ctx, '🥚', homeX, h * 0.55, u * 0.36, Math.sin(performance.now() / 120) * 0.15 * (s.hatch > 0 ? 1 : 0.4), 0.84);
         drawLabel(ctx, '🎉', homeX, h * 0.8, u * 0.12);
       } else {
         if (face) {
@@ -90,7 +93,7 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
             ss.fruit += 1;
             ss.chomp = 0.35;
             ss.y = h * 0.14;
-            playChomp();
+            playSfx(() => playChomp());
             burst(s.particles, mx, my, 16, [SIDE_COLOR[side], '#fde047', '#ffffff'], 190);
           }
           // open-wide hint ring around the mouth
@@ -100,29 +103,30 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
             ctx.lineWidth = 5;
             ctx.setLineDash([8, 8]);
             ctx.beginPath();
-            ctx.arc(mx, my, u * (0.1 + 0.02 * Math.sin(performance.now() / 150)), 0, Math.PI * 2);
+            ctx.arc(mx, my, u * (0.12 + 0.02 * Math.sin(performance.now() / 150)), 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
         }
         const bob = ss.p >= 1 ? Math.sin(performance.now() / 180) * u * 0.02 : 0;
-        drawEmoji(ctx, FRUITS[ss.fruit % FRUITS.length], ss.x, ss.y + bob, u * (0.2 + ss.chomp * 0.2));
+        drawEmoji(ctx, FRUITS[ss.fruit % FRUITS.length], ss.x, ss.y + bob, u * (0.28 + ss.chomp * 0.2), 0, 0.84);
       }
       if (face) {
-        drawEmoji(ctx, hatRef.current, face.foreheadX, face.foreheadY - face.size * 0.15, face.size * 0.8, face.tilt * 0.8);
+        drawEmoji(ctx, hatRef.current, face.foreheadX, face.foreheadY - face.size * 0.15, face.size * 0.88, face.tilt * 0.8, 0.82);
       }
       // little progress eggs
       const bx = side === 'L' ? w * 0.06 : w * 0.56;
       for (let i = 0; i < GOAL; i++) {
-        drawEmoji(ctx, i < ss.eaten ? '⭐' : '▫️', bx + (i * w * 0.07), u * 0.14, u * 0.07);
+        drawEmoji(ctx, i < ss.eaten ? '⭐' : '▫️', bx + i * w * 0.07, u * 0.14, u * 0.08, 0, 0.84);
       }
     });
 
     if (s.L.eaten >= GOAL && s.R.eaten >= GOAL) {
       s.hatch += dt;
-      if (s.hatch > 1.2 && !done) {
+      if (s.hatch > 1.2 && !doneRef.current) {
+        doneRef.current = true;
         burst(s.particles, w / 2, h / 2, 60, CONFETTI_COLORS, 300);
-        playFanfare();
+        playSfx(() => playFanfare());
         setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${hatRef.current} 🥚` });
       }
     }

@@ -261,7 +261,8 @@ export const FeedMascotGame: React.FC<FeedMascotGameProps> = ({
 
         keptSnacks.push(s);
         ctx.save();
-        ctx.font = '46px sans-serif';
+        ctx.globalAlpha = 0.82;
+        ctx.font = '56px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(s.emoji, s.x, s.y);

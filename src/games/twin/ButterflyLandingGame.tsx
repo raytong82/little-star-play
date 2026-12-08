@@ -168,7 +168,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
 
     // Center glowing calm flower (also hosts auto-help landings)
     const flowerPulse = 1 + (s.flowerBoost > 0 ? 0.22 : Math.sin(s.clock * 2) * 0.04);
-    drawEmoji(ctx, '🌸', w / 2, h * 0.62, u * 0.22 * flowerPulse);
+    drawEmoji(ctx, '🌸', w / 2, h * 0.62, u * 0.28 * flowerPulse, 0, 0.8);
     if (s.idle > 10 && !doneRef.current) {
       s.idle = 0;
       s.flowerBoost = 1.6;
@@ -188,12 +188,12 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.arc(c.x, c.y, u * 0.14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.ring));
+        ctx.arc(c.x, c.y, u * 0.16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.ring));
         ctx.stroke();
         ctx.restore();
       }
       const flap = c.perched > 0 ? Math.sin(s.clock * 5) * 0.08 : Math.sin(s.clock * 14 + c.angleOffset) * 0.22;
-      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.22, flap);
+      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.29, flap, 0.84);
     });
 
     stepParticles(ctx, s.particles, dt);

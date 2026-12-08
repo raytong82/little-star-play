@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CameraOff, Lock, RefreshCw, SwitchCamera } from 'lucide-react';
+import { CameraOff, Lock, Maximize2, Minimize2, RefreshCw, SwitchCamera } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
 import { SimpleLandmark } from '../vision/mediapipeLoader';
 import { FrameMapper } from './CameraMatchStage';
+import { useIsCompactLandscape } from '../hooks/useWakeLock';
 
 interface FullCameraCanvasStageProps {
   headerLeft: React.ReactNode;
   headerRight?: React.ReactNode;
   accentBorderClass?: string;
   statusBanner?: React.ReactNode;
+  edgeGlow?: { left?: boolean; right?: boolean };
   modelStatus: 'loading' | 'ready' | 'error';
   onRetryModel?: () => void;
   paused: boolean;
@@ -37,6 +39,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   headerRight,
   accentBorderClass = 'border-sky-300',
   statusBanner,
+  edgeGlow,
   modelStatus,
   onRetryModel,
   paused,
@@ -47,6 +50,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   onCanvasPointerDown,
 }) => {
   const { lang } = useLanguage();
+  const compactLandscape = useIsCompactLandscape();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -61,6 +65,18 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const canFullscreen =
+    typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
   useEffect(() => {
     onDetectRef.current = onDetectFrame;
@@ -210,19 +226,76 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
     onCanvasPointerDown(x, y, canvas.width, canvas.height);
   };
 
+  const toggleFullscreen = async () => {
+    playPop(2);
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial on unsupported browsers
+    }
+  };
+
+  const fullscreenAndFlipBtns = (
+    <>
+      {canFullscreen && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
+          title={tUi('toggleFullscreen', lang)}
+          aria-label={tUi('toggleFullscreen', lang)}
+        >
+          {isFullscreen ? (
+            <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" />
+          ) : (
+            <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />
+          )}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          playPop(2);
+          setFacingMode((m) => (m === 'user' ? 'environment' : 'user'));
+        }}
+        className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
+        title={tUi('switchCamera', lang)}
+        aria-label={tUi('switchCamera', lang)}
+      >
+        <SwitchCamera className="w-4 h-4 sm:w-5 sm:h-5" />
+      </button>
+    </>
+  );
+
   return (
-    <div className="flex flex-col items-center h-full w-full max-w-5xl mx-auto px-2 sm:px-5 py-1.5 sm:py-2.5 gap-1.5 overflow-hidden">
-      {/* Slim Top HUD */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 shrink-0">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">{headerLeft}</div>
-        {headerRight && (
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">{headerRight}</div>
-        )}
-      </div>
+    <div
+      className={
+        compactLandscape
+          ? 'flex flex-col h-full w-full p-0 gap-0 overflow-hidden'
+          : 'flex flex-col items-center h-full w-full max-w-5xl mx-auto px-2 sm:px-5 py-1.5 sm:py-2.5 gap-1.5 overflow-hidden'
+      }
+    >
+      {/* Slim Top HUD (Portrait / Desktop) */}
+      {!compactLandscape && (
+        <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">{headerLeft}</div>
+          {headerRight && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">{headerRight}</div>
+          )}
+        </div>
+      )}
 
       {/* Main Full AR Camera + Canvas Stage */}
       <div
-        className={`relative flex-1 min-h-0 w-full rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-slate-900 border-4 shadow-xl transition-all ${accentBorderClass}`}
+        className={
+          compactLandscape
+            ? 'relative flex-1 min-h-0 w-full h-full overflow-hidden bg-slate-900'
+            : `relative flex-1 min-h-0 w-full rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-slate-900 border-4 shadow-xl transition-all ${accentBorderClass}`
+        }
       >
         <video
           ref={videoRef}
@@ -242,26 +315,52 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
           }`}
         />
 
-        {/* Top-left Status Banner */}
+        {/* Edge Detection Glow (2P Left Blue / Right Pink feedback) */}
+        {edgeGlow?.left && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-2.5 z-10 bg-gradient-to-r from-sky-400/75 to-transparent"
+          />
+        )}
+        {edgeGlow?.right && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-2.5 z-10 bg-gradient-to-l from-pink-400/75 to-transparent"
+          />
+        )}
+
+        {/* Compact Landscape Floating Controls */}
+        {compactLandscape && (
+          <>
+            <div className="absolute top-1.5 left-2 z-10 max-w-[40vw] flex items-center gap-1">
+              {headerLeft}
+            </div>
+            <div className="absolute top-1.5 right-2 z-10 flex items-center gap-1">
+              {headerRight}
+              {fullscreenAndFlipBtns}
+            </div>
+          </>
+        )}
+
+        {/* Status Banner */}
         {statusBanner && (
-          <div className="absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[75%]">
+          <div
+            className={
+              compactLandscape
+                ? 'absolute bottom-7 left-1/2 -translate-x-1/2 z-10 pointer-events-none max-w-[85%]'
+                : 'absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[75%]'
+            }
+          >
             {statusBanner}
           </div>
         )}
 
-        {/* Top-right Flip Camera Button */}
-        <button
-          type="button"
-          onClick={() => {
-            playPop(2);
-            setFacingMode((m) => (m === 'user' ? 'environment' : 'user'));
-          }}
-          className="kid-btn absolute top-2.5 right-2.5 z-10 flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-2 cursor-pointer"
-          title={tUi('switchCamera', lang)}
-          aria-label={tUi('switchCamera', lang)}
-        >
-          <SwitchCamera className="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
+        {/* Non-compact Top-right Fullscreen + Flip Camera */}
+        {!compactLandscape && (
+          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+            {fullscreenAndFlipBtns}
+          </div>
+        )}
 
         {/* Bottom-left Compact Privacy Badge */}
         <div className="absolute bottom-2 left-2 z-10 pointer-events-none inline-flex items-center gap-1 rounded-full bg-slate-900/70 backdrop-blur-sm border border-emerald-400/50 px-2.5 py-0.5 text-[10px] sm:text-xs font-extrabold text-emerald-200 shadow">

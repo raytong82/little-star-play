@@ -114,7 +114,7 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Update collectibles
-    const catchR = u * 0.16;
+    const catchR = u * 0.18;
     for (let i = s.drops.length - 1; i >= 0; i--) {
       const d = s.drops[i];
       d.y += d.vy * dt;
@@ -122,7 +122,7 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
       const dist = Math.hypot(vx - d.x, vyBase - d.y);
 
       // Gentle magnet pull when near OR auto-help when idle > 7s
-      if (dist < u * 0.3 || s.idle > 7) {
+      if (dist < u * 0.32 || s.idle > 7) {
         d.x += (vx - d.x) * Math.min(1, dt * (s.idle > 7 ? 3.2 : 1.8));
       }
 
@@ -135,10 +135,10 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
         continue;
       }
 
-      if (d.y > h + u * 0.12) {
+      if (d.y > h + u * 0.14) {
         s.drops.splice(i, 1);
       } else {
-        drawEmoji(ctx, d.emoji, d.x, d.y, u * 0.19, Math.sin(d.y * 0.02) * 0.2);
+        drawEmoji(ctx, d.emoji, d.x, d.y, u * 0.28, Math.sin(d.y * 0.02) * 0.2, 0.84);
       }
     }
 
@@ -149,10 +149,10 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
       ctx.strokeStyle = SIDE_COLOR[side];
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(vx, vyBase, u * 0.13, 0, Math.PI * 2);
+      ctx.arc(vx, vyBase, u * 0.16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, def.emoji, vx, vyBase, u * 0.24, s.bank[side]);
+      drawEmoji(ctx, def.emoji, vx, vyBase, u * 0.3, s.bank[side], 0.84);
     });
 
     stepParticles(ctx, s.particles, dt);

@@ -12,6 +12,8 @@ import {
   drawEmoji,
   drawLabel,
   drawProgressBar,
+  playCue,
+  playSfx,
   stepParticles,
 } from './twinKit';
 
@@ -33,10 +35,12 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
   const [level, setLevel] = useState<1 | 2 | 3>(2);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
+  const doneRef = useRef(false);
 
   const restart = useCallback(() => {
-    playPop(2);
+    playSfx(() => playPop(2));
     st.current = fresh();
+    doneRef.current = false;
     setDone(null);
   }, []);
 
@@ -67,21 +71,24 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
       s.hold = 0;
       s.idle = 0;
       burst(s.particles, w / 2, h / 2, 40, CONFETTI_COLORS, 260);
-      playSuccessChime();
-      if (s.parade.length >= GOAL) {
-        playFanfare();
+      playSfx(() => playSuccessChime());
+      if (s.parade.length >= GOAL && !doneRef.current) {
+        doneRef.current = true;
+        playSfx(() => playFanfare());
         setDone({ title: tUi('twinDoneTitle', lang), subtitle: s.parade.map((p) => p.emoji).join(' ') });
+      } else {
+        playCue('cue_highfive', t.lang);
       }
     };
     if (s.cooldown <= 0 && s.hold >= need) celebrate();
     else if (s.cooldown <= 0 && s.idle > 18) celebrate(); // auto-help
 
-    // magic zone
+    // magic zone (translucent overlay so kids see hands meeting)
     s.success = Math.max(0, s.success - dt);
     const pulse = 1 + Math.sin(performance.now() / 260) * 0.06 + s.success * 0.25;
     ctx.save();
-    ctx.fillStyle = both ? 'rgba(250,204,21,0.38)' : 'rgba(255,255,255,0.20)';
-    ctx.strokeStyle = both ? '#facc15' : 'rgba(255,255,255,0.8)';
+    ctx.fillStyle = both ? 'rgba(250,204,21,0.26)' : 'rgba(255,255,255,0.14)';
+    ctx.strokeStyle = both ? '#facc15' : 'rgba(255,255,255,0.75)';
     ctx.lineWidth = 5;
     ctx.setLineDash([14, 10]);
     ctx.beginPath();
@@ -89,15 +96,15 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    drawEmoji(ctx, '⭐', w / 2, h / 2, u * 0.4 * pulse, Math.sin(performance.now() / 700) * 0.2);
-    drawEmoji(ctx, '👋', zx - u * 0.02, h * 0.18, u * 0.12, -0.3, leftIn ? 1 : 0.5);
-    drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.12, 0.3, rightIn ? 1 : 0.5);
+    drawEmoji(ctx, '⭐', w / 2, h / 2, u * 0.44 * pulse, Math.sin(performance.now() / 700) * 0.2, 0.82);
+    drawEmoji(ctx, '👋', zx - u * 0.02, h * 0.18, u * 0.16, -0.3, leftIn ? 0.9 : 0.45);
+    drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.16, 0.3, rightIn ? 0.9 : 0.45);
     drawProgressBar(ctx, w / 2 - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');
 
     // animal parade
     s.parade.forEach((p, i) => {
-      p.x = Math.min(w - u * 0.15 - i * u * 0.2, p.x + dt * w * 0.12);
-      drawEmoji(ctx, p.emoji, p.x, h * 0.93 - Math.abs(Math.sin(performance.now() / 220 + i)) * u * 0.05, u * 0.15);
+      p.x = Math.min(w - u * 0.15 - i * u * 0.22, p.x + dt * w * 0.12);
+      drawEmoji(ctx, p.emoji, p.x, h * 0.91 - Math.abs(Math.sin(performance.now() / 220 + i)) * u * 0.05, u * 0.2, 0, 0.84);
     });
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${s.parade.length} / ${GOAL} 🐾`, w / 2, u * 0.08, u * 0.075);

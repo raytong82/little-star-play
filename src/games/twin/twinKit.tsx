@@ -8,11 +8,17 @@ import { RoundCompleteOverlay } from '../../components/RoundCompleteOverlay';
 import { FrameMapper } from '../../components/CameraMatchStage';
 import { FullCameraCanvasStage } from '../../components/FullCameraCanvasStage';
 import { playPop } from '../../audio/sfx';
-import { isAudioMuted } from '../../audio/audioManager';
+import { isAudioMuted, isVoiceAudioPlaying, playVoice } from '../../audio/audioManager';
 import { createFaceLandmarker, createHandLandmarker } from '../../vision/mediapipeLoader';
 
 export function playSfx(fn: () => void) {
   if (!isAudioMuted()) fn();
+}
+
+export function playCue(clipId: VoiceClipId, lang: Language) {
+  if (!isAudioMuted() && !isVoiceAudioPlaying()) {
+    playVoice(clipId, lang);
+  }
 }
 
 export type Side = 'L' | 'R';
@@ -112,10 +118,12 @@ export function drawEmoji(
   y: number,
   size: number,
   rot = 0,
-  alpha = 1,
+  alpha = 0.8,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
+  ctx.shadowBlur = Math.max(8, size * 0.14);
   ctx.translate(x, y);
   if (rot) ctx.rotate(rot);
   ctx.font = `${Math.round(size)}px ${EMOJI_FONT}`;
@@ -182,13 +190,13 @@ export function handHit(hands: TwinHand[], x: number, y: number, r: number, side
 }
 
 function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.fillStyle = 'rgba(56,189,248,0.10)';
+  ctx.fillStyle = 'rgba(56,189,248,0.07)';
   ctx.fillRect(0, 0, w / 2, h);
-  ctx.fillStyle = 'rgba(244,114,182,0.10)';
+  ctx.fillStyle = 'rgba(244,114,182,0.07)';
   ctx.fillRect(w / 2, 0, w / 2, h);
   ctx.save();
   ctx.setLineDash([10, 12]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(w / 2, 0);
@@ -201,12 +209,12 @@ function drawHandCursors(ctx: CanvasRenderingContext2D, hands: TwinHand[]) {
   for (const hd of hands) {
     const c = SIDE_COLOR[hd.side];
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.38;
     ctx.fillStyle = c;
     ctx.beginPath();
-    ctx.arc(hd.x, hd.y, hd.r * 0.7, 0, Math.PI * 2);
+    ctx.arc(hd.x, hd.y, hd.r * 0.72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.78;
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
@@ -283,6 +291,9 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   );
   const [retryKey, setRetryKey] = useState(0);
   const [seen, setSeen] = useState({ L: mode === 'motion', R: mode === 'motion' });
+  const [isLandscape, setIsLandscape] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= window.innerHeight : true,
+  );
 
   const handLmRef = useRef<HandLandmarker | null>(null);
   const faceLmRef = useRef<FaceLandmarker | null>(null);
@@ -295,6 +306,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const prevHandsRef = useRef<TwinHand[]>([]);
   const lastDetectRef = useRef(0);
   const sizeRef = useRef({ w: 640, h: 360 });
+  const isLandscapeRef = useRef(isLandscape);
   const pausedRef = useRef(paused || !!done);
   const langRef = useRef(lang);
   const speedRef = useRef(speedLevel);
@@ -508,6 +520,11 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const handleRender = useCallback(
     (deltaMs: number, ctx: CanvasRenderingContext2D, w: number, h: number) => {
       sizeRef.current = { w, h };
+      const isLand = w >= h;
+      if (isLand !== isLandscapeRef.current) {
+        isLandscapeRef.current = isLand;
+        setIsLandscape(isLand);
+      }
       drawZones(ctx, w, h);
       const t: TwinCtx = {
         hands: handsRef.current,
@@ -524,15 +541,18 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   );
 
   const missing = !seen.L || !seen.R;
-  const banner =
-    !hideCheck && missing ? (
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 backdrop-blur-sm border border-sky-300/60 text-white font-black text-xs sm:text-sm px-3 py-1 shadow">
-        <span className={`w-2.5 h-2.5 rounded-full ${seen.L ? 'bg-sky-400' : 'bg-white/40 animate-pulse'}`} />
-        <span>{mode === 'hands' ? '👋' : '😀'}</span>
-        <span>{tUi('twinWaveBoth', lang)}</span>
-        <span className={`w-2.5 h-2.5 rounded-full ${seen.R ? 'bg-pink-400' : 'bg-white/40 animate-pulse'}`} />
-      </div>
-    ) : undefined;
+  const banner = !isLandscape ? (
+    <div className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-300 text-amber-900 font-black text-[11px] sm:text-xs px-2.5 py-0.5 shadow">
+      <span>📱 {tUi('pongRotateHint', lang)}</span>
+    </div>
+  ) : !hideCheck && missing ? (
+    <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 backdrop-blur-sm border border-sky-300/60 text-white font-black text-xs sm:text-sm px-3 py-1 shadow">
+      <span className={`w-2.5 h-2.5 rounded-full ${seen.L ? 'bg-sky-400' : 'bg-white/40 animate-pulse'}`} />
+      <span>{mode === 'hands' ? '👋' : '😀'}</span>
+      <span>{tUi('twinWaveBoth', lang)}</span>
+      <span className={`w-2.5 h-2.5 rounded-full ${seen.R ? 'bg-pink-400' : 'bg-white/40 animate-pulse'}`} />
+    </div>
+  ) : undefined;
 
   const controls = (
     <div className="flex items-center gap-1 shrink-0">
@@ -575,6 +595,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         headerRight={controls}
         accentBorderClass="border-sky-300"
         statusBanner={banner}
+        edgeGlow={mode === 'motion' ? undefined : { left: seen.L, right: seen.R }}
         modelStatus={modelStatus}
         onRetryModel={() => setRetryKey((k) => k + 1)}
         paused={paused || !!done}
@@ -589,6 +610,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
           starsEarned={2}
           title={done.title}
           subtitle={done.subtitle}
+          autoReplaySeconds={7}
           onPlayAgain={onRestart}
           onOpenPhotoBooth={onOpenPhotoBooth}
           onGoHome={onGoHome}

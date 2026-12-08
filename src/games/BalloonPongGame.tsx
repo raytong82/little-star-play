@@ -201,6 +201,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
     typeof window !== 'undefined' ? window.innerWidth >= window.innerHeight : true,
   );
   const [handsVisible, setHandsVisible] = useState(false);
+  const [sideSeen, setSideSeen] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
   const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [modelRetryKey, setModelRetryKey] = useState(0);
   const [winner, setWinner] = useState<'blue' | 'pink' | null>(null);
@@ -209,6 +213,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const handLandmarkerRef = useRef<HandLandmarker | null>(null);
   const detectedHandsRef = useRef<DetectedHand[]>([]);
   const handsVisibleRef = useRef(false);
+  const sideSeenRef = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
   const stageSizeRef = useRef<{ width: number; height: number }>({ width: 640, height: 360 });
   const isLandscapeRef = useRef<boolean>(isLandscape);
   const selectedObjectRef = useRef<PongObjectId>(selectedObject);
@@ -366,6 +371,12 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           handsVisibleRef.current = nextVisible;
           setHandsVisible(nextVisible);
         }
+        const nextLeft = mappedHands.some((h) => h.side === 'blue');
+        const nextRight = mappedHands.some((h) => h.side === 'pink');
+        if (sideSeenRef.current.left !== nextLeft || sideSeenRef.current.right !== nextRight) {
+          sideSeenRef.current = { left: nextLeft, right: nextRight };
+          setSideSeen({ left: nextLeft, right: nextRight });
+        }
       } catch {
         // Ignore single transient video frame hiccup
       }
@@ -390,6 +401,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
     ctx.save();
     ctx.translate(x, y + bobY);
+    ctx.globalAlpha = 0.8;
 
     if (squash > 0.01) {
       ctx.rotate(moveAngle);
@@ -633,7 +645,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       const now = performance.now();
       const longPx = isLand ? w : h;
       const crossPx = isLand ? h : w;
-      const ballRadiusPx = Math.max(26, Math.min(44, Math.min(w, h) * 0.095));
+      const ballRadiusPx = Math.max(36, Math.min(64, Math.min(w, h) * 0.145));
       const rLong = ballRadiusPx / longPx;
       const rCross = ballRadiusPx / crossPx;
 
@@ -669,6 +681,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       if (freshHands.length === 0 && handsVisibleRef.current) {
         handsVisibleRef.current = false;
         setHandsVisible(false);
+        if (sideSeenRef.current.left || sideSeenRef.current.right) {
+          sideSeenRef.current = { left: false, right: false };
+          setSideSeen({ left: false, right: false });
+        }
       }
 
       let vLongPx = 0;
@@ -1148,10 +1164,12 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         headerRight={speedAndRestartControls}
         accentBorderClass="border-sky-300"
         statusBanner={statusBanner}
+        edgeGlow={sideSeen}
         modelStatus={modelStatus}
         onRetryModel={() => setModelRetryKey((k) => k + 1)}
         paused={paused || Boolean(winner)}
         initialFacingMode="user"
+        highRes
         onDetectFrame={handleDetectFrame}
         onRenderFrame={handleRenderFrame}
         onCanvasPointerDown={handleCanvasPointerDown}
@@ -1163,6 +1181,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           starsEarned={2}
           title={tUi(winner === 'blue' ? 'pongBlueWins' : 'pongPinkWins', lang)}
           subtitle={`${tUi('pongBestRally', lang)}: ${finalBestRally}`}
+          autoReplaySeconds={7}
           onPlayAgain={handleRestartMatch}
           onOpenPhotoBooth={onOpenPhotoBooth}
           onGoHome={onGoHome}

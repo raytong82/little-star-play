@@ -13,6 +13,7 @@ import {
   drawEmoji,
   drawLabel,
   drawProgressBar,
+  playSfx,
   stepParticles,
 } from './twinKit';
 
@@ -93,9 +94,12 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
   const coverRef = useRef(coverId);
   coverRef.current = coverId;
 
+  const doneRef = useRef(false);
+
   const restart = useCallback(() => {
-    playPop(2);
+    playSfx(() => playPop(2));
     st.current = fresh();
+    doneRef.current = false;
     setDone(null);
   }, []);
 
@@ -137,13 +141,8 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
       paintCover(s, w, h, coverRef.current);
       s.sponge = { x: w * 0.2, y: h * 0.5 };
     }
-    // hidden picture
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#fef08a');
-    grad.addColorStop(1, '#bbf7d0');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    drawEmoji(ctx, s.picture, w / 2, h / 2, u * 0.75);
+    // Translucent hidden animal over the live camera feed (no opaque background!)
+    drawEmoji(ctx, s.picture, w / 2, h / 2, u * 0.68, 0, 0.8);
 
     const brush = u * 0.17;
     let progressed = 0;
@@ -167,11 +166,12 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
           wipe(s, s.sponge.x, s.sponge.y, brush, 'sponge', w, h);
         }
       }
-      if (progressed > 0 && Math.random() < 0.3) playBlowSparkle();
-      if (s.count / (COLS * ROWS) >= TARGET) {
+      if (progressed > 0 && Math.random() < 0.3) playSfx(() => playBlowSparkle());
+      if (s.count / (COLS * ROWS) >= TARGET && !doneRef.current) {
         s.finished = true;
+        doneRef.current = true;
         burst(s.particles, w / 2, h / 2, 60, CONFETTI_COLORS, 320);
-        playFanfare();
+        playSfx(() => playFanfare());
         setDone({ title: tUi('twinDoneTitle', lang), subtitle: s.picture });
       }
     } else {
@@ -179,10 +179,12 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
     }
 
     const frac = s.count / (COLS * ROWS);
-    ctx.globalAlpha = s.finished ? s.fade : 0.93;
+    ctx.globalAlpha = s.finished ? s.fade * 0.64 : 0.64;
     if (s.cover) ctx.drawImage(s.cover, 0, 0);
     ctx.globalAlpha = 1;
-    if (s.idle > 6 && !s.finished) drawEmoji(ctx, '🧽', s.sponge.x, s.sponge.y, u * 0.2, Math.sin(performance.now() / 150) * 0.3);
+    if (s.idle > 6 && !s.finished) {
+      drawEmoji(ctx, '🧽', s.sponge.x, s.sponge.y, u * 0.28, Math.sin(performance.now() / 150) * 0.3, 0.85);
+    }
     stepParticles(ctx, s.particles, dt);
     drawProgressBar(ctx, w / 2 - u * 0.4, u * 0.05, u * 0.8, u * 0.05, frac / TARGET, '#4ade80');
     drawLabel(ctx, '🫧 🧼 🫧', w / 2, u * 0.16, u * 0.07);

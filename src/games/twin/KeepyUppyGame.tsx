@@ -13,6 +13,8 @@ import {
   drawEmoji,
   drawLabel,
   handHit,
+  playCue,
+  playSfx,
   stepParticles,
 } from './twinKit';
 
@@ -50,31 +52,34 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
   const st = useRef<St>(fresh());
   const objRef = useRef(obj);
   objRef.current = obj;
+  const doneRef = useRef(false);
 
   const restart = useCallback(() => {
-    playPop(2);
+    playSfx(() => playPop(2));
     st.current = fresh();
+    doneRef.current = false;
     setDone(null);
   }, []);
 
-  const bump = (s: St, vyBase: number, h: number, mult: number, x: number, y: number) => {
+  const bump = (s: St, vyBase: number, mult: number, x: number, y: number, cueLang: TwinCtx['lang']) => {
     s.vy = -vyBase * Math.sqrt(mult);
     s.cooldown = 0.35;
     s.idle = 0;
     s.bumps += 1;
     s.spin = 0.4;
-    playBalloonBoing(s.bumps);
+    playSfx(() => playBalloonBoing(s.bumps));
     burst(s.particles, x, y, 12, CONFETTI_COLORS, 150);
     if (s.bumps % 5 === 0) {
       s.rainbow = 1.6;
-      playFanfare();
+      playSfx(() => playFanfare());
+      playCue('cue_rainbow', cueLang);
     }
   };
 
   const onRender = (dt: number, ctx: CanvasRenderingContext2D, w: number, h: number, t: TwinCtx) => {
     const s = st.current;
     const u = Math.min(w, h);
-    const r = u * 0.15;
+    const r = u * 0.18;
     const m = t.speed;
     if (!s.init) {
       s.init = true;
@@ -108,11 +113,11 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
       const hit = handHit(t.hands, s.x, s.y, r * 0.9);
       if (hit) {
         s.vx = Math.max(-w * 0.3, Math.min(w * 0.3, ((s.x - hit.x) / (r + hit.r)) * w * 0.45 + hit.vx * 0.15));
-        bump(s, h * 0.6, h, m, s.x, s.y);
+        bump(s, h * 0.6, m, s.x, s.y, t.lang);
       } else if (s.idle > 7 && s.y > h * 0.45) {
         // gentle auto-help: a puff of wind from the cloud
         s.vx = (w / 2 - s.x) * 0.5;
-        bump(s, h * 0.6, h, m, s.x, s.y);
+        bump(s, h * 0.6, m, s.x, s.y, t.lang);
       }
     }
 
@@ -120,7 +125,7 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
     if (s.rainbow > 0) {
       const cols = ['#ef4444', '#f97316', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
       ctx.save();
-      ctx.globalAlpha = Math.min(1, s.rainbow);
+      ctx.globalAlpha = Math.min(0.75, s.rainbow);
       cols.forEach((c, i) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.045;
@@ -131,19 +136,20 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
       ctx.restore();
     }
 
-    // cloud cushion
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    // translucent cloud cushion
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
     for (let i = 0; i < 9; i++) {
       ctx.beginPath();
       ctx.arc((w / 8) * i, h + u * 0.02, u * 0.13 + (i % 2) * u * 0.03, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    drawEmoji(ctx, objRef.current, s.x, s.y, r * 2.1, s.spin > 0 ? Math.sin(s.spin * 20) * 0.2 : 0);
+    drawEmoji(ctx, objRef.current, s.x, s.y, r * 2.3, s.spin > 0 ? Math.sin(s.spin * 20) * 0.2 : 0, 0.82);
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${tUi('twinTogether', lang)}  ${s.bumps} / ${GOAL}`, w / 2, u * 0.13, u * 0.075);
 
-    if (s.bumps >= GOAL && !done) {
+    if (s.bumps >= GOAL && !doneRef.current) {
+      doneRef.current = true;
       setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${s.bumps} 🎈` });
     }
   };

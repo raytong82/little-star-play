@@ -139,7 +139,7 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Bottom cloud cushions (soft bounce on miss, zero penalty)
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = 'rgba(255,255,255,0.38)';
     for (let i = 0; i < 9; i++) {
       ctx.beginPath();
       ctx.arc((w / 8) * i, h + u * 0.03, u * 0.1, 0, Math.PI * 2);
@@ -147,8 +147,8 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Update falling items
-    const catchW = u * 0.19;
-    const catchH = u * 0.13;
+    const catchW = u * 0.22;
+    const catchH = u * 0.15;
     for (let i = s.items.length - 1; i >= 0; i--) {
       const it = s.items[i];
       if (!it.bounced && it.y > h * 0.55) {
@@ -196,9 +196,9 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
           it.bonus ? '🌟' : itemRef.current,
           it.x,
           it.y,
-          u * (it.bonus ? 0.24 : 0.19),
+          u * (it.bonus ? 0.34 : 0.28),
           Math.sin(it.y * 0.025) * 0.18,
-          it.bounced ? 0.55 : 1,
+          it.bounced ? 0.5 : 0.84,
         );
       }
     }
@@ -207,20 +207,20 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     (['L', 'R'] as Side[]).forEach((side) => {
       const bx = s.basketX[side];
       ctx.save();
-      ctx.fillStyle = side === 'L' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(244, 114, 182, 0.4)';
+      ctx.fillStyle = side === 'L' ? 'rgba(56, 189, 248, 0.34)' : 'rgba(244, 114, 182, 0.34)';
       ctx.strokeStyle = SIDE_COLOR[side];
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.roundRect(bx - u * 0.17, by - u * 0.06, u * 0.34, u * 0.13, u * 0.06);
+      ctx.roundRect(bx - u * 0.2, by - u * 0.08, u * 0.4, u * 0.16, u * 0.08);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, '🧺', bx, by, u * 0.2);
+      drawEmoji(ctx, '🧺', bx, by, u * 0.26, 0, 0.84);
     });
 
     // Top-center Magic Jar & counter
     const jarScale = 1 + s.jarGlow * 0.3;
-    drawEmoji(ctx, '🫙', w / 2, u * 0.12, u * 0.17 * jarScale);
+    drawEmoji(ctx, '🫙', w / 2, u * 0.12, u * 0.22 * jarScale, 0, 0.84);
     drawProgressBar(ctx, w / 2 - u * 0.22, u * 0.23, u * 0.44, u * 0.045, s.caught / GOAL, '#fde047');
     drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${itemRef.current}`, w / 2, u * 0.33, u * 0.07);
     if (!t.hands.length) {

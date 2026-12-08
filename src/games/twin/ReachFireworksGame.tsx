@@ -14,6 +14,7 @@ import {
   burst,
   drawEmoji,
   drawLabel,
+  playCue,
   playSfx,
   stepParticles,
 } from './twinKit';
@@ -98,7 +99,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
         life: 1.2,
-        size: mega ? u * 0.14 : u * 0.1,
+        size: mega ? u * 0.2 : u * 0.15,
       });
     }
     burst(
@@ -136,8 +137,8 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     s.idle += dt;
     s.megaCool = Math.max(0, s.megaCool - dt);
 
-    // Semi-transparent twilight sky + twinkling stars
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    // Light translucent twilight sky + twinkling stars
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 20; i++) {
       const sx = (((i * 73 + 19) % 100) / 100) * w;
@@ -192,6 +193,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
       s.lastAt = { L: -9, R: -9 };
       s.launched += 2;
       launchRocket(s, w / 2, h * 0.9, h * 0.25, '#fde047', true, h);
+      playCue('cue_mega_firework', t.lang);
     }
 
     // Auto-help surprise shooting star
@@ -206,7 +208,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     for (let i = s.rockets.length - 1; i >= 0; i--) {
       const rk = s.rockets[i];
       rk.y += rk.vy * dt * Math.max(0.8, Math.sqrt(t.speed));
-      drawEmoji(ctx, '🎆', rk.x, rk.y, u * (rk.mega ? 0.16 : 0.11));
+      drawEmoji(ctx, '🎆', rk.x, rk.y, u * (rk.mega ? 0.2 : 0.18), 0, 0.84);
       burst(s.particles, rk.x, rk.y + u * 0.04, 1, [rk.color, '#fde047'], 70);
       if (rk.y <= rk.ty) {
         explode(s, rk.x, rk.y, rk.color, rk.mega, u);
@@ -225,7 +227,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
         s.burstEmojis.splice(i, 1);
         continue;
       }
-      drawEmoji(ctx, b.emoji, b.x, b.y, b.size, b.life * 3, Math.min(1, b.life));
+      drawEmoji(ctx, b.emoji, b.x, b.y, b.size, b.life * 3, Math.min(0.84, b.life));
     }
 
     stepParticles(ctx, s.particles, dt);

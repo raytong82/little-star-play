@@ -14,6 +14,7 @@ import {
   burst,
   drawEmoji,
   drawLabel,
+  playCue,
   playSfx,
   stepParticles,
 } from './twinKit';
@@ -85,7 +86,15 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
     setDone(null);
   }, []);
 
-  const tipStack = (s: St, side: Side, fx: number, fy: number, size: number, tilt: number) => {
+  const tipStack = (
+    s: St,
+    side: Side,
+    fx: number,
+    fy: number,
+    size: number,
+    tilt: number,
+    cueLang: TwinCtx['lang'],
+  ) => {
     const ss = s[side];
     const len = ss.stack.length;
     const dir = tilt >= 0 ? 1 : -1;
@@ -98,7 +107,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
         vy: -120 - idx * 30,
         rot: 0,
         vrot: dir * (4 + idx),
-        size: size * 0.58,
+        size: size * 0.66,
       });
     });
     ss.stack = [];
@@ -106,6 +115,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
     ss.holdTimer = 0;
     burst(s.particles, fx, fy - size * 0.6, 18, [SIDE_COLOR[side], ...CONFETTI_COLORS], 210);
     playSfx(() => playBalloonBoing(len));
+    playCue('cue_tumble', cueLang);
     if (len >= 3) {
       s.score += 1;
       s.idle = 0;
@@ -153,7 +163,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
         }
       } else if (face) {
         if (Math.abs(face.tilt) > 0.28 && ss.stack.length >= 2) {
-          tipStack(s, side, ax, ay, fSize, face.tilt);
+          tipStack(s, side, ax, ay, fSize, face.tilt, t.lang);
         } else if (Math.abs(face.tilt) < 0.22 && ss.stack.length < 5) {
           ss.growTimer += dt;
           if (ss.growTimer >= 1.5 / t.speed) {
@@ -165,18 +175,19 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
 
       // Draw stack anchored above forehead
       if (ss.stack.length === 0 && !face) {
-        drawEmoji(ctx, items[0], ax, ay - u * 0.08, u * 0.18, 0, 0.45);
+        drawEmoji(ctx, items[0], ax, ay - u * 0.08, u * 0.24, 0, 0.5);
       } else {
         ss.stack.forEach((emoji, idx) => {
-          const stepY = fSize * 0.4;
+          const stepY = fSize * 0.44;
           const sway = Math.sin(tilt) * (idx + 1) * stepY * 0.7;
           drawEmoji(
             ctx,
             emoji,
             ax + sway,
             ay - (idx + 0.55) * stepY,
-            fSize * 0.58,
+            fSize * 0.66,
             tilt * 0.85,
+            0.82,
           );
         });
       }
@@ -204,7 +215,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
       f.y += f.vy * dt;
       f.vy += 420 * dt;
       f.rot += f.vrot * dt;
-      drawEmoji(ctx, f.emoji, f.x, f.y, f.size, f.rot);
+      drawEmoji(ctx, f.emoji, f.x, f.y, f.size, f.rot, 0.82);
       if (f.y > h + 60) s.falling.splice(i, 1);
     }
 

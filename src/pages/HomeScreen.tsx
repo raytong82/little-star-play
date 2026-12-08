@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Images, Settings, Star } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
@@ -6,10 +6,24 @@ import { GameId, MascotId, ProgressState } from '../storage/progressStore';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playPop } from '../audio/sfx';
 
+type HomeCategory = 'all' | '2p' | '1p' | 'touch';
+const HOME_TAB_KEY = 'little_star_home_tab_v1';
+
+function loadHomeTab(): HomeCategory {
+  if (typeof window === 'undefined') return 'all';
+  try {
+    const v = window.sessionStorage.getItem(HOME_TAB_KEY);
+    if (v === 'all' || v === '2p' || v === '1p' || v === 'touch') return v;
+  } catch {
+    // ignore storage errors
+  }
+  return 'all';
+}
+
 interface HomeScreenProps {
   progress: ProgressState;
   soundCardCount: number;
-  onSelectGame: (game: GameId) => void;
+  onSelectGame: (game: GameId, initialMode?: string) => void;
   onSelectMascot: (mascot: MascotId) => void;
   onOpenAvatarCamera: () => void;
   onOpenPhotoBooth: () => void;
@@ -24,6 +38,8 @@ const GAME_CARDS: {
   gradient: string;
   border: string;
   sensor?: string;
+  categories: ('2p' | '1p' | 'touch')[];
+  dual1p2p?: boolean;
 }[] = [
   {
     id: 'numbers',
@@ -31,6 +47,7 @@ const GAME_CARDS: {
     emoji: '🔢',
     gradient: 'from-amber-300 to-orange-400',
     border: 'border-orange-500',
+    categories: ['touch'],
   },
   {
     id: 'colors',
@@ -38,6 +55,7 @@ const GAME_CARDS: {
     emoji: '🎈',
     gradient: 'from-pink-300 to-rose-400',
     border: 'border-rose-500',
+    categories: ['touch'],
   },
   {
     id: 'shapes',
@@ -45,6 +63,7 @@ const GAME_CARDS: {
     emoji: '⭐',
     gradient: 'from-emerald-300 to-teal-400',
     border: 'border-teal-500',
+    categories: ['touch'],
   },
   {
     id: 'comparison',
@@ -52,6 +71,7 @@ const GAME_CARDS: {
     emoji: '🐘',
     gradient: 'from-violet-300 to-purple-400',
     border: 'border-purple-500',
+    categories: ['touch'],
   },
   {
     id: 'animals',
@@ -59,6 +79,7 @@ const GAME_CARDS: {
     emoji: '🐶',
     gradient: 'from-sky-300 to-blue-400',
     border: 'border-blue-500',
+    categories: ['touch'],
   },
   {
     id: 'butterfly',
@@ -66,6 +87,7 @@ const GAME_CARDS: {
     emoji: '🦋',
     gradient: 'from-cyan-300 via-sky-300 to-indigo-400',
     border: 'border-indigo-500',
+    categories: ['touch'],
   },
   {
     id: 'party',
@@ -73,6 +95,7 @@ const GAME_CARDS: {
     emoji: '🌈',
     gradient: 'from-fuchsia-300 via-pink-300 to-amber-300',
     border: 'border-fuchsia-500',
+    categories: ['touch'],
   },
   {
     id: 'memory',
@@ -80,6 +103,7 @@ const GAME_CARDS: {
     emoji: '🃏',
     gradient: 'from-indigo-400 via-violet-400 to-purple-500',
     border: 'border-indigo-600',
+    categories: ['touch'],
   },
   {
     id: 'soundcards',
@@ -87,6 +111,7 @@ const GAME_CARDS: {
     emoji: '🎵',
     gradient: 'from-orange-300 via-rose-400 to-pink-500',
     border: 'border-rose-600',
+    categories: ['touch'],
   },
   {
     id: 'whack',
@@ -94,6 +119,7 @@ const GAME_CARDS: {
     emoji: '🐹',
     gradient: 'from-lime-400 via-emerald-400 to-green-500',
     border: 'border-emerald-600',
+    categories: ['touch'],
   },
   {
     id: 'spotdiff',
@@ -101,6 +127,7 @@ const GAME_CARDS: {
     emoji: '🔍',
     gradient: 'from-amber-400 via-yellow-400 to-sky-400',
     border: 'border-amber-500',
+    categories: ['touch'],
   },
   {
     id: 'brushteeth',
@@ -108,6 +135,8 @@ const GAME_CARDS: {
     emoji: '🪥',
     gradient: 'from-teal-300 via-cyan-400 to-sky-500',
     border: 'border-cyan-600',
+    sensor: '📷',
+    categories: ['1p'],
   },
   {
     id: 'fingermatch',
@@ -116,6 +145,7 @@ const GAME_CARDS: {
     gradient: 'from-amber-300 via-orange-400 to-rose-400',
     border: 'border-orange-500',
     sensor: '📷',
+    categories: ['1p'],
   },
   {
     id: 'posematch',
@@ -124,6 +154,7 @@ const GAME_CARDS: {
     gradient: 'from-cyan-400 via-sky-500 to-indigo-500',
     border: 'border-indigo-600',
     sensor: '📷',
+    categories: ['1p'],
   },
   {
     id: 'airbubbles',
@@ -132,46 +163,7 @@ const GAME_CARDS: {
     gradient: 'from-fuchsia-400 via-pink-400 to-purple-500',
     border: 'border-purple-600',
     sensor: '📷',
-  },
-  {
-    id: 'facematch',
-    titleKey: 'facematch',
-    emoji: '😄',
-    gradient: 'from-rose-400 via-pink-500 to-fuchsia-500',
-    border: 'border-pink-600',
-    sensor: '📷',
-  },
-  {
-    id: 'magicblow',
-    titleKey: 'magicblow',
-    emoji: '🌬️',
-    gradient: 'from-sky-300 via-cyan-400 to-teal-400',
-    border: 'border-teal-500',
-    sensor: '🎤',
-  },
-  {
-    id: 'freezedance',
-    titleKey: 'freezedance',
-    emoji: '🚦',
-    gradient: 'from-lime-400 via-emerald-400 to-cyan-500',
-    border: 'border-emerald-600',
-    sensor: '📷',
-  },
-  {
-    id: 'airxylophone',
-    titleKey: 'airxylophone',
-    emoji: '🎵',
-    gradient: 'from-violet-400 via-purple-500 to-fuchsia-500',
-    border: 'border-violet-600',
-    sensor: '📷',
-  },
-  {
-    id: 'feedmascot',
-    titleKey: 'feedmascot',
-    emoji: '🍎',
-    gradient: 'from-orange-400 via-rose-400 to-red-500',
-    border: 'border-rose-600',
-    sensor: '📷',
+    categories: ['1p'],
   },
   {
     id: 'colorhunt',
@@ -180,22 +172,66 @@ const GAME_CARDS: {
     gradient: 'from-emerald-400 via-teal-400 to-sky-500',
     border: 'border-teal-600',
     sensor: '📷',
+    categories: ['1p'],
+  },
+  {
+    id: 'facematch',
+    titleKey: 'facematch',
+    emoji: '😄',
+    gradient: 'from-rose-400 via-pink-500 to-fuchsia-500',
+    border: 'border-pink-600',
+    sensor: '📷😀',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'magicblow',
+    titleKey: 'magicblow',
+    emoji: '🌬️',
+    gradient: 'from-sky-300 via-cyan-400 to-teal-400',
+    border: 'border-teal-500',
+    sensor: '🎤👥',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'freezedance',
+    titleKey: 'freezedance',
+    emoji: '🚦',
+    gradient: 'from-lime-400 via-emerald-400 to-cyan-500',
+    border: 'border-emerald-600',
+    sensor: '📷👥',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'airxylophone',
+    titleKey: 'airxylophone',
+    emoji: '🎵',
+    gradient: 'from-violet-400 via-purple-500 to-fuchsia-500',
+    border: 'border-violet-600',
+    sensor: '📷👥',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'feedmascot',
+    titleKey: 'feedmascot',
+    emoji: '🍎',
+    gradient: 'from-orange-400 via-rose-400 to-red-500',
+    border: 'border-rose-600',
+    sensor: '📷😀',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
   },
   {
     id: 'balloonpong',
     titleKey: 'balloonpong',
-    emoji: '🏓',
+    emoji: '🎈',
     gradient: 'from-sky-400 via-indigo-400 to-pink-400',
     border: 'border-indigo-500',
     sensor: '📷👥',
-  },
-  {
-    id: 'keepyuppy',
-    titleKey: 'keepyuppy',
-    emoji: '🎈',
-    gradient: 'from-sky-400 via-cyan-400 to-pink-400',
-    border: 'border-sky-500',
-    sensor: '📷👥',
+    categories: ['2p'],
   },
   {
     id: 'highfive',
@@ -204,6 +240,7 @@ const GAME_CARDS: {
     gradient: 'from-yellow-300 via-amber-400 to-pink-400',
     border: 'border-amber-500',
     sensor: '📷👥',
+    categories: ['2p'],
   },
   {
     id: 'bubblewash',
@@ -212,46 +249,7 @@ const GAME_CARDS: {
     gradient: 'from-cyan-300 via-sky-400 to-emerald-400',
     border: 'border-cyan-500',
     sensor: '📷👥',
-  },
-  {
-    id: 'twindinos',
-    titleKey: 'twindinos',
-    emoji: '🦖',
-    gradient: 'from-lime-400 via-green-400 to-yellow-300',
-    border: 'border-green-500',
-    sensor: '📷😀😀',
-  },
-  {
-    id: 'passpresent',
-    titleKey: 'passpresent',
-    emoji: '🎁',
-    gradient: 'from-rose-400 via-pink-400 to-orange-300',
-    border: 'border-rose-500',
-    sensor: '📷👥',
-  },
-  {
-    id: 'duetband',
-    titleKey: 'duetband',
-    emoji: '🥁',
-    gradient: 'from-violet-400 via-fuchsia-400 to-sky-400',
-    border: 'border-violet-500',
-    sensor: '📷👥',
-  },
-  {
-    id: 'shoutrocket',
-    titleKey: 'shoutrocket',
-    emoji: '🚀',
-    gradient: 'from-indigo-500 via-purple-500 to-orange-400',
-    border: 'border-indigo-500',
-    sensor: '📷🎤',
-  },
-  {
-    id: 'facetwins',
-    titleKey: 'facetwins',
-    emoji: '😁',
-    gradient: 'from-orange-300 via-yellow-300 to-lime-300',
-    border: 'border-orange-500',
-    sensor: '📷😀😀',
+    categories: ['2p'],
   },
   {
     id: 'twinpeekaboo',
@@ -260,14 +258,7 @@ const GAME_CARDS: {
     gradient: 'from-rose-400 via-red-400 to-amber-300',
     border: 'border-rose-500',
     sensor: '📷😀😀',
-  },
-  {
-    id: 'wigglefreeze',
-    titleKey: 'wigglefreeze',
-    emoji: '🚦',
-    gradient: 'from-emerald-400 via-yellow-300 to-rose-400',
-    border: 'border-emerald-500',
-    sensor: '📷👥',
+    categories: ['2p'],
   },
   {
     id: 'rowboat',
@@ -276,6 +267,7 @@ const GAME_CARDS: {
     gradient: 'from-cyan-400 via-sky-400 to-blue-500',
     border: 'border-sky-500',
     sensor: '📷👥',
+    categories: ['2p'],
   },
   {
     id: 'hatstack',
@@ -284,6 +276,7 @@ const GAME_CARDS: {
     gradient: 'from-pink-300 via-amber-200 to-sky-300',
     border: 'border-pink-400',
     sensor: '📷😀😀',
+    categories: ['2p'],
   },
   {
     id: 'butterflyland',
@@ -292,6 +285,7 @@ const GAME_CARDS: {
     gradient: 'from-teal-300 via-emerald-300 to-lime-300',
     border: 'border-teal-500',
     sensor: '📷👥',
+    categories: ['2p'],
   },
   {
     id: 'reachfireworks',
@@ -300,14 +294,7 @@ const GAME_CARDS: {
     gradient: 'from-indigo-500 via-purple-500 to-pink-500',
     border: 'border-indigo-500',
     sensor: '📷👥',
-  },
-  {
-    id: 'tiltfly',
-    titleKey: 'tiltfly',
-    emoji: '✈️',
-    gradient: 'from-sky-400 via-indigo-400 to-violet-400',
-    border: 'border-sky-500',
-    sensor: '📷😀😀',
+    categories: ['2p'],
   },
   {
     id: 'catchstars',
@@ -316,7 +303,15 @@ const GAME_CARDS: {
     gradient: 'from-amber-300 via-yellow-300 to-sky-400',
     border: 'border-amber-500',
     sensor: '📷👥',
+    categories: ['2p'],
   },
+];
+
+const CATEGORY_TABS: { id: HomeCategory; emoji: string; labelKey: UiTextKey }[] = [
+  { id: 'all', emoji: '⭐', labelKey: 'tabAll' },
+  { id: '2p', emoji: '👥', labelKey: 'tab2P' },
+  { id: '1p', emoji: '📷', labelKey: 'tab1P' },
+  { id: 'touch', emoji: '👆', labelKey: 'tabTouch' },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -330,6 +325,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSettings,
 }) => {
   const { lang, speak } = useLanguage();
+  const [tab, setTab] = useState<HomeCategory>(() => loadHomeTab());
 
   // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -359,6 +355,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       didScrollRef.current = true;
     }
   };
+
+  const handleSelectTab = (next: HomeCategory) => {
+    if (didScrollRef.current) return;
+    playPop(2);
+    setTab(next);
+    try {
+      window.sessionStorage.setItem(HOME_TAB_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const visibleCards =
+    tab === 'all' ? GAME_CARDS : GAME_CARDS.filter((c) => c.categories.includes(tab));
 
   return (
     <div
@@ -442,10 +452,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </div>
 
-      {/* 7 Big Educational Game Cards — uses onClick + scroll guard so dragging/scrolling never enters a game by mistake */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full my-3">
-        {GAME_CARDS.map((card) => {
+      {/* Category Filter Tabs */}
+      <div
+        className="w-full flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto py-2 px-1 shrink-0"
+        role="tablist"
+        aria-label="Game categories"
+      >
+        {CATEGORY_TABS.map((ct) => {
+          const count =
+            ct.id === 'all'
+              ? GAME_CARDS.length
+              : GAME_CARDS.filter((c) => c.categories.includes(ct.id as '2p' | '1p' | 'touch')).length;
+          const active = tab === ct.id;
+          return (
+            <button
+              key={ct.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleSelectTab(ct.id)}
+              className={`kid-btn inline-flex items-center gap-1.5 rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 font-black text-xs sm:text-base border-2 cursor-pointer shrink-0 transition-all ${
+                active
+                  ? 'bg-sky-500 text-white border-sky-600 shadow-md scale-[1.03]'
+                  : 'bg-white/90 text-sky-900 border-sky-200 hover:bg-sky-50'
+              }`}
+            >
+              <span>{ct.emoji}</span>
+              <span>{tUi(ct.labelKey, lang)}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] sm:text-xs font-extrabold ${
+                  active ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-700'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Educational Game Cards — uses onClick + scroll guard so dragging/scrolling never enters a game by mistake */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full mb-3">
+        {visibleCards.map((card) => {
           const stars = progress.starsByGame[card.id] || 0;
+          const initialMode = card.dual1p2p
+            ? tab === '2p'
+              ? '2p'
+              : tab === '1p'
+                ? '1p'
+                : undefined
+            : undefined;
           return (
             <button
               key={card.id}
@@ -453,12 +509,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => {
                 if (!readyForTapRef.current || didScrollRef.current) return;
                 playPop(2);
-                onSelectGame(card.id);
+                onSelectGame(card.id, initialMode);
               }}
               className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-6 px-3 text-white cursor-pointer touch-pan-y`}
             >
               <span className="text-5xl sm:text-6xl drop-shadow">{card.emoji}</span>
-              <span className="font-black text-lg sm:text-2xl drop-shadow-sm">
+              <span className="font-black text-lg sm:text-2xl drop-shadow-sm text-center leading-tight">
                 {tUi(card.titleKey, lang)}
               </span>
               {card.sensor && (
