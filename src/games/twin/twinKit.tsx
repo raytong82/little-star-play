@@ -8,7 +8,12 @@ import { RoundCompleteOverlay } from '../../components/RoundCompleteOverlay';
 import { FrameMapper } from '../../components/CameraMatchStage';
 import { FullCameraCanvasStage } from '../../components/FullCameraCanvasStage';
 import { playPop } from '../../audio/sfx';
+import { isAudioMuted } from '../../audio/audioManager';
 import { createFaceLandmarker, createHandLandmarker } from '../../vision/mediapipeLoader';
+
+export function playSfx(fn: () => void) {
+  if (!isAudioMuted()) fn();
+}
 
 export type Side = 'L' | 'R';
 export const SIDE_COLOR: Record<Side, string> = { L: '#38bdf8', R: '#f472b6' };
@@ -41,6 +46,7 @@ export interface TwinCtx {
   hands: TwinHand[];
   faces: TwinFace[];
   seen: { L: boolean; R: boolean };
+  motion: { L: number; R: number };
   lang: Language;
   /** Speed multiplier (0.6 gentle / 1 normal / 1.5 lively) */
   speed: number;
@@ -219,7 +225,7 @@ export const EmojiPicker: React.FC<{
         key={it.id}
         type="button"
         onClick={() => {
-          playPop(2);
+          playSfx(() => playPop(2));
           onChange(it.id);
         }}
         className={`kid-btn flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-xl text-base sm:text-xl cursor-pointer shrink-0 ${
@@ -233,7 +239,7 @@ export const EmojiPicker: React.FC<{
 );
 
 interface TwinShellProps {
-  mode: 'hands' | 'faces';
+  mode: 'hands' | 'faces' | 'motion';
   mascot: MascotId;
   paused: boolean;
   introClip: VoiceClipId;
@@ -272,15 +278,20 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   onRender,
 }) => {
   const { lang, speak } = useLanguage();
-  const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>(
+    mode === 'motion' ? 'ready' : 'loading',
+  );
   const [retryKey, setRetryKey] = useState(0);
-  const [seen, setSeen] = useState({ L: false, R: false });
+  const [seen, setSeen] = useState({ L: mode === 'motion', R: mode === 'motion' });
 
   const handLmRef = useRef<HandLandmarker | null>(null);
   const faceLmRef = useRef<FaceLandmarker | null>(null);
   const handsRef = useRef<TwinHand[]>([]);
   const facesRef = useRef<TwinFace[]>([]);
-  const seenRef = useRef({ L: false, R: false });
+  const motionRef = useRef<{ L: number; R: number }>({ L: 0, R: 0 });
+  const motionCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const prevFrameRef = useRef<Uint8Array | null>(null);
+  const seenRef = useRef({ L: mode === 'motion', R: mode === 'motion' });
   const prevHandsRef = useRef<TwinHand[]>([]);
   const lastDetectRef = useRef(0);
   const sizeRef = useRef({ w: 640, h: 360 });
@@ -291,7 +302,12 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const earnedRef = useRef(false);
 
   useEffect(() => {
-    pausedRef.current = paused || !!done;
+    const isPaused = paused || !!done;
+    pausedRef.current = isPaused;
+    if (isPaused) {
+      prevFrameRef.current = null;
+      motionRef.current = { L: 0, R: 0 };
+    }
   }, [paused, done]);
   useEffect(() => {
     langRef.current = lang;
@@ -315,7 +331,19 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
+  const updateSeen = (l: boolean, r: boolean) => {
+    if (seenRef.current.L !== l || seenRef.current.R !== r) {
+      seenRef.current = { L: l, R: r };
+      setSeen({ L: l, R: r });
+    }
+  };
+
   useEffect(() => {
+    if (mode === 'motion') {
+      setModelStatus('ready');
+      updateSeen(true, true);
+      return;
+    }
     let cancelled = false;
     setModelStatus('loading');
     const p: Promise<HandLandmarker | FaceLandmarker> =
@@ -340,13 +368,6 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     };
   }, [mode, retryKey]);
 
-  const updateSeen = (l: boolean, r: boolean) => {
-    if (seenRef.current.L !== l || seenRef.current.R !== r) {
-      seenRef.current = { L: l, R: r };
-      setSeen({ L: l, R: r });
-    }
-  };
-
   const handleDetect = useCallback(
     (video: HTMLVideoElement, ts: number, mapper: FrameMapper) => {
       if (pausedRef.current) return;
@@ -354,6 +375,52 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       const dtSec = Math.max(0.03, (now - lastDetectRef.current) / 1000);
       lastDetectRef.current = now;
       try {
+        if (mode === 'motion' || mode === 'hands') {
+          let mc = motionCanvasRef.current;
+          if (!mc) {
+            mc = document.createElement('canvas');
+            mc.width = 64;
+            mc.height = 36;
+            motionCanvasRef.current = mc;
+          }
+          const mg = mc.getContext('2d', { willReadFrequently: true });
+          if (mg && video.videoWidth > 0 && video.videoHeight > 0) {
+            mg.drawImage(video, 0, 0, 64, 36);
+            const data = mg.getImageData(0, 0, 64, 36).data;
+            const cur = new Uint8Array(64 * 36);
+            let diffL = 0;
+            let diffR = 0;
+            const prev = prevFrameRef.current;
+            for (let y = 0; y < 36; y++) {
+              for (let x = 0; x < 64; x++) {
+                const idx = y * 64 + x;
+                const p4 = idx * 4;
+                const lum = (data[p4] * 3 + data[p4 + 1] * 4 + data[p4 + 2]) >> 3;
+                cur[idx] = lum;
+                if (prev) {
+                  const d = Math.abs(lum - prev[idx]);
+                  if (d > 16) {
+                    const ex = d - 16;
+                    const isLeft = mapper.mirrored ? x >= 32 : x < 32;
+                    if (isLeft) diffL += ex;
+                    else diffR += ex;
+                  }
+                }
+              }
+            }
+            prevFrameRef.current = cur;
+            if (prev) {
+              const halfPixels = 32 * 36;
+              const rawL = Math.min(1, diffL / halfPixels / 20);
+              const rawR = Math.min(1, diffR / halfPixels / 20);
+              motionRef.current = {
+                L: motionRef.current.L * 0.4 + rawL * 0.6,
+                R: motionRef.current.R * 0.4 + rawR * 0.6,
+              };
+            }
+          }
+        }
+
         if (mode === 'hands' && handLmRef.current) {
           const res = handLmRef.current.detectForVideo(video, ts);
           const prev = prevHandsRef.current;
@@ -446,6 +513,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         hands: handsRef.current,
         faces: facesRef.current,
         seen: seenRef.current,
+        motion: motionRef.current,
         lang: langRef.current,
         speed: SPEED_MULT[speedRef.current - 1],
       };
@@ -478,7 +546,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
             key={lv}
             type="button"
             onClick={() => {
-              playPop(lv);
+              playSfx(() => playPop(lv));
               onSpeedChange(lv as 1 | 2 | 3);
             }}
             className={`kid-btn w-7 h-7 sm:w-8 sm:h-8 rounded-xl text-sm sm:text-base cursor-pointer ${

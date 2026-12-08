@@ -393,6 +393,38 @@ export const VOICE_CLIPS = {
     yue: '兩個人一齊扮同一個表情，彩虹橋就會出現！',
     en: 'Make the same silly face together to build a rainbow bridge!',
   },
+  twinpeekaboo_intro: {
+    yue: '用手遮住塊面再放開，一齊玩躲貓貓呀！',
+    en: 'Hide your face with your hands, then peek out! Boo!',
+  },
+  wigglefreeze_intro: {
+    yue: '綠燈一齊郁動跳舞，紅燈就要停定唔好郁！',
+    en: 'Wiggle on green light, and freeze like ice on red light!',
+  },
+  rowboat_intro: {
+    yue: '兩個人一齊揮手划艇，去搵寶藏島啦！',
+    en: 'Wave your arms together to paddle the boat to Treasure Island!',
+  },
+  hatstack_intro: {
+    yue: '坐直疊高雪糕同帽仔，歪頭就會跌落嚟㗎！',
+    en: 'Sit tall to stack hats up high, then tilt your head to tip them!',
+  },
+  butterflyland_intro: {
+    yue: '輕輕舉起小手唔好郁，蝴蝶就會飛落你手上面！',
+    en: 'Hold your hand super still so a gentle butterfly lands on it!',
+  },
+  reachfireworks_intro: {
+    yue: '舉高小手放煙花！兩個人一齊舉手有大煙花！',
+    en: 'Reach both hands up high to launch rainbow fireworks in the sky!',
+  },
+  tiltfly_intro: {
+    yue: '左右歪下頭仔，揸住飛機接星星呀！',
+    en: 'Tilt your head side to side to steer and catch glowing stars!',
+  },
+  catchstars_intro: {
+    yue: '左右移動小手，用魔法籃接住星星啦！',
+    en: 'Move your hands side to side to catch falling stars in your basket!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -505,11 +537,29 @@ export const UI_TEXT = {
   duetband: { yue: '雙人小樂隊', en: 'Duet Air Band' },
   shoutrocket: { yue: '大叫火箭', en: 'Shout & Wave Rocket' },
   facetwins: { yue: '搞怪雙胞胎', en: 'Silly Face Twins' },
+  twinpeekaboo: { yue: '躲貓貓', en: 'Twin Peekaboo' },
+  wigglefreeze: { yue: '搖擺紅綠燈', en: 'Wiggle & Freeze' },
+  rowboat: { yue: '齊齊划艇仔', en: 'Row the Boat' },
+  hatstack: { yue: '疊高高雪糕', en: 'Silly Hat Stack' },
+  butterflyland: { yue: '蝴蝶停一停', en: 'Butterfly Landing' },
+  reachfireworks: { yue: '舉手放煙花', en: 'Reach Fireworks' },
+  tiltfly: { yue: '歪頭飛飛', en: 'Tilt-to-Fly' },
+  catchstars: { yue: '接星星籃', en: 'Catch Stars' },
   twinWaveBoth: { yue: '兩位小朋友一齊揮揮手！', en: 'Both friends wave hello!' },
   twinTogether: { yue: '我哋一齊', en: 'Together' },
   twinDoneTitle: { yue: '你哋好叻呀！大家都贏！🎉', en: 'You did it together! 🎉' },
   twinHintDino: { yue: '望住鏡頭呀！', en: 'Look at the camera!' },
   twinShout: { yue: '大叫「嗚～」同揮手！', en: 'Shout WHOOSH & wave!' },
+  twinBoo: { yue: 'BOO！嘻嘻！', en: 'BOO!' },
+  twinHideHint: { yue: '遮住塊面玩躲貓貓！', en: 'Hide face & peek out!' },
+  twinGreenGo: { yue: '綠燈郁動！🟢', en: 'Wiggle! 🟢' },
+  twinRedFreeze: { yue: '紅燈停定！🔴', en: 'Freeze! 🔴' },
+  twinRowHint: { yue: '揮動雙手一齊划艇！', en: 'Wave arms to paddle!' },
+  twinStackHint: { yue: '坐直疊高，歪頭倒塌！', en: 'Sit tall, tilt to tip!' },
+  twinStillHint: { yue: '舉手唔好郁等蝴蝶！', en: 'Hold hand still!' },
+  twinReachUp: { yue: '舉高小手！', en: 'Reach Up!' },
+  twinTiltHint: { yue: '左右歪頭揸飛船！', en: 'Tilt head to steer!' },
+  twinCatchHint: { yue: '左右移動小手接住！', en: 'Move hands to catch!' },
   pongWaveHandsHint: { yue: '揮手拍氣球過對面呀！', en: 'Wave hands to bounce!' },
   loadingCameraAi: { yue: '準備緊魔法鏡頭⋯', en: 'Warming up magic camera...' },
   cameraPermissionTitle: { yue: '未開啟鏡頭權限', en: 'Camera Access Needed' },

@@ -31,7 +31,15 @@ export type GameId =
   | 'passpresent'
   | 'duetband'
   | 'shoutrocket'
-  | 'facetwins';
+  | 'facetwins'
+  | 'twinpeekaboo'
+  | 'wigglefreeze'
+  | 'rowboat'
+  | 'hatstack'
+  | 'butterflyland'
+  | 'reachfireworks'
+  | 'tiltfly'
+  | 'catchstars';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -128,6 +136,14 @@ export const DEFAULT_PROGRESS: ProgressState = {
     duetband: 0,
     shoutrocket: 0,
     facetwins: 0,
+    twinpeekaboo: 0,
+    wigglefreeze: 0,
+    rowboat: 0,
+    hatstack: 0,
+    butterflyland: 0,
+    reachfireworks: 0,
+    tiltfly: 0,
+    catchstars: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
