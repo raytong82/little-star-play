@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -57,16 +57,31 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   const [round, setRound] = useState(() => makeRound());
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongId, setWrongId] = useState<string | null>(null);
+  const [missCount, setMissCount] = useState(0);
   const [poppedId, setPoppedId] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const wrongTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+      }
+    };
+  }, []);
 
   const startRound = useCallback(
     (prevId?: string) => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const next = makeRound(prevId);
       setRound(next);
       setMood('idle');
       setWrongId(null);
+      setMissCount(0);
       setPoppedId(null);
       setLocked(false);
       speak(next.target.questionClip, true);
@@ -81,8 +96,13 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
 
   const handleTapBalloon = (item: ColorItem) => {
     if (locked) return;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     if (item.id === round.target.id) {
       setLocked(true);
+      setWrongId(null);
       setPoppedId(item.id);
       setMood('cheer');
       playPop(4);
@@ -105,11 +125,13 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         }
       }, 1350);
     } else {
+      setMissCount((c) => c + 1);
       setWrongId(item.id);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([`wrong_color_${item.id}` as VoiceClipId, 'try_again'], lang);
-      window.setTimeout(() => {
+      playVoiceSequence([`that_color_${item.id}` as VoiceClipId, round.target.questionClip], lang);
+      wrongTimerRef.current = window.setTimeout(() => {
+        wrongTimerRef.current = null;
         setWrongId(null);
         setMood('idle');
       }, 600);
@@ -167,6 +189,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         {round.options.map((item, idx) => {
           const isPopped = poppedId === item.id;
           const isWrong = wrongId === item.id;
+          const showHint = !locked && missCount >= 2 && item.id === round.target.id;
           return (
             <button
               key={item.id}
@@ -175,14 +198,16 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
                 e.stopPropagation();
                 handleTapBalloon(item);
               }}
-              className={`relative flex flex-col items-center justify-center transition-all cursor-pointer ${
+              className={`relative flex flex-col items-center justify-center rounded-[3rem] px-3 py-1 transition-all cursor-pointer ${
                 isPopped
                   ? 'scale-125 opacity-0 duration-300'
                   : isWrong
-                    ? 'animate-wiggle'
-                    : 'animate-float-slow hover:scale-105 active:scale-95'
+                    ? 'animate-wiggle drop-shadow-[0_0_16px_rgba(251,191,36,0.9)]'
+                    : showHint
+                      ? 'ring-4 ring-amber-400 bg-amber-100/50 animate-pulse'
+                      : 'animate-float-slow hover:scale-105 active:scale-95'
               }`}
-              style={{ animationDelay: `${idx * 220}ms` }}
+              style={!isPopped && !isWrong && !showHint ? { animationDelay: `${idx * 220}ms` } : undefined}
               aria-label={tVoice(item.nameClip, lang)}
             >
               <svg width="136" height="162" viewBox="0 0 136 162" className="drop-shadow-lg">

@@ -27,7 +27,7 @@ interface AnimalDef extends AnimalMotionInfo {
   bg: string;
   realSoundUrl: string;
   soundClip: VoiceClipId;
-  wrongClip: VoiceClipId;
+  thatClip: VoiceClipId;
 }
 
 const ANIMALS: AnimalDef[] = [
@@ -37,7 +37,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-amber-100 border-amber-300',
     realSoundUrl: '/audio/animals/cat.mp3',
     soundClip: 'animal_cat',
-    wrongClip: 'wrong_animal_cat',
+    thatClip: 'that_animal_cat',
     name: { yue: '貓咪', en: 'Cat' },
     onomatopoeia: { yue: '喵喵！', en: 'Meow!' },
     skyGradient: 'from-amber-200 via-orange-100 to-yellow-100',
@@ -50,7 +50,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-orange-100 border-orange-300',
     realSoundUrl: '/audio/animals/dog.mp3',
     soundClip: 'animal_dog',
-    wrongClip: 'wrong_animal_dog',
+    thatClip: 'that_animal_dog',
     name: { yue: '狗狗', en: 'Dog' },
     onomatopoeia: { yue: '汪汪！', en: 'Woof!' },
     skyGradient: 'from-sky-200 via-sky-100 to-lime-100',
@@ -63,7 +63,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-yellow-100 border-yellow-300',
     realSoundUrl: '/audio/animals/duck.mp3',
     soundClip: 'animal_duck',
-    wrongClip: 'wrong_animal_duck',
+    thatClip: 'that_animal_duck',
     name: { yue: '小鴨', en: 'Duck' },
     onomatopoeia: { yue: '呱呱！', en: 'Quack!' },
     skyGradient: 'from-sky-300 via-cyan-100 to-blue-200',
@@ -76,7 +76,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-sky-100 border-sky-300',
     realSoundUrl: '/audio/animals/cow.mp3',
     soundClip: 'animal_cow',
-    wrongClip: 'wrong_animal_cow',
+    thatClip: 'that_animal_cow',
     name: { yue: '牛牛', en: 'Cow' },
     onomatopoeia: { yue: '哞哞！', en: 'Moo!' },
     skyGradient: 'from-sky-200 via-emerald-100 to-lime-100',
@@ -89,7 +89,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-rose-100 border-rose-300',
     realSoundUrl: '/audio/animals/lion.mp3',
     soundClip: 'animal_lion',
-    wrongClip: 'wrong_animal_lion',
+    thatClip: 'that_animal_lion',
     name: { yue: '獅子', en: 'Lion' },
     onomatopoeia: { yue: '吼！', en: 'Roar!' },
     skyGradient: 'from-orange-300 via-amber-200 to-yellow-100',
@@ -102,7 +102,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-indigo-100 border-indigo-300',
     realSoundUrl: '/audio/animals/elephant.mp3',
     soundClip: 'animal_elephant',
-    wrongClip: 'wrong_animal_elephant',
+    thatClip: 'that_animal_elephant',
     name: { yue: '大象', en: 'Elephant' },
     onomatopoeia: { yue: '噗噗！', en: 'Toot!' },
     skyGradient: 'from-sky-300 via-amber-100 to-yellow-100',
@@ -115,7 +115,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-emerald-100 border-emerald-300',
     realSoundUrl: '/audio/animals/frog.mp3',
     soundClip: 'animal_frog',
-    wrongClip: 'wrong_animal_frog',
+    thatClip: 'that_animal_frog',
     name: { yue: '青蛙', en: 'Frog' },
     onomatopoeia: { yue: '呱呱！', en: 'Ribbit!' },
     skyGradient: 'from-cyan-200 via-teal-100 to-emerald-100',
@@ -128,7 +128,7 @@ const ANIMALS: AnimalDef[] = [
     bg: 'bg-lime-100 border-lime-300',
     realSoundUrl: '/audio/animals/chick.mp3',
     soundClip: 'animal_chick',
-    wrongClip: 'wrong_animal_chick',
+    thatClip: 'that_animal_chick',
     name: { yue: '小雞', en: 'Chick' },
     onomatopoeia: { yue: '吱吱！', en: 'Cheep!' },
     skyGradient: 'from-yellow-200 via-amber-100 to-lime-100',
@@ -163,6 +163,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const [quiz, setQuiz] = useState(() => makeQuizRound());
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongId, setWrongId] = useState<string | null>(null);
+  const [missCount, setMissCount] = useState(0);
   const [locked, setLocked] = useState(false);
   const [isPlayingSound, setIsPlayingSound] = useState(false);
   const [showcaseAnimal, setShowcaseAnimal] = useState<AnimalDef | null>(null);
@@ -170,6 +171,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
+  const feedbackTokenRef = useRef(0);
 
   useEffect(() => {
     langRef.current = lang;
@@ -179,6 +181,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      feedbackTokenRef.current++;
       stopAnimalAudio();
     };
   }, []);
@@ -197,10 +200,12 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
   const startQuizRound = useCallback(
     (prevId?: string) => {
+      feedbackTokenRef.current++;
       const next = makeQuizRound(prevId);
       setQuiz(next);
       setMood('idle');
       setWrongId(null);
+      setMissCount(0);
       setLocked(false);
       setShowcaseAnimal(null);
       setCurrentPrompt('q_animal_sound');
@@ -210,6 +215,9 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   );
 
   useEffect(() => {
+    feedbackTokenRef.current++;
+    setWrongId(null);
+    setMissCount(0);
     if (mode === 'quiz') {
       setCurrentPrompt('q_animal_sound');
       playTargetAnimalSound(quiz.target, true);
@@ -232,7 +240,9 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const handleQuizTap = async (animal: AnimalDef) => {
     if (locked) return;
     if (animal.id === quiz.target.id) {
+      feedbackTokenRef.current++;
       setLocked(true);
+      setWrongId(null);
       setMood('cheer');
       playSuccessChime();
       onEarnStar();
@@ -258,11 +268,13 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
         startQuizRound(animal.id);
       }
     } else {
+      const myToken = ++feedbackTokenRef.current;
+      setMissCount((c) => c + 1);
       setWrongId(animal.id);
       setMood('encourage');
       playGentleTryAgain();
-      await playVoiceSequence([animal.wrongClip, 'try_again'], langRef.current);
-      if (!mountedRef.current) return;
+      await playVoiceSequence([animal.thatClip, 'listen_again_prompt'], langRef.current);
+      if (!mountedRef.current || feedbackTokenRef.current !== myToken) return;
       setWrongId(null);
       setMood('idle');
       // Replay the real target animal sound so the child can listen again!
@@ -365,18 +377,26 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
           {/* 4 Big Animal Choice Cards */}
           <div className="flex-1 grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-xl place-items-center my-3">
-            {quiz.options.map((animal) => (
-              <button
-                key={animal.id}
-                type="button"
-                onClick={() => handleQuizTap(animal)}
-                className={`kid-btn flex flex-col items-center justify-center w-full h-36 sm:h-44 rounded-[2.2rem] border-4 ${animal.bg} cursor-pointer ${
-                  wrongId === animal.id ? 'animate-wiggle ring-4 ring-rose-400' : ''
-                }`}
-              >
-                <span className="text-7xl sm:text-8xl leading-none">{animal.emoji}</span>
-              </button>
-            ))}
+            {quiz.options.map((animal) => {
+              const isWrong = wrongId === animal.id;
+              const showHint = !locked && missCount >= 2 && animal.id === quiz.target.id;
+              return (
+                <button
+                  key={animal.id}
+                  type="button"
+                  onClick={() => handleQuizTap(animal)}
+                  className={`kid-btn flex flex-col items-center justify-center w-full h-36 sm:h-44 rounded-[2.2rem] border-4 ${animal.bg} cursor-pointer ${
+                    isWrong
+                      ? 'animate-wiggle ring-4 ring-amber-400'
+                      : showHint
+                        ? 'ring-4 ring-emerald-400 animate-pulse'
+                        : ''
+                  }`}
+                >
+                  <span className="text-7xl sm:text-8xl leading-none">{animal.emoji}</span>
+                </button>
+              );
+            })}
           </div>
         </>
       )}

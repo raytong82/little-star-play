@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -36,13 +36,13 @@ const SCENARIOS: { kind: ComparisonKind; questionClip: VoiceClipId; emojis: stri
   { kind: 'longer', questionClip: 'q_longer', emojis: ['🚂', '🐛', '🌈', '🖍️'] },
 ];
 
-const WRONG_SIDE_CLIP: Record<ComparisonKind, VoiceClipId> = {
-  bigger: 'wrong_bigger',
-  smaller: 'wrong_smaller',
-  more: 'wrong_more',
-  less: 'wrong_less',
-  taller: 'wrong_taller',
-  longer: 'wrong_longer',
+const TAPPED_OTHER_SIDE_CLIP: Record<ComparisonKind, VoiceClipId> = {
+  bigger: 'ans_smaller',
+  smaller: 'ans_bigger',
+  more: 'ans_less',
+  less: 'ans_more',
+  taller: 'ans_shorter_height',
+  longer: 'ans_shorter_len',
 };
 
 function makeRound(roundIdx: number): ComparisonRound {
@@ -68,15 +68,30 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
   const [round, setRound] = useState<ComparisonRound>(() => makeRound(0));
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongSide, setWrongSide] = useState<'left' | 'right' | null>(null);
+  const [missCount, setMissCount] = useState(0);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const wrongTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+      }
+    };
+  }, []);
 
   const startRound = useCallback(
     (idx: number) => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const next = makeRound(idx);
       setRound(next);
       setMood('idle');
       setWrongSide(null);
+      setMissCount(0);
       setLocked(false);
       speak(next.questionClip, true);
     },
@@ -90,8 +105,13 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
 
   const handlePick = (side: 'left' | 'right') => {
     if (locked) return;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     if (side === round.correctSide) {
       setLocked(true);
+      setWrongSide(null);
       setMood('cheer');
       playSuccessChime();
       onEarnStar();
@@ -108,11 +128,13 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
         }
       }, 1350);
     } else {
+      setMissCount((c) => c + 1);
       setWrongSide(side);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([WRONG_SIDE_CLIP[round.kind], 'try_again'], lang);
-      window.setTimeout(() => {
+      playVoiceSequence([TAPPED_OTHER_SIDE_CLIP[round.kind], round.questionClip], lang);
+      wrongTimerRef.current = window.setTimeout(() => {
+        wrongTimerRef.current = null;
         setWrongSide(null);
         setMood('idle');
       }, 600);
@@ -223,23 +245,29 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
 
       {/* Side-by-side comparison cards */}
       <div className="flex-1 grid grid-cols-2 gap-4 sm:gap-8 w-full max-w-2xl items-center my-4">
-        {(['left', 'right'] as const).map((side) => (
-          <button
-            key={side}
-            type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              handlePick(side);
-            }}
-            className={`kid-btn flex items-center justify-center h-64 sm:h-72 rounded-[2.5rem] bg-white border-4 p-4 cursor-pointer ${
-              wrongSide === side
-                ? 'animate-wiggle border-rose-400 bg-rose-50'
-                : 'border-violet-300 hover:border-violet-500'
-            }`}
-          >
-            {renderSideContent(side)}
-          </button>
-        ))}
+        {(['left', 'right'] as const).map((side) => {
+          const isWrong = wrongSide === side;
+          const showHint = !locked && missCount >= 2 && side === round.correctSide;
+          return (
+            <button
+              key={side}
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                handlePick(side);
+              }}
+              className={`kid-btn flex items-center justify-center h-64 sm:h-72 rounded-[2.5rem] border-4 p-4 cursor-pointer ${
+                isWrong
+                  ? 'animate-wiggle border-amber-400 bg-amber-50'
+                  : showHint
+                    ? 'border-amber-400 bg-amber-50/60 ring-4 ring-amber-400 animate-pulse'
+                    : 'border-violet-300 bg-white hover:border-violet-500'
+              }`}
+            >
+              {renderSideContent(side)}
+            </button>
+          );
+        })}
       </div>
 
       {completed && (

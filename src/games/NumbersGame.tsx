@@ -52,10 +52,12 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   const [reviewCount, setReviewCount] = useState<number | null>(null);
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongOption, setWrongOption] = useState<number | null>(null);
+  const [missCount, setMissCount] = useState(0);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
+  const wrongTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     langRef.current = lang;
@@ -65,17 +67,25 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+      }
     };
   }, []);
 
   const startRound = useCallback(
     (idx: number) => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const next = makeRound(idx);
       setRound(next);
       setCountedIndices([]);
       setReviewCount(null);
       setMood('idle');
       setWrongOption(null);
+      setMissCount(0);
       setLocked(false);
       speak('q_count', true);
     },
@@ -99,8 +109,13 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
   const handlePickNumber = async (num: number) => {
     if (locked) return;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     if (num === round.target) {
       setLocked(true);
+      setWrongOption(null);
       setMood('cheer');
       playSuccessChime();
       onEarnStar();
@@ -134,12 +149,14 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         startRound(nextIdx);
       }
     } else {
+      setMissCount((c) => c + 1);
       setWrongOption(num);
       setMood('encourage');
       playGentleTryAgain();
-      // Say "not XXX ah!" + "try again"
-      playVoiceSequence([`wrong_num_${num}` as VoiceClipId, 'try_again'], lang);
-      window.setTimeout(() => {
+      // Positive label ("That's XXX!") + positive redirect ("How many are there? Let's count!")
+      playVoiceSequence([`that_num_${num}` as VoiceClipId, 'q_count'], lang);
+      wrongTimerRef.current = window.setTimeout(() => {
+        wrongTimerRef.current = null;
         setWrongOption(null);
         setMood('idle');
       }, 700);
@@ -190,7 +207,13 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
       {/* Countable Objects Grid */}
       <div className="flex-1 flex items-center justify-center w-full my-3">
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 bg-white/75 rounded-[2.5rem] border-4 border-white shadow-inner p-6 sm:p-8 w-full max-w-xl min-h-[190px]">
+        <div
+          className={`flex flex-wrap items-center justify-center gap-4 sm:gap-6 bg-white/75 rounded-[2.5rem] border-4 shadow-inner p-6 sm:p-8 w-full max-w-xl min-h-[190px] transition-all ${
+            !locked && (wrongOption !== null || missCount >= 2)
+              ? 'border-amber-300 ring-4 ring-amber-200 animate-pulse'
+              : 'border-white'
+          }`}
+        >
           {Array.from({ length: round.target }).map((_, i) => {
             const countedOrder = countedIndices.indexOf(i);
             const isCounted = countedOrder !== -1;
@@ -231,23 +254,29 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
       {/* Big Number Choice Buttons */}
       <div className="grid grid-cols-3 gap-4 sm:gap-6 w-full max-w-lg pb-2">
-        {round.options.map((num) => (
-          <button
-            key={num}
-            type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              handlePickNumber(num);
-            }}
-            className={`kid-btn rounded-[2rem] py-5 sm:py-7 text-5xl sm:text-6xl font-black border-4 cursor-pointer ${
-              wrongOption === num
-                ? 'animate-wiggle bg-rose-200 border-rose-400 text-rose-800'
-                : 'bg-gradient-to-b from-amber-300 to-amber-400 border-amber-500 text-amber-950 hover:brightness-105'
-            }`}
-          >
-            {num}
-          </button>
-        ))}
+        {round.options.map((num) => {
+          const isWrong = wrongOption === num;
+          const showHint = !locked && missCount >= 2 && num === round.target;
+          return (
+            <button
+              key={num}
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                handlePickNumber(num);
+              }}
+              className={`kid-btn rounded-[2rem] py-5 sm:py-7 text-5xl sm:text-6xl font-black border-4 cursor-pointer ${
+                isWrong
+                  ? 'animate-wiggle bg-sky-100 border-sky-400 text-sky-900'
+                  : showHint
+                    ? 'bg-gradient-to-b from-amber-300 to-amber-400 border-emerald-500 text-amber-950 ring-4 ring-emerald-400 animate-pulse'
+                    : 'bg-gradient-to-b from-amber-300 to-amber-400 border-amber-500 text-amber-950 hover:brightness-105'
+              }`}
+            >
+              {num}
+            </button>
+          );
+        })}
       </div>
 
       {completed && (

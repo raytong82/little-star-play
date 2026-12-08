@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -117,16 +117,31 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   const [round, setRound] = useState(() => makeRound());
   const [mood, setMood] = useState<MascotMood>('idle');
   const [wrongId, setWrongId] = useState<ShapeId | null>(null);
+  const [missCount, setMissCount] = useState(0);
   const [matched, setMatched] = useState(false);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const wrongTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+      }
+    };
+  }, []);
 
   const startRound = useCallback(
     (prevId?: ShapeId) => {
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const next = makeRound(prevId);
       setRound(next);
       setMood('idle');
       setWrongId(null);
+      setMissCount(0);
       setMatched(false);
       setLocked(false);
       speak(next.target.questionClip, true);
@@ -141,8 +156,13 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 
   const handlePickShape = (shape: ShapeDef) => {
     if (locked) return;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     if (shape.id === round.target.id) {
       setLocked(true);
+      setWrongId(null);
       setMatched(true);
       setMood('cheer');
       playSuccessChime();
@@ -159,11 +179,13 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         }
       }, 1350);
     } else {
+      setMissCount((c) => c + 1);
       setWrongId(shape.id);
       setMood('encourage');
       playGentleTryAgain();
-      playVoiceSequence([`wrong_shape_${shape.id}` as VoiceClipId, 'try_again'], lang);
-      window.setTimeout(() => {
+      playVoiceSequence([`that_shape_${shape.id}` as VoiceClipId, round.target.questionClip], lang);
+      wrongTimerRef.current = window.setTimeout(() => {
+        wrongTimerRef.current = null;
         setWrongId(null);
         setMood('idle');
       }, 600);
@@ -233,24 +255,32 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 
       {/* 3 Big Shape Buttons */}
       <div className="grid grid-cols-3 gap-4 sm:gap-6 w-full max-w-xl pb-2">
-        {round.options.map((shape) => (
-          <button
-            key={shape.id}
-            type="button"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              handlePickShape(shape);
-            }}
-            className={`kid-btn flex flex-col items-center justify-center gap-2 rounded-[2rem] bg-white border-4 border-sky-200 py-4 px-2 cursor-pointer ${
-              wrongId === shape.id ? 'animate-wiggle border-rose-400 bg-rose-50' : 'hover:border-sky-400'
-            }`}
-          >
-            <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={84} />
-            <span className="font-black text-base sm:text-xl text-slate-700">
-              {tVoice(shape.nameClip, lang)}
-            </span>
-          </button>
-        ))}
+        {round.options.map((shape) => {
+          const isWrong = wrongId === shape.id;
+          const showHint = !locked && missCount >= 2 && shape.id === round.target.id;
+          return (
+            <button
+              key={shape.id}
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                handlePickShape(shape);
+              }}
+              className={`kid-btn flex flex-col items-center justify-center gap-2 rounded-[2rem] border-4 py-4 px-2 cursor-pointer ${
+                isWrong
+                  ? 'animate-wiggle border-amber-400 bg-amber-50'
+                  : showHint
+                    ? 'border-amber-400 bg-amber-50/70 ring-4 ring-amber-400 animate-pulse'
+                    : 'border-sky-200 bg-white hover:border-sky-400'
+              }`}
+            >
+              <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={84} />
+              <span className="font-black text-base sm:text-xl text-slate-700">
+                {tVoice(shape.nameClip, lang)}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {completed && (
