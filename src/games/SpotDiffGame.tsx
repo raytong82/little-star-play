@@ -499,93 +499,104 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
   const isUrgent = timeLeft <= 5 && timeLeft > 0 && phase === 'playing';
 
   const renderPicture = (variant: 'A' | 'B') => (
-    <div className="flex flex-col items-center w-full">
-      <div className="mb-1 inline-flex items-center rounded-full bg-white/90 border-2 border-amber-300 px-3 py-0.5 text-xs sm:text-sm font-black text-amber-900 shadow-sm">
+    <div className="flex flex-col items-center w-full h-full min-h-0 min-w-0">
+      <div className="mb-1 inline-flex items-center rounded-full bg-white/90 border-2 border-amber-300 px-3 py-0.5 text-xs sm:text-sm font-black text-amber-900 shadow-sm shrink-0">
         {tUi(variant === 'A' ? 'pictureA' : 'pictureB', lang)}
       </div>
-      <div className="relative w-full aspect-[4/3] rounded-[1.75rem] overflow-hidden border-4 border-white shadow-xl bg-sky-100">
-        <svg
-          viewBox="0 0 320 240"
-          className="w-full h-full block touch-none cursor-pointer"
-          onPointerDown={(e) => handleSvgPointerDown(e, variant)}
+      <div
+        className="flex-1 min-h-0 w-full flex items-center justify-center"
+        style={{ containerType: 'size' }}
+      >
+        <div
+          style={{
+            width: 'min(100cqw, calc(100cqh * 4 / 3))',
+            height: 'min(100cqh, calc(100cqw * 3 / 4))',
+          }}
+          className="relative rounded-[1.5rem] sm:rounded-[1.75rem] overflow-hidden border-4 border-white shadow-xl bg-sky-100"
         >
-          {renderSceneContent(scene.id, variant)}
+          <svg
+            viewBox="0 0 320 240"
+            className="w-full h-full block touch-none cursor-pointer"
+            onPointerDown={(e) => handleSvgPointerDown(e, variant)}
+          >
+            {renderSceneContent(scene.id, variant)}
 
-          {/* Difference markers: emerald checkmark if found, pulsing orange-red highlight if missed at timeout */}
-          {scene.diffs.map((d) => {
-            const isFound = foundIds.includes(d.id);
-            const isMissedReveal = phase === 'reveal' && !isFound;
+            {/* Difference markers: emerald checkmark if found, pulsing orange-red highlight if missed at timeout */}
+            {scene.diffs.map((d) => {
+              const isFound = foundIds.includes(d.id);
+              const isMissedReveal = phase === 'reveal' && !isFound;
 
-            if (!isFound && !isMissedReveal) return null;
+              if (!isFound && !isMissedReveal) return null;
 
-            if (isFound) {
+              if (isFound) {
+                return (
+                  <g key={d.id} className="pointer-events-none">
+                    <circle
+                      cx={d.x}
+                      cy={d.y}
+                      r={d.r - 4}
+                      fill="#10b98122"
+                      stroke="#10b981"
+                      strokeWidth="5"
+                    />
+                    <circle cx={d.x + d.r * 0.62} cy={d.y - d.r * 0.62} r="12" fill="#10b981" />
+                    <path
+                      d={`M ${d.x + d.r * 0.62 - 5} ${d.y - d.r * 0.62} L ${d.x + d.r * 0.62 - 1} ${d.y - d.r * 0.62 + 4} L ${d.x + d.r * 0.62 + 6} ${d.y - d.r * 0.62 - 4}`}
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                );
+              }
+
               return (
-                <g key={d.id} className="pointer-events-none">
+                <g key={d.id} className="pointer-events-none animate-reveal-pulse">
                   <circle
                     cx={d.x}
                     cy={d.y}
-                    r={d.r - 4}
-                    fill="#10b98122"
-                    stroke="#10b981"
-                    strokeWidth="5"
+                    r={d.r}
+                    fill="#f9731628"
+                    stroke="#f97316"
+                    strokeWidth="5.5"
+                    strokeDasharray="10 6"
                   />
-                  <circle cx={d.x + d.r * 0.62} cy={d.y - d.r * 0.62} r="12" fill="#10b981" />
-                  <path
-                    d={`M ${d.x + d.r * 0.62 - 5} ${d.y - d.r * 0.62} L ${d.x + d.r * 0.62 - 1} ${d.y - d.r * 0.62 + 4} L ${d.x + d.r * 0.62 + 6} ${d.y - d.r * 0.62 - 4}`}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  <circle cx={d.x + d.r * 0.62} cy={d.y - d.r * 0.62} r="13" fill="#ea580c" />
+                  <text
+                    x={d.x + d.r * 0.62}
+                    y={d.y - d.r * 0.62 + 4}
+                    textAnchor="middle"
+                    fontSize="13"
+                  >
+                    👀
+                  </text>
                 </g>
               );
-            }
+            })}
 
-            return (
-              <g key={d.id} className="pointer-events-none animate-reveal-pulse">
-                <circle
-                  cx={d.x}
-                  cy={d.y}
-                  r={d.r}
-                  fill="#f9731628"
-                  stroke="#f97316"
-                  strokeWidth="5.5"
-                  strokeDasharray="10 6"
-                />
-                <circle cx={d.x + d.r * 0.62} cy={d.y - d.r * 0.62} r="13" fill="#ea580c" />
-                <text
-                  x={d.x + d.r * 0.62}
-                  y={d.y - d.r * 0.62 + 4}
-                  textAnchor="middle"
-                  fontSize="13"
-                >
-                  👀
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Gentle tap ripple on empty spot (no penalty) */}
-          {missRipple && missRipple.variant === variant && (
-            <circle
-              key={missRipple.key}
-              cx={missRipple.x}
-              cy={missRipple.y}
-              r="14"
-              fill="rgba(255, 255, 255, 0.55)"
-              stroke="#ffffff"
-              strokeWidth="3"
-              className="pointer-events-none"
-            />
-          )}
-        </svg>
+            {/* Gentle tap ripple on empty spot (no penalty) */}
+            {missRipple && missRipple.variant === variant && (
+              <circle
+                key={missRipple.key}
+                cx={missRipple.x}
+                cy={missRipple.y}
+                r="14"
+                fill="rgba(255, 255, 255, 0.55)"
+                stroke="#ffffff"
+                strokeWidth="3"
+                className="pointer-events-none"
+              />
+            )}
+          </svg>
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-3 sm:px-6 pb-3 pt-4 overflow-y-auto touch-pan-y">
+    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2.5 sm:px-6 pb-2 pt-3 gap-1.5 overflow-hidden">
       {/* Slim Countdown Progress Bar */}
       <div className="pointer-events-none absolute top-0 left-0 right-0 z-10 h-2 bg-amber-200/70">
         <div
@@ -599,9 +610,9 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
       </div>
 
       {/* Top HUD */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white/90 rounded-full px-4 py-2 border-2 border-amber-300 shadow-sm shrink-0">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white/90 rounded-full px-3.5 py-1.5 border-2 border-amber-300 shadow-sm shrink-0">
         <span
-          className={`inline-flex items-center gap-1 rounded-full font-black px-3 py-0.5 text-sm sm:text-base transition-all ${
+          className={`inline-flex items-center gap-1 rounded-full font-black px-2.5 py-0.5 text-xs sm:text-base transition-all ${
             isUrgent
               ? 'bg-rose-500 text-white animate-pulse'
               : timeLeft === 0
@@ -610,15 +621,15 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
           }`}
           aria-live="polite"
         >
-          <Timer className="w-4 h-4" />
+          <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           <span>
             {timeLeft}
             {tUi('secondsShort', lang)}
           </span>
         </span>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-black px-3 py-0.5 text-sm sm:text-base">
-          <Search className="w-4 h-4 text-emerald-600" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-black px-2.5 py-0.5 text-xs sm:text-base">
+          <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
           <span>
             {tUi('spotDiffFoundLabel', lang)}: {foundIds.length} / {scene.diffs.length}
           </span>
@@ -627,7 +638,7 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
         <button
           type="button"
           onClick={() => speak('spotdiff_intro', true)}
-          className="kid-btn flex items-center justify-center w-9 h-9 rounded-full bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
+          className="kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
           aria-label="Replay instructions"
         >
           <Volume2 className="w-4 h-4" />
@@ -635,28 +646,28 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
       </div>
 
       {/* Side-by-side Pictures */}
-      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 w-full items-center my-2">
+      <div className="flex-1 min-h-0 w-full grid grid-cols-1 grid-rows-2 sm:grid-cols-2 sm:grid-rows-1 gap-2 sm:gap-5 items-stretch">
         {renderPicture('A')}
         {renderPicture('B')}
       </div>
 
       {/* Timeout Non-Blocking Reveal & Action Bar (keeps both pictures & missing spots visible!) */}
       {phase === 'reveal' && (
-        <div className="animate-pop-in w-full max-w-3xl rounded-3xl bg-white/95 border-4 border-orange-300 shadow-xl p-3.5 sm:p-4 text-center shrink-0">
-          <p className="text-sm sm:text-lg font-black text-orange-700 mb-3">
+        <div className="animate-pop-in w-full max-w-3xl rounded-2xl sm:rounded-3xl bg-white/95 border-4 border-orange-300 shadow-xl p-2.5 sm:p-3.5 text-center shrink-0">
+          <p className="text-xs sm:text-base font-black text-orange-700 mb-2">
             {tUi('spotDiffMissingBanner', lang)} ({foundIds.length}/{scene.diffs.length})
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => {
                 playPop(2);
                 handlePlayAgain();
               }}
-              className="kid-btn flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-black text-base py-3 px-4 border-4 border-emerald-500 cursor-pointer"
+              className="kid-btn flex items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-black text-xs sm:text-base py-2 sm:py-2.5 px-2 border-2 sm:border-4 border-emerald-500 cursor-pointer"
             >
-              <RotateCw className="w-5 h-5" />
-              <span>{tUi('playAgain', lang)}</span>
+              <RotateCw className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">{tUi('playAgain', lang)}</span>
             </button>
             <button
               type="button"
@@ -664,10 +675,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
                 playPop(3);
                 onOpenPhotoBooth();
               }}
-              className="kid-btn flex items-center justify-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-base py-3 px-4 border-4 border-pink-600 cursor-pointer"
+              className="kid-btn flex items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs sm:text-base py-2 sm:py-2.5 px-2 border-2 sm:border-4 border-pink-600 cursor-pointer"
             >
-              <Camera className="w-5 h-5" />
-              <span>{tUi('takeSelfieReward', lang)}</span>
+              <Camera className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">{tUi('takeSelfieReward', lang)}</span>
             </button>
             <button
               type="button"
@@ -675,10 +686,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
                 playPop(1);
                 onGoHome();
               }}
-              className="kid-btn flex items-center justify-center gap-2 rounded-2xl bg-sky-400 hover:bg-sky-300 text-white font-black text-base py-3 px-4 border-4 border-sky-500 cursor-pointer"
+              className="kid-btn flex items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl bg-sky-400 hover:bg-sky-300 text-white font-black text-xs sm:text-base py-2 sm:py-2.5 px-2 border-2 sm:border-4 border-sky-500 cursor-pointer"
             >
-              <Home className="w-5 h-5" />
-              <span>{tUi('backToMain', lang)}</span>
+              <Home className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">{tUi('backToMain', lang)}</span>
             </button>
           </div>
         </div>

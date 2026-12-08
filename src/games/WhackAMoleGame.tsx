@@ -404,10 +404,10 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
       : `${activeChar.emoji} Bonked ${hits} times!`;
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-3 sm:px-6 py-2 sm:py-3 overflow-hidden bg-gradient-to-b from-sky-100 via-lime-50 to-emerald-100">
+    <div className="flex flex-col items-center h-full w-full max-w-5xl mx-auto px-2 sm:px-5 py-1.5 sm:py-2.5 gap-1.5 overflow-hidden bg-gradient-to-b from-sky-100 via-lime-50 to-emerald-100">
       {/* Top Character Selector + Replay Instructions */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 shrink-0">
-        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-emerald-200 shadow-sm">
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-2 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-emerald-200 shadow-sm overflow-x-auto max-w-full">
           {CHARACTERS.map((c) => {
             const active = character === c.id;
             return (
@@ -418,13 +418,13 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
                   playPop(2);
                   setCharacter(c.id);
                 }}
-                className={`kid-btn flex items-center gap-1 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer transition-all ${
+                className={`kid-btn flex items-center gap-1 rounded-xl sm:rounded-2xl px-2 py-1 sm:px-3 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer transition-all shrink-0 ${
                   active
                     ? 'bg-emerald-500 text-white border-emerald-600 scale-105'
                     : 'bg-emerald-50 text-emerald-950 border-emerald-200 hover:bg-emerald-100'
                 }`}
               >
-                <span className="text-xl sm:text-2xl">{c.emoji}</span>
+                <span className="text-lg sm:text-2xl leading-none">{c.emoji}</span>
                 <span className="hidden md:inline">{c.label[lang]}</span>
               </button>
             );
@@ -434,33 +434,33 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
         <button
           type="button"
           onClick={() => speak('whack_intro', true)}
-          className="kid-btn flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
+          className="kid-btn flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer shrink-0"
           aria-label="Replay instructions"
         >
-          <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
+          <Volume2 className="w-4 h-4 sm:w-6 sm:h-6" />
         </button>
       </div>
 
       {/* Hit Progress & Configured Show Time HUD */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 my-1.5 shrink-0">
-        <div className="flex items-center gap-1.5 bg-white/90 rounded-full px-3.5 py-1.5 border-2 border-emerald-300 shadow-sm">
+      <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 bg-white/90 rounded-full px-3 py-1 border-2 border-emerald-300 shadow-sm">
           <div className="flex items-center gap-1">
             {Array.from({ length: TARGET_HITS }).map((_, i) => (
               <span
                 key={i}
-                className={`h-3 rounded-full transition-all ${
-                  i < hits ? 'w-3.5 bg-amber-400' : 'w-2.5 bg-emerald-200'
+                className={`h-2.5 sm:h-3 rounded-full transition-all ${
+                  i < hits ? 'w-3 sm:w-3.5 bg-amber-400' : 'w-2 sm:w-2.5 bg-emerald-200'
                 }`}
               />
             ))}
           </div>
-          <span className="font-black text-sm sm:text-base text-emerald-950 ml-1">
+          <span className="font-black text-xs sm:text-sm text-emerald-950 ml-1">
             🔨 {hits}/{TARGET_HITS}
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-full bg-white/90 border-2 border-sky-200 px-3 py-1.5 text-xs sm:text-sm font-black text-sky-900 shadow-sm">
-          <Timer className="w-4 h-4 text-sky-500" />
+        <div className="inline-flex items-center gap-1 rounded-full bg-white/90 border-2 border-sky-200 px-3 py-1 text-xs sm:text-sm font-black text-sky-900 shadow-sm">
+          <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-500" />
           <span>
             {effectiveShowSeconds}
             {tUi('secondsShort', lang)}
@@ -469,7 +469,7 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
       </div>
 
       {/* 6 Big Grassy Mole Burrows */}
-      <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-5 w-full max-w-5xl place-items-center my-1 min-h-0">
+      <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 sm:grid-cols-3 sm:grid-rows-2 gap-x-2.5 gap-y-1.5 sm:gap-4 w-full max-w-5xl place-items-stretch">
         {holes.map((hole, idx) => {
           const isVisible = hole.status !== 'hidden';
           const isDizzy = hole.status === 'dizzy';
@@ -487,26 +487,30 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
                   ? `${activeChar.label[lang]} hole ${idx + 1}`
                   : `Empty hole ${idx + 1}`
               }
-              className="relative w-full max-w-[260px] h-44 sm:h-60 md:h-64 max-h-full flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
+              className="relative w-full h-full min-h-0 min-w-0 max-w-[260px] mx-auto flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
             >
               {/* Floating BONK stars burst when hit */}
               {isDizzy && (
                 <span
                   key={hole.hitId}
-                  className="animate-bonk-pop pointer-events-none absolute top-0 left-1/2 z-30 text-3xl sm:text-4xl font-black drop-shadow"
+                  className="animate-bonk-pop pointer-events-none absolute top-0 left-1/2 z-30 text-2xl sm:text-4xl font-black drop-shadow"
                 >
                   💫⭐
                 </span>
               )}
 
               {/* Dark burrow opening rim behind character */}
-              <div className="relative w-[92%] h-[88%] flex items-end justify-center overflow-hidden rounded-t-[3.5rem] pb-2 sm:pb-3">
-                <div className="absolute bottom-2 w-full h-10 sm:h-12 rounded-[50%] bg-amber-950 border-4 border-amber-800 shadow-inner" />
+              <div
+                className="flex-1 min-h-0 w-[92%] relative flex items-end justify-center overflow-hidden rounded-t-[3rem]"
+                style={{ containerType: 'size' }}
+              >
+                <div className="absolute bottom-0 w-full h-[26%] min-h-[16px] max-h-[44px] rounded-[50%] bg-amber-950 border-2 sm:border-4 border-amber-800 shadow-inner" />
 
-                {/* Pop-up Character */}
+                {/* Pop-up Character scaled fluidly to burrow cell */}
                 <div
-                  className={`relative z-10 w-36 h-36 sm:w-48 sm:h-48 md:w-52 md:h-52 transition-transform duration-300 ease-out ${
-                    isVisible ? 'translate-y-1' : 'translate-y-[120%]'
+                  style={{ width: 'min(94cqw, 94cqh)', height: 'min(94cqw, 94cqh)' }}
+                  className={`relative z-10 transition-transform duration-300 ease-out ${
+                    isVisible ? 'translate-y-[6%]' : 'translate-y-[120%]'
                   }`}
                 >
                   <WhackCharacterSvg character={character} dizzy={isDizzy} />
@@ -514,8 +518,8 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
               </div>
 
               {/* Front grassy soil mound lip covering bottom edge of hole */}
-              <div className="relative z-20 -mt-6 sm:-mt-7 w-[96%] h-10 sm:h-12 rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-4 border-emerald-700 shadow-md flex items-center justify-center shrink-0">
-                <div className="w-[70%] h-2 rounded-full bg-lime-200/40 -mt-3" />
+              <div className="relative z-20 shrink-0 w-[96%] h-[20%] min-h-[20px] max-h-[44px] -mt-[8%] rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-2 sm:border-4 border-emerald-700 shadow-md flex items-center justify-center">
+                <div className="w-[70%] h-1.5 sm:h-2 rounded-full bg-lime-200/40 -mt-1.5 sm:-mt-2.5" />
               </div>
             </button>
           );

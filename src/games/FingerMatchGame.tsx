@@ -323,13 +323,24 @@ export const FingerMatchGame: React.FC<FingerMatchGameProps> = ({
         promptText={tVoice(promptClip, lang)}
         onReplayPrompt={() => speak(promptClip, true)}
         characterVisual={
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-            <MascotSvg
-              id={mascot}
-              mood={matched ? 'cheer' : matchProgress > 0.2 ? 'happy' : 'idle'}
-              size={78}
-            />
-            <FingerHandSvg count={targetCount} celebrating={matched} size={165} />
+          <div className="flex flex-row items-center justify-center w-full h-full min-h-0 gap-2 sm:gap-4 px-1">
+            <div className="h-[72%] max-h-24 aspect-square shrink-0 flex items-center justify-center">
+              <MascotSvg
+                id={mascot}
+                mood={matched ? 'cheer' : matchProgress > 0.2 ? 'happy' : 'idle'}
+                className="w-full h-full"
+              />
+            </div>
+            <div
+              className="h-full flex-1 max-w-[200px] min-w-0 min-h-0 flex items-center justify-center"
+              style={{ containerType: 'size' }}
+            >
+              <FingerHandSvg
+                count={targetCount}
+                celebrating={matched}
+                style={{ width: 'min(96cqw, 92cqh)', height: 'min(96cqw, 92cqh)' }}
+              />
+            </div>
           </div>
         }
         modelStatus={modelStatus}

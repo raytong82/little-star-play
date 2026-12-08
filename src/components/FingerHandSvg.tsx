@@ -4,6 +4,8 @@ interface FingerHandSvgProps {
   count: 1 | 2 | 3 | 4 | 5;
   celebrating?: boolean;
   size?: number;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
 const BADGE_COLORS = ['#f97316', '#ec4899', '#10b981', '#8b5cf6', '#0ea5e9'];
@@ -11,7 +13,9 @@ const BADGE_COLORS = ['#f97316', '#ec4899', '#10b981', '#8b5cf6', '#0ea5e9'];
 export const FingerHandSvg: React.FC<FingerHandSvgProps> = ({
   count,
   celebrating = false,
-  size = 170,
+  size,
+  className = '',
+  style,
 }) => {
   const showIndex = count >= 1;
   const showMiddle = count >= 2;
@@ -31,7 +35,8 @@ export const FingerHandSvg: React.FC<FingerHandSvgProps> = ({
       width={size}
       height={size}
       viewBox="0 0 210 210"
-      className={celebrating ? 'animate-cheer' : 'animate-float-slow'}
+      style={style}
+      className={`${celebrating ? 'animate-cheer' : 'animate-float-slow'} ${className}`}
       aria-label={`${count} fingers`}
     >
       {/* Soft warm halo */}

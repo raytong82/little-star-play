@@ -249,7 +249,7 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
           : 'brushTipAlmost';
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3 overflow-hidden bg-gradient-to-b from-cyan-50 via-sky-50 to-teal-100">
+    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-2.5 sm:px-6 py-1.5 sm:py-3 overflow-hidden bg-gradient-to-b from-cyan-50 via-sky-50 to-teal-100">
       {/* Top Row: Buddy Picker + Replay Voice */}
       <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
         <div className="flex items-center gap-1.5 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-cyan-200 shadow-sm">
@@ -279,7 +279,7 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
         <button
           type="button"
           onClick={() => speak(activeStepClip, true)}
-          className="kid-btn flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
+          className="kid-btn flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
           aria-label="Replay instructions"
         >
           <Volume2 className="w-5 h-5" />
@@ -287,7 +287,7 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
       </div>
 
       {/* Step Progress Bar + Clean Teeth Counter */}
-      <div className="flex flex-wrap items-center justify-center gap-2 my-1.5 shrink-0">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 my-1 shrink-0">
         {(['paste', 'brush', 'rinse'] as BrushStep[]).map((s, idx) => {
           const stepIdx = step === 'paste' ? 0 : step === 'brush' ? 1 : 2;
           const done = idx < stepIdx || completed;
@@ -301,7 +301,7 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
           return (
             <span
               key={s}
-              className={`rounded-full px-3 py-1 font-black text-xs sm:text-sm border-2 transition-all ${
+              className={`rounded-full px-2.5 sm:px-3 py-0.5 sm:py-1 font-black text-xs sm:text-sm border-2 transition-all ${
                 done
                   ? 'bg-emerald-400 text-emerald-950 border-emerald-500'
                   : active
@@ -314,14 +314,23 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
           );
         })}
 
-        <span className="rounded-full bg-white/95 border-2 border-cyan-300 px-3 py-1 font-black text-xs sm:text-sm text-cyan-900 shadow-sm">
+        <span className="rounded-full bg-white/95 border-2 border-cyan-300 px-2.5 sm:px-3 py-0.5 sm:py-1 font-black text-xs sm:text-sm text-cyan-900 shadow-sm">
           🦷 {cleanCount} / {TEETH.length}
         </span>
       </div>
 
       {/* Main Interactive Mouth & Teeth Stage */}
-      <div className="relative flex-1 flex items-center justify-center w-full min-h-0 my-1">
-        <div className="relative w-full max-w-[540px] aspect-[4/3] rounded-[2.5rem] bg-white/90 border-4 border-cyan-300 shadow-xl overflow-hidden">
+      <div
+        className="relative flex-1 flex items-center justify-center w-full min-h-0 my-1"
+        style={{ containerType: 'size' }}
+      >
+        <div
+          style={{
+            width: 'min(100cqw, calc(100cqh * 4 / 3), 540px)',
+            height: 'min(100cqh, calc(100cqw * 3 / 4), 405px)',
+          }}
+          className="relative rounded-[2rem] sm:rounded-[2.5rem] bg-white/90 border-4 border-cyan-300 shadow-xl overflow-hidden"
+        >
           <svg
             viewBox="0 0 400 300"
             className="w-full h-full block touch-none select-none"
@@ -463,16 +472,16 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
           <button
             type="button"
             onClick={handleApplyPaste}
-            className="kid-btn w-full flex items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-105 text-emerald-950 font-black text-xl sm:text-2xl py-4 px-6 border-4 border-teal-500 cursor-pointer"
+            className="kid-btn w-full flex items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-105 text-emerald-950 font-black text-lg sm:text-2xl py-3 sm:py-4 px-6 border-4 border-teal-500 cursor-pointer"
           >
-            <span className="text-3xl">🧴</span>
+            <span className="text-2xl sm:text-3xl">🧴</span>
             <span>{tUi('brushPasteBtn', lang)}</span>
           </button>
         )}
 
         {step === 'brush' && (
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-white/95 border-4 border-cyan-300 px-5 py-3 shadow-md font-black text-base sm:text-xl text-cyan-900">
-            <Sparkles className="w-6 h-6 text-cyan-500 shrink-0" />
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-white/95 border-4 border-cyan-300 px-4 sm:px-5 py-2.5 sm:py-3 shadow-md font-black text-sm sm:text-xl text-cyan-900">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-500 shrink-0" />
             <span>{tUi(brushTipKey, lang)}</span>
           </div>
         )}
@@ -482,9 +491,9 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
             type="button"
             disabled={rinsing}
             onClick={handleRinse}
-            className="kid-btn w-full flex items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-sky-400 to-cyan-500 hover:brightness-105 disabled:opacity-70 text-white font-black text-xl sm:text-2xl py-4 px-6 border-4 border-sky-600 cursor-pointer"
+            className="kid-btn w-full flex items-center justify-center gap-3 rounded-3xl bg-gradient-to-r from-sky-400 to-cyan-500 hover:brightness-105 disabled:opacity-70 text-white font-black text-lg sm:text-2xl py-3 sm:py-4 px-6 border-4 border-sky-600 cursor-pointer"
           >
-            <span className="text-3xl">🥤</span>
+            <span className="text-2xl sm:text-3xl">🥤</span>
             <span>{tUi('brushRinseBtn', lang)}</span>
           </button>
         )}

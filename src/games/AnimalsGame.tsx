@@ -321,62 +321,62 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       </div>
 
       {mode === 'explore' ? (
-        <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 w-full place-items-center my-4">
+        <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-4 sm:grid-cols-4 sm:grid-rows-2 gap-2 sm:gap-4 w-full my-1.5">
           {ANIMALS.map((animal) => (
             <button
               key={animal.id}
               type="button"
               onClick={() => handleExploreTap(animal)}
-              className={`kid-btn flex flex-col items-center justify-center w-full h-32 sm:h-40 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
+              className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-40 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                 bouncingId === animal.id ? 'animate-cheer ring-4 ring-amber-400' : ''
               }`}
             >
-              <span className="text-6xl sm:text-7xl leading-none">{animal.emoji}</span>
+              <span className="text-4xl sm:text-6xl leading-none">{animal.emoji}</span>
             </button>
           ))}
         </div>
       ) : (
         <>
           {/* Progress dots */}
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-2 mt-1 shrink-0">
             {Array.from({ length: TOTAL_ROUNDS }).map((_, i) => (
               <div
                 key={i}
-                className={`h-3.5 rounded-full transition-all ${
+                className={`h-3 sm:h-3.5 rounded-full transition-all ${
                   i < roundIdx
-                    ? 'w-8 bg-amber-400'
+                    ? 'w-7 sm:w-8 bg-amber-400'
                     : i === roundIdx
-                      ? 'w-10 bg-orange-500'
-                      : 'w-3.5 bg-orange-200'
+                      ? 'w-9 sm:w-10 bg-orange-500'
+                      : 'w-3 sm:w-3.5 bg-orange-200'
                 }`}
               />
             ))}
           </div>
 
           {/* Big Listen-to-Animal-Sound Card */}
-          <div className="flex items-center gap-3 sm:gap-5 bg-white/95 rounded-3xl px-4 py-3 shadow-md border-4 border-orange-200 mt-2">
-            <MascotSvg id={mascot} mood={mood} size={74} />
-            <div className="flex flex-col items-start gap-2">
-              <span className="text-base sm:text-xl font-black text-orange-950">
+          <div className="flex items-center gap-3 sm:gap-5 bg-white/95 rounded-3xl px-4 py-2 sm:py-3 shadow-md border-4 border-orange-200 mt-1 shrink-0">
+            <MascotSvg id={mascot} mood={mood} size={66} className="w-14 h-14 sm:w-[74px] sm:h-[74px]" />
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="text-sm sm:text-xl font-black text-orange-950">
                 {tVoice('q_animal_sound', lang)}
               </span>
               <button
                 type="button"
                 onClick={() => playTargetAnimalSound(quiz.target, false)}
-                className={`kid-btn flex items-center gap-2 rounded-2xl px-4 py-2 font-black text-base sm:text-lg border-2 cursor-pointer ${
+                className={`kid-btn flex items-center gap-2 rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 font-black text-sm sm:text-lg border-2 cursor-pointer ${
                   isPlayingSound
                     ? 'bg-amber-400 border-amber-500 text-amber-950 animate-pulse'
                     : 'bg-sky-500 border-sky-600 text-white'
                 }`}
               >
-                <Volume2 className="w-6 h-6" />
+                <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
                 <span>{tUi('listenAgain', lang)}</span>
               </button>
             </div>
           </div>
 
           {/* 4 Big Animal Choice Cards */}
-          <div className="flex-1 grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-xl place-items-center my-3">
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-5 w-full max-w-xl my-1.5">
             {quiz.options.map((animal) => {
               const isWrong = wrongId === animal.id;
               const showHint = !locked && missCount >= 2 && animal.id === quiz.target.id;
@@ -385,7 +385,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                   key={animal.id}
                   type="button"
                   onClick={() => handleQuizTap(animal)}
-                  className={`kid-btn flex flex-col items-center justify-center w-full h-36 sm:h-44 rounded-[2.2rem] border-4 ${animal.bg} cursor-pointer ${
+                  className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-44 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                     isWrong
                       ? 'animate-wiggle ring-4 ring-amber-400'
                       : showHint
@@ -393,7 +393,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                         : ''
                   }`}
                 >
-                  <span className="text-7xl sm:text-8xl leading-none">{animal.emoji}</span>
+                  <span className="text-5xl sm:text-7xl leading-none">{animal.emoji}</span>
                 </button>
               );
             })}

@@ -244,7 +244,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
       </div>
 
       {/* Side-by-side comparison cards */}
-      <div className="flex-1 grid grid-cols-2 gap-4 sm:gap-8 w-full max-w-2xl items-center my-4">
+      <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-2xl items-center my-2">
         {(['left', 'right'] as const).map((side) => {
           const isWrong = wrongSide === side;
           const showHint = !locked && missCount >= 2 && side === round.correctSide;
@@ -256,7 +256,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
                 e.stopPropagation();
                 handlePick(side);
               }}
-              className={`kid-btn flex items-center justify-center h-64 sm:h-72 rounded-[2.5rem] border-4 p-4 cursor-pointer ${
+              className={`kid-btn flex items-center justify-center h-full max-h-64 sm:max-h-72 min-h-0 rounded-[2rem] sm:rounded-[2.5rem] border-4 p-3 sm:p-4 cursor-pointer overflow-hidden ${
                 isWrong
                   ? 'animate-wiggle border-amber-400 bg-amber-50'
                   : showHint

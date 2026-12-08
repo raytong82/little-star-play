@@ -319,7 +319,20 @@ export const PoseMatchGame: React.FC<PoseMatchGameProps> = ({
         promptText={tVoice(promptClip, lang)}
         onReplayPrompt={() => speak(promptClip, true)}
         characterVisual={
-          <PoseCharacterSvg mascot={mascot} pose={targetPose} celebrating={matched} size={190} />
+          <div
+            className="w-full h-full min-h-0 min-w-0 flex items-center justify-center"
+            style={{ containerType: 'size' }}
+          >
+            <PoseCharacterSvg
+              mascot={mascot}
+              pose={targetPose}
+              celebrating={matched}
+              style={{
+                width: 'min(96cqw, 92cqh, 240px)',
+                height: 'min(96cqw, 92cqh, 240px)',
+              }}
+            />
+          </div>
         }
         modelStatus={modelStatus}
         onRetryModel={() => setModelRetryKey((k) => k + 1)}

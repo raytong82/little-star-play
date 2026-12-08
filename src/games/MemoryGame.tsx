@@ -373,51 +373,49 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
 
   const gridClasses =
     effectivePairs <= 2
-      ? 'grid-cols-2 max-w-md'
+      ? 'grid-cols-2 grid-rows-2 max-w-md'
       : effectivePairs === 3
-        ? 'grid-cols-2 sm:grid-cols-3 max-w-2xl'
+        ? 'grid-cols-2 grid-rows-3 sm:grid-cols-3 sm:grid-rows-2 max-w-2xl'
         : effectivePairs === 4
-          ? 'grid-cols-2 sm:grid-cols-4 max-w-3xl'
+          ? 'grid-cols-2 grid-rows-4 sm:grid-cols-4 sm:grid-rows-2 max-w-3xl'
           : effectivePairs <= 6
-            ? 'grid-cols-3 sm:grid-cols-4 max-w-3xl'
-            : 'grid-cols-4 max-w-3xl';
-
-  const cardHeightClass =
-    effectivePairs <= 3
-      ? 'h-32 sm:h-44'
-      : effectivePairs <= 4
-        ? 'h-28 sm:h-40'
-        : 'h-24 sm:h-32';
+            ? 'grid-cols-3 grid-rows-4 sm:grid-cols-4 sm:grid-rows-3 max-w-3xl'
+            : 'grid-cols-4 grid-rows-4 max-w-3xl';
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4 overflow-y-auto touch-pan-y">
+    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-2.5 sm:px-6 py-2 sm:py-3 gap-1.5 overflow-hidden">
       {/* Progress pair dots */}
       <div className="flex items-center gap-2 shrink-0">
         {Array.from({ length: effectivePairs }).map((_, i) => (
           <div
             key={i}
-            className={`h-3.5 rounded-full transition-all ${
+            className={`h-3 sm:h-3.5 rounded-full transition-all ${
               i < matchedPairIds.length
-                ? 'w-8 bg-emerald-400'
+                ? 'w-7 sm:w-8 bg-emerald-400'
                 : i === matchedPairIds.length
-                  ? 'w-10 bg-indigo-500'
-                  : 'w-3.5 bg-indigo-200'
+                  ? 'w-9 sm:w-10 bg-indigo-500'
+                  : 'w-3 sm:w-3.5 bg-indigo-200'
             }`}
           />
         ))}
       </div>
 
       {/* Mascot & Prompt Banner */}
-      <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-4 sm:px-5 py-2.5 sm:py-3 shadow-md border-4 border-indigo-200 my-2 shrink-0">
-        <MascotSvg id={mascot} mood={isPreviewing ? 'happy' : mood} size={74} />
+      <div className="flex items-center gap-2.5 sm:gap-5 bg-white/90 rounded-2xl sm:rounded-3xl py-1.5 px-3 sm:py-2.5 sm:px-5 shadow-md border-4 border-indigo-200 shrink-0">
+        <MascotSvg
+          id={mascot}
+          mood={isPreviewing ? 'happy' : mood}
+          size={70}
+          className="w-12 h-12 sm:w-[70px] sm:h-[70px]"
+        />
         {isPreviewing ? (
-          <div className="flex items-center gap-2.5">
-            <Eye className="w-6 h-6 sm:w-7 sm:h-7 text-amber-500 shrink-0" />
-            <span className="text-lg sm:text-2xl font-black text-indigo-950">
+          <div className="flex items-center gap-2">
+            <Eye className="w-5 h-5 sm:w-7 sm:h-7 text-amber-500 shrink-0" />
+            <span className="text-base sm:text-2xl font-black text-indigo-950">
               {tUi('memoryPreviewPrompt', lang)}
             </span>
             <span
-              className={`inline-flex items-center justify-center rounded-full px-3 py-0.5 font-black text-base sm:text-xl text-white shrink-0 ${
+              className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 font-black text-sm sm:text-xl text-white shrink-0 ${
                 previewTimeLeft <= 2
                   ? 'bg-rose-500 animate-pulse'
                   : 'bg-amber-500'
@@ -434,17 +432,17 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
             onClick={() => speak('memory_intro', true)}
             className="flex items-center gap-2 text-left cursor-pointer"
           >
-            <span className="text-lg sm:text-2xl font-black text-indigo-950">
+            <span className="text-base sm:text-2xl font-black text-indigo-950">
               {tVoice('memory_intro', lang)}
             </span>
-            <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-indigo-500 shrink-0" />
+            <Volume2 className="w-5 h-5 sm:w-7 sm:h-7 text-indigo-500 shrink-0" />
           </button>
         )}
       </div>
 
       {/* Flipping Card Grid */}
-      <div className="flex-1 flex items-center justify-center w-full my-2">
-        <div className={`grid ${gridClasses} gap-3 sm:gap-4 w-full`}>
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full">
+        <div className={`grid ${gridClasses} gap-2 sm:gap-4 w-full h-full max-h-[540px]`}>
           {deck.map((card) => {
             const isMatched = matchedPairIds.includes(card.pairId);
             const isFlipped = isPreviewing || isMatched || flippedUids.includes(card.uid);
@@ -456,14 +454,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                 onClick={() => handleCardTap(card)}
                 disabled={isMatched || isPreviewing}
                 aria-label={isFlipped ? card.label[lang] : 'Memory card'}
-                className={`memory-card-perspective ${cardHeightClass} w-full ${
+                className={`memory-card-perspective w-full h-full min-h-0 ${
                   isMatched || isPreviewing ? 'cursor-default' : 'cursor-pointer'
                 } focus:outline-none`}
               >
                 <div className={`memory-card-inner ${isFlipped ? 'is-flipped' : ''}`}>
                   {/* Card Back (face-down) */}
-                  <div className="memory-card-face memory-card-back rounded-[1.75rem] bg-gradient-to-br from-indigo-400 via-violet-400 to-purple-500 border-4 border-indigo-600 shadow-lg flex flex-col items-center justify-center gap-1 hover:brightness-105">
-                    <span className="text-4xl sm:text-5xl drop-shadow">⭐</span>
+                  <div className="memory-card-face memory-card-back rounded-[1.5rem] sm:rounded-[1.75rem] bg-gradient-to-br from-indigo-400 via-violet-400 to-purple-500 border-4 border-indigo-600 shadow-lg flex flex-col items-center justify-center gap-0.5 hover:brightness-105">
+                    <span className="text-3xl sm:text-5xl drop-shadow">⭐</span>
                     <span className="text-xs sm:text-sm font-black text-white/90 tracking-wide">
                       ?
                     </span>

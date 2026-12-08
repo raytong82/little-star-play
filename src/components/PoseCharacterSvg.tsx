@@ -7,6 +7,8 @@ interface PoseCharacterSvgProps {
   pose: PoseId;
   celebrating?: boolean;
   size?: number;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
 interface Palette {
@@ -96,7 +98,9 @@ export const PoseCharacterSvg: React.FC<PoseCharacterSvgProps> = ({
   mascot,
   pose,
   celebrating = false,
-  size = 185,
+  size,
+  className = '',
+  style,
 }) => {
   const p = PALETTES[mascot];
   const geom = POSE_ARMS[pose];
@@ -255,7 +259,8 @@ export const PoseCharacterSvg: React.FC<PoseCharacterSvgProps> = ({
       width={size}
       height={size}
       viewBox="0 0 220 220"
-      className={celebrating ? 'animate-cheer' : 'animate-float-slow'}
+      style={style}
+      className={`${celebrating ? 'animate-cheer' : 'animate-float-slow'} ${className}`}
       aria-label={`Pose: ${pose}`}
     >
       {/* Background stage circle */}
