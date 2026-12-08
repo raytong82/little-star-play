@@ -10,7 +10,8 @@ export type GameId =
   | 'party'
   | 'butterfly'
   | 'memory'
-  | 'soundcards';
+  | 'soundcards'
+  | 'whack';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -33,6 +34,16 @@ export function clampMemoryPreviewSeconds(seconds: number): number {
   );
 }
 
+export const DEFAULT_WHACK_SHOW_SECONDS = 3;
+export const MIN_WHACK_SHOW_SECONDS = 1;
+export const MAX_WHACK_SHOW_SECONDS = 8;
+
+export function clampWhackShowSeconds(seconds: number): number {
+  if (!Number.isFinite(seconds)) return DEFAULT_WHACK_SHOW_SECONDS;
+  const snapped = Math.round(seconds * 2) / 2;
+  return Math.min(MAX_WHACK_SHOW_SECONDS, Math.max(MIN_WHACK_SHOW_SECONDS, snapped));
+}
+
 export interface ProgressState {
   language: Language;
   muted: boolean;
@@ -42,6 +53,7 @@ export interface ProgressState {
   avatarDataUrl: string | null;
   memoryPairs: number;
   memoryPreviewSeconds: number;
+  whackShowSeconds: number;
   lastPlayed: number;
 }
 
@@ -62,10 +74,12 @@ export const DEFAULT_PROGRESS: ProgressState = {
     butterfly: 0,
     memory: 0,
     soundcards: 0,
+    whack: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
+  whackShowSeconds: DEFAULT_WHACK_SHOW_SECONDS,
   lastPlayed: Date.now(),
 };
 
@@ -81,6 +95,9 @@ export function loadProgress(): ProgressState {
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
       memoryPreviewSeconds: clampMemoryPreviewSeconds(
         parsed.memoryPreviewSeconds ?? DEFAULT_MEMORY_PREVIEW_SECONDS,
+      ),
+      whackShowSeconds: clampWhackShowSeconds(
+        parsed.whackShowSeconds ?? DEFAULT_WHACK_SHOW_SECONDS,
       ),
       starsByGame: {
         ...DEFAULT_PROGRESS.starsByGame,
@@ -112,6 +129,9 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
     memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
     memoryPreviewSeconds: clampMemoryPreviewSeconds(
       patch.memoryPreviewSeconds ?? current.memoryPreviewSeconds,
+    ),
+    whackShowSeconds: clampWhackShowSeconds(
+      patch.whackShowSeconds ?? current.whackShowSeconds,
     ),
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }

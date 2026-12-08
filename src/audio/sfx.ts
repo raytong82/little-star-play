@@ -116,3 +116,36 @@ export function playShutter() {
   osc.start(now);
   osc.stop(now + 0.08);
 }
+
+export function playWhackBonk() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Gentle cartoon bonk sweep
+  const bonkOsc = ctx.createOscillator();
+  const bonkGain = ctx.createGain();
+  bonkOsc.type = 'sine';
+  bonkOsc.frequency.setValueAtTime(460, now);
+  bonkOsc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+  bonkGain.gain.setValueAtTime(0.24, now);
+  bonkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  bonkOsc.connect(bonkGain);
+  bonkGain.connect(ctx.destination);
+  bonkOsc.start(now);
+  bonkOsc.stop(now + 0.13);
+
+  // Playful dizzy boing warble
+  const warbleOsc = ctx.createOscillator();
+  const warbleGain = ctx.createGain();
+  warbleOsc.type = 'triangle';
+  warbleOsc.frequency.setValueAtTime(280, now + 0.06);
+  warbleOsc.frequency.linearRampToValueAtTime(520, now + 0.13);
+  warbleOsc.frequency.linearRampToValueAtTime(360, now + 0.22);
+  warbleGain.gain.setValueAtTime(0.18, now + 0.06);
+  warbleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  warbleOsc.connect(warbleGain);
+  warbleGain.connect(ctx.destination);
+  warbleOsc.start(now + 0.06);
+  warbleOsc.stop(now + 0.25);
+}

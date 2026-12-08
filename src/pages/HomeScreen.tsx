@@ -87,6 +87,13 @@ const GAME_CARDS: {
     gradient: 'from-orange-300 via-rose-400 to-pink-500',
     border: 'border-rose-600',
   },
+  {
+    id: 'whack',
+    titleKey: 'whack',
+    emoji: '🐹',
+    gradient: 'from-lime-400 via-emerald-400 to-green-500',
+    border: 'border-emerald-600',
+  },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({

@@ -123,6 +123,7 @@ export async function playVoice(
     const audio = new Audio(src);
     audio.playbackRate = playbackRate;
     currentAudio = audio;
+    let settled = false;
 
     const cleanup = () => {
       if (currentAudio === audio) {
@@ -130,28 +131,26 @@ export async function playVoice(
       }
     };
 
+    const triggerFallback = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (myToken !== playToken) {
+        resolve();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(resolve);
+    };
+
     audio.onended = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       resolve();
     };
 
-    audio.onerror = () => {
-      cleanup();
-      if (myToken !== playToken) {
-        resolve();
-        return;
-      }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    };
-
-    audio.play().catch(() => {
-      cleanup();
-      if (myToken !== playToken) {
-        resolve();
-        return;
-      }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    });
+    audio.onerror = triggerFallback;
+    audio.play().catch(triggerFallback);
   });
 }
 
@@ -186,6 +185,7 @@ function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: n
   return new Promise((resolve) => {
     const audio = new Audio(src);
     currentAudio = audio;
+    let settled = false;
 
     const cleanup = () => {
       if (currentAudio === audio) {
@@ -193,27 +193,25 @@ function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: n
       }
     };
 
+    const triggerFallback = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (playToken !== expectedToken) {
+        resolve();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(resolve);
+    };
+
     audio.onended = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       resolve();
     };
 
-    audio.onerror = () => {
-      cleanup();
-      if (playToken !== expectedToken) {
-        resolve();
-        return;
-      }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    };
-
-    audio.play().catch(() => {
-      cleanup();
-      if (playToken !== expectedToken) {
-        resolve();
-        return;
-      }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    });
+    audio.onerror = triggerFallback;
+    audio.play().catch(triggerFallback);
   });
 }

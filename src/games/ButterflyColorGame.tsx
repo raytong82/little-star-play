@@ -29,13 +29,55 @@ const PALETTE: PaintColor[] = [
   { id: 'pink', hex: '#ec4899', voiceClip: 'color_pink' },
 ];
 
-const TEMPLATES: { id: TemplateId; emoji: string; label: Record<Language, string> }[] = [
-  { id: 'butterfly', emoji: '🦋', label: { yue: '蝴蝶', en: 'Butterfly' } },
-  { id: 'balloon', emoji: '🎈', label: { yue: '熱氣球', en: 'Balloon' } },
-  { id: 'rocket', emoji: '🚀', label: { yue: '火箭', en: 'Rocket' } },
-  { id: 'finny', emoji: '🦈', label: { yue: '小鯊魚', en: 'Finny' } },
-  { id: 'mimi', emoji: '🐰', label: { yue: '米米兔', en: 'Mimi' } },
-  { id: 'pip', emoji: '🦊', label: { yue: '星星狐', en: 'Pip' } },
+const TEMPLATES: {
+  id: TemplateId;
+  emoji: string;
+  label: Record<Language, string>;
+  introClip: VoiceClipId;
+  flyClip: VoiceClipId;
+}[] = [
+  {
+    id: 'butterfly',
+    emoji: '🦋',
+    label: { yue: '蝴蝶', en: 'Butterfly' },
+    introClip: 'butterfly_intro',
+    flyClip: 'butterfly_fly',
+  },
+  {
+    id: 'balloon',
+    emoji: '🎈',
+    label: { yue: '熱氣球', en: 'Balloon' },
+    introClip: 'coloring_intro_balloon',
+    flyClip: 'coloring_fly_balloon',
+  },
+  {
+    id: 'rocket',
+    emoji: '🚀',
+    label: { yue: '火箭', en: 'Rocket' },
+    introClip: 'coloring_intro_rocket',
+    flyClip: 'coloring_fly_rocket',
+  },
+  {
+    id: 'finny',
+    emoji: '🦈',
+    label: { yue: '小鯊魚', en: 'Finny' },
+    introClip: 'coloring_intro_finny',
+    flyClip: 'coloring_fly_finny',
+  },
+  {
+    id: 'mimi',
+    emoji: '🐰',
+    label: { yue: '米米兔', en: 'Mimi' },
+    introClip: 'coloring_intro_mimi',
+    flyClip: 'coloring_fly_mimi',
+  },
+  {
+    id: 'pip',
+    emoji: '🦊',
+    label: { yue: '星星狐', en: 'Pip' },
+    introClip: 'coloring_intro_pip',
+    flyClip: 'coloring_fly_pip',
+  },
 ];
 
 const INITIAL_COLORS: Record<TemplateId, Record<string, string>> = {
@@ -161,8 +203,10 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     timersRef.current = [];
   };
 
+  const activeTemplate = TEMPLATES.find((t) => t.id === template) || TEMPLATES[0];
+
   useEffect(() => {
-    speak('butterfly_intro', true);
+    speak(TEMPLATES[0].introClip, true);
     return clearTimers;
   }, [speak]);
 
@@ -170,9 +214,11 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     if (phase === 'flying') return;
     clearTimers();
     playPop(2);
+    const nextMeta = TEMPLATES.find((t) => t.id === next) || TEMPLATES[0];
     setTemplate(next);
     setPartColors({ ...INITIAL_COLORS[next] });
     setPhase('painting');
+    speak(nextMeta.introClip, true);
   };
 
   const paintPart = (part: string) => {
@@ -202,7 +248,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     clearTimers();
     setPhase('flying');
     playFanfare();
-    speak('butterfly_fly', false);
+    speak(activeTemplate.flyClip, false);
     onEarnStar();
 
     confetti({ particleCount: 70, spread: 80, origin: { y: 0.65 } });
@@ -227,7 +273,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     playPop(2);
     setPartColors({ ...INITIAL_COLORS[template] });
     setPhase('painting');
-    speak('butterfly_intro', true);
+    speak(activeTemplate.introClip, true);
   };
 
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -252,7 +298,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     className: 'cursor-pointer transition-colors duration-150',
   });
 
-  const activeTemplateEmoji = TEMPLATES.find((t) => t.id === template)?.emoji || '🦋';
+  const activeTemplateEmoji = activeTemplate.emoji;
   const shouldFlap = phase === 'flying' && template === 'butterfly';
 
   // Extra-large responsive SVG sizing so targets fill tablet screens generously!
@@ -561,7 +607,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
 
         <button
           type="button"
-          onClick={() => speak('butterfly_intro', true)}
+          onClick={() => speak(activeTemplate.introClip, true)}
           className="kid-btn flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
           aria-label="Replay instructions"
         >
@@ -589,7 +635,7 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
           <div className="animate-pop-in flex flex-col items-center gap-4 bg-white/95 rounded-[2.5rem] border-4 border-sky-300 shadow-xl p-6 text-center max-w-md w-full">
             <span className="text-6xl animate-bounce">{activeTemplateEmoji}✨</span>
             <h2 className="text-2xl sm:text-3xl font-black text-sky-800">
-              {tVoice('butterfly_fly', lang)}
+              {tVoice(activeTemplate.flyClip, lang)}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
               <button

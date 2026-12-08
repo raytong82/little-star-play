@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Eye,
+  Hammer,
   ImagePlus,
   LayoutGrid,
   Minus,
@@ -21,9 +22,11 @@ import {
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_MEMORY_PAIRS,
   MAX_MEMORY_PREVIEW_SECONDS,
+  MAX_WHACK_SHOW_SECONDS,
   MIN_BUBBLE_DURATION_SECONDS,
   MIN_MEMORY_PAIRS,
   MIN_MEMORY_PREVIEW_SECONDS,
+  MIN_WHACK_SHOW_SECONDS,
 } from '../storage/progressStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
 import { playPop, playShutter } from '../audio/sfx';
@@ -33,10 +36,12 @@ interface ParentSettingsModalProps {
   bubbleDurationSeconds: number;
   memoryPairs: number;
   memoryPreviewSeconds: number;
+  whackShowSeconds: number;
   soundCards: SessionSoundCard[];
   onChangeBubbleDuration: (seconds: number) => void;
   onChangeMemoryPairs: (pairs: number) => void;
   onChangeMemoryPreviewSeconds: (seconds: number) => void;
+  onChangeWhackShowSeconds: (seconds: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onResetProgress: () => void;
@@ -46,16 +51,19 @@ interface ParentSettingsModalProps {
 const BUBBLE_DURATION_PRESETS = [10, 20, 30, 45, 60];
 const MEMORY_PAIR_PRESETS = [2, 3, 4, 5, 6];
 const MEMORY_PREVIEW_PRESETS = [0, 3, 5, 8, 10];
+const WHACK_SHOW_PRESETS = [1.5, 2, 3, 4, 5];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
   bubbleDurationSeconds,
   memoryPairs,
   memoryPreviewSeconds,
+  whackShowSeconds,
   soundCards,
   onChangeBubbleDuration,
   onChangeMemoryPairs,
   onChangeMemoryPreviewSeconds,
+  onChangeWhackShowSeconds,
   onAddSoundCard,
   onDeleteSoundCard,
   onResetProgress,
@@ -503,7 +511,76 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           </div>
         </div>
 
-        {/* 3. Custom Sound Cards (Session Only, Private) */}
+        {/* 3. Whack-a-Mole Show Duration Setting */}
+        <div className="mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 text-left">
+          <div className="flex items-center gap-2 text-emerald-900 font-black text-sm sm:text-base mb-2.5">
+            <Hammer className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span>{tUi('whackShowTimeSetting', lang)}</span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5 mb-3">
+            {WHACK_SHOW_PRESETS.map((sec) => {
+              const active = whackShowSeconds === sec;
+              return (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => {
+                    playPop(2);
+                    onChangeWhackShowSeconds(sec);
+                  }}
+                  className={`rounded-xl py-2 font-black text-sm border-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-emerald-500 text-white border-emerald-600 shadow'
+                      : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                  }`}
+                >
+                  {sec}
+                  {tUi('secondsShort', lang)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-emerald-200 px-3 py-2">
+            <button
+              type="button"
+              disabled={whackShowSeconds <= MIN_WHACK_SHOW_SECONDS}
+              onClick={() => {
+                playPop(1);
+                onChangeWhackShowSeconds(whackShowSeconds - 0.5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-100 hover:bg-emerald-200 disabled:opacity-40 text-emerald-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Decrease mole show time by 0.5 seconds"
+            >
+              <Minus className="w-5 h-5" />
+            </button>
+
+            <span className="font-black text-base sm:text-lg text-emerald-950">
+              {whackShowSeconds}
+              {tUi('secondsShort', lang)}
+            </span>
+
+            <button
+              type="button"
+              disabled={whackShowSeconds >= MAX_WHACK_SHOW_SECONDS}
+              onClick={() => {
+                playPop(3);
+                onChangeWhackShowSeconds(whackShowSeconds + 0.5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-100 hover:bg-emerald-200 disabled:opacity-40 text-emerald-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Increase mole show time by 0.5 seconds"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+          </div>
+
+          <p className="text-xs text-emerald-800/80 font-semibold mt-2">
+            {tUi('whackShowTimeNote', lang)}
+          </p>
+        </div>
+
+        {/* 4. Custom Sound Cards (Session Only, Private) */}
         <div className="mb-5 rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-left">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-2 text-rose-900 font-black text-sm sm:text-base">

@@ -151,12 +151,58 @@ export const VOICE_CLIPS = {
 
   // Butterfly / Coloring Studio Game
   butterfly_intro: {
-    yue: '揀隻顏色油上靚靚顏色啦！油好就撳完成比佢飛！',
-    en: 'Pick a color and paint! Tap Done to make it fly!',
+    yue: '揀隻顏色幫蝴蝶油上靚靚顏色啦！油好就撳完成比佢飛！',
+    en: 'Pick a color and paint the butterfly! Tap Done to make it fly!',
   },
   butterfly_fly: {
-    yue: '嘩！油得好靚呀！飛高高啦！',
-    en: 'Wow! It looks so pretty! Fly away!',
+    yue: '嘩！隻蝴蝶好靚呀！飛高高啦！',
+    en: 'Wow! Your butterfly is so pretty! Fly away!',
+  },
+  coloring_intro_balloon: {
+    yue: '揀隻顏色幫熱氣球油上靚靚顏色啦！油好就撳完成比佢飛！',
+    en: 'Pick a color and paint the hot air balloon! Tap Done to make it fly!',
+  },
+  coloring_fly_balloon: {
+    yue: '嘩！個熱氣球好靚呀！飛高高啦！',
+    en: 'Wow! Your hot air balloon is so pretty! Fly away!',
+  },
+  coloring_intro_rocket: {
+    yue: '揀隻顏色幫火箭油上靚靚顏色啦！油好就撳完成比佢飛！',
+    en: 'Pick a color and paint the rocket! Tap Done to make it fly!',
+  },
+  coloring_fly_rocket: {
+    yue: '嘩！支火箭好靚呀！飛上太空啦！',
+    en: 'Wow! Your rocket is so cool! Blast off!',
+  },
+  coloring_intro_finny: {
+    yue: '揀隻顏色幫小鯊魚芬尼油上靚靚顏色啦！油好就撳完成啦！',
+    en: 'Pick a color and paint Finny the baby shark! Tap Done when ready!',
+  },
+  coloring_fly_finny: {
+    yue: '嘩！小鯊魚芬尼好靚呀！好開心呀！',
+    en: 'Wow! Finny looks so pretty! Yay!',
+  },
+  coloring_intro_mimi: {
+    yue: '揀隻顏色幫米米兔油上靚靚顏色啦！油好就撳完成啦！',
+    en: 'Pick a color and paint Mimi the bunny! Tap Done when ready!',
+  },
+  coloring_fly_mimi: {
+    yue: '嘩！米米兔好靚呀！好開心呀！',
+    en: 'Wow! Mimi looks so pretty! Yay!',
+  },
+  coloring_intro_pip: {
+    yue: '揀隻顏色幫星星狐皮皮油上靚靚顏色啦！油好就撳完成啦！',
+    en: 'Pick a color and paint Pip the star fox! Tap Done when ready!',
+  },
+  coloring_fly_pip: {
+    yue: '嘩！星星狐皮皮好靚呀！好開心呀！',
+    en: 'Wow! Pip looks so pretty! Yay!',
+  },
+
+  // Whack-a-Mole
+  whack_intro: {
+    yue: '快啲篤下走出嚟嘅公仔啦！',
+    en: 'Tap the cute character when it pops up!',
   },
 
   // Memory Match
@@ -232,6 +278,13 @@ export const UI_TEXT = {
   butterfly: { yue: '開心填色', en: 'Coloring' },
   memory: { yue: '記憶配對', en: 'Memory' },
   soundcards: { yue: '聲音卡片', en: 'Sound Cards' },
+  whack: { yue: '打地鼠', en: 'Whack-a-Mole' },
+  whackShowTimeSetting: { yue: '打地鼠出現時間', en: 'Whack-a-Mole Show Time' },
+  whackShowTimeNote: {
+    yue: '預設 3 秒，時間越長越容易畀小朋友篤中（1 至 8 秒）。',
+    en: 'Defaults to 3s. Longer time makes it easier for kids to tap (1s–8s).',
+  },
+  whackCompleteTitle: { yue: '好叻呀！全部篤中晒！', en: 'Awesome! You Bonked Them All!' },
   doneFly: { yue: '完成！飛啦！', en: 'Done! Fly!' },
   paintAnother: { yue: '再油一個', en: 'Paint Again' },
   clearColors: { yue: '重新油色', en: 'Clear' },

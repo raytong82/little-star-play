@@ -8,6 +8,7 @@ import {
   addStars,
   clampMemoryPairs,
   clampMemoryPreviewSeconds,
+  clampWhackShowSeconds,
   loadProgress,
   loadSessionBubbleDuration,
   resetProgress,
@@ -41,6 +42,7 @@ import { MultiTouchParty } from './games/MultiTouchParty';
 import { ButterflyColorGame } from './games/ButterflyColorGame';
 import { MemoryGame } from './games/MemoryGame';
 import { SoundCardsGame } from './games/SoundCardsGame';
+import { WhackAMoleGame } from './games/WhackAMoleGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -53,6 +55,7 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   butterfly: 'butterfly',
   memory: 'memory',
   soundcards: 'soundcards',
+  whack: 'whack',
 };
 
 const AppShell: React.FC = () => {
@@ -117,6 +120,10 @@ const AppShell: React.FC = () => {
 
   const handleChangeMemoryPreviewSeconds = (seconds: number) => {
     setProgress(updateProgress({ memoryPreviewSeconds: clampMemoryPreviewSeconds(seconds) }));
+  };
+
+  const handleChangeWhackShowSeconds = (seconds: number) => {
+    setProgress(updateProgress({ whackShowSeconds: clampWhackShowSeconds(seconds) }));
   };
 
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
@@ -264,6 +271,17 @@ const AppShell: React.FC = () => {
             onGoHome={handleConfirmGoHome}
           />
         )}
+
+        {activeGame === 'whack' && (
+          <WhackAMoleGame
+            mascot={progress.mascot}
+            showSeconds={progress.whackShowSeconds}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('whack')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
       </main>
 
       <ExitConfirmModal
@@ -298,10 +316,12 @@ const AppShell: React.FC = () => {
         bubbleDurationSeconds={bubbleDurationSeconds}
         memoryPairs={progress.memoryPairs}
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
+        whackShowSeconds={progress.whackShowSeconds}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
         onChangeMemoryPairs={handleChangeMemoryPairs}
         onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
+        onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
         onResetProgress={handleResetProgress}

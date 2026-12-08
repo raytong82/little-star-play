@@ -250,3 +250,62 @@
 .memory-card-front {
   transform: rotateY(180deg);
 }
+
+/* Whack-a-Mole dizzy & bonk animations */
+@keyframes moleDizzyWobble {
+  0% {
+    transform: scale(1.14, 0.82) rotate(0deg);
+  }
+  18% {
+    transform: scale(0.95, 1.05) rotate(-11deg);
+  }
+  40% {
+    transform: scale(1) rotate(11deg);
+  }
+  62% {
+    transform: scale(1) rotate(-9deg);
+  }
+  82% {
+    transform: scale(1) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes dizzySpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bonkPop {
+  0% {
+    transform: translate(-50%, 0) scale(0.5);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(-50%, -26px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -36px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.animate-mole-dizzy {
+  transform-origin: bottom center;
+  animation: moleDizzyWobble 0.9s ease-in-out infinite;
+}
+
+.animate-dizzy-spin {
+  animation: dizzySpin 0.9s linear infinite;
+}
+
+.animate-bonk-pop {
+  animation: bonkPop 0.65s ease-out forwards;
+}
