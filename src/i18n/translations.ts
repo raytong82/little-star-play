@@ -211,6 +211,34 @@ export const VOICE_CLIPS = {
     en: 'Flip and match the pairs!',
   },
 
+  // Spot the Difference
+  spotdiff_intro: {
+    yue: '搵出兩張圖唔同嘅 3 個地方啦！',
+    en: 'Find the 3 differences between the two pictures!',
+  },
+  spotdiff_reveal: {
+    yue: '時間到喇！睇吓仲有邊度唔同呀！',
+    en: "Time's up! Look where the missing differences were!",
+  },
+
+  // Brush Teeth
+  brush_step_paste: {
+    yue: '第一步，撳牙膏擠喺牙刷上面啦！',
+    en: 'Step one! Tap the toothpaste to put it on the brush!',
+  },
+  brush_step_scrub: {
+    yue: '用手指上下左右刷乾淨晒啲牙齒啦！',
+    en: 'Rub your finger back and forth to brush all the teeth clean!',
+  },
+  brush_step_rinse: {
+    yue: '好叻呀！依家撳水杯漱口啦！',
+    en: 'Great brushing! Now tap the cup to rinse with water!',
+  },
+  brush_done: {
+    yue: '嘩！啲牙齒好乾淨好白呀！',
+    en: 'Wow! Your teeth are sparkling clean!',
+  },
+
   // Comparison wrong-answer feedback
   ans_bigger: { yue: '呢個係大啲嘅！', en: 'This one is bigger!' },
   ans_smaller: { yue: '呢個係細啲嘅！', en: 'This one is smaller!' },
@@ -285,6 +313,47 @@ export const UI_TEXT = {
     en: 'Defaults to 3s. Longer time makes it easier for kids to tap (1s–8s).',
   },
   whackCompleteTitle: { yue: '好叻呀！全部篤中晒！', en: 'Awesome! You Bonked Them All!' },
+  spotdiff: { yue: '搵唔同', en: 'Spot Diff' },
+  brushteeth: { yue: '齊齊刷牙', en: 'Brush Teeth' },
+  spotDiffTimerSetting: { yue: '搵唔同倒數時間', en: 'Spot Diff Countdown' },
+  spotDiffTimerNote: {
+    yue: '預設 30 秒搵出 3 個唔同（答錯唔扣分，時間到會顯示答案）。',
+    en: 'Defaults to 30s for 3 differences (no penalty for misses; shows missing ones at the end).',
+  },
+  spotDiffFoundLabel: { yue: '搵到', en: 'Found' },
+  spotDiffMissingBanner: {
+    yue: '時間到！橙紅色圈係仲未搵到嘅唔同地方 👀',
+    en: "Time's up! Look at the highlighted missing spots 👀",
+  },
+  spotDiffAllFoundTitle: { yue: '好眼力！3 個唔同搵晒喇！', en: 'Eagle Eyes! Found All 3!' },
+  pictureA: { yue: '圖 A', en: 'Picture A' },
+  pictureB: { yue: '圖 B', en: 'Picture B' },
+  brushPasteBtn: { yue: '擠牙膏！', en: 'Squeeze Toothpaste!' },
+  brushRinseBtn: { yue: '飲水漱口！', en: 'Rinse with Water!' },
+  brushStep1Label: { yue: '1. 擠牙膏', en: '1. Paste' },
+  brushStep2Label: { yue: '2. 刷乾淨', en: '2. Brush' },
+  brushStep3Label: { yue: '3. 漱口', en: '3. Rinse' },
+  brushTipTop: { yue: '刷吓上面啲牙齒！', en: 'Brush the top teeth!' },
+  brushTipBottom: { yue: '刷吓下面啲牙齒！', en: 'Brush the bottom teeth!' },
+  brushTipAlmost: { yue: '就快刷完喇，加油！', en: 'Almost all sparkling clean!' },
+  brushCompleteTitle: { yue: '牙齒閃令令！好叻呀！', en: 'Sparkling Clean Teeth!' },
+  confirmResetTitle: { yue: '確定重設所有資料？', en: 'Reset All Progress & Cache?' },
+  confirmResetMessage: {
+    yue: '呢個動作唔可以還原！將會永久清除所有星星、自拍相簿、頭像、設定同今次聲音卡片。',
+    en: 'This cannot be undone! All stars, saved photos, avatar, settings, and session sound cards will be permanently cleared.',
+  },
+  confirmResetBtn: { yue: '確定清除', en: 'Yes, Reset All' },
+  confirmDeletePhotoTitle: { yue: '確定刪除呢張相片？', en: 'Delete This Photo?' },
+  confirmDeletePhotoMessage: {
+    yue: '刪除之後唔可以還原㗎！',
+    en: 'Once deleted, this photo cannot be recovered.',
+  },
+  confirmDeleteCardTitle: { yue: '確定刪除呢張聲音卡片？', en: 'Delete This Sound Card?' },
+  confirmDeleteCardMessage: {
+    yue: '刪除之後要重新上載先可以再玩。',
+    en: 'This action cannot be undone. You would need to upload it again.',
+  },
+  confirmDeleteBtn: { yue: '確定刪除', en: 'Yes, Delete' },
   doneFly: { yue: '完成！飛啦！', en: 'Done! Fly!' },
   paintAnother: { yue: '再油一個', en: 'Paint Again' },
   clearColors: { yue: '重新油色', en: 'Clear' },

@@ -8,6 +8,7 @@ import {
   addStars,
   clampMemoryPairs,
   clampMemoryPreviewSeconds,
+  clampSpotDiffSeconds,
   clampWhackShowSeconds,
   loadProgress,
   loadSessionBubbleDuration,
@@ -43,6 +44,8 @@ import { ButterflyColorGame } from './games/ButterflyColorGame';
 import { MemoryGame } from './games/MemoryGame';
 import { SoundCardsGame } from './games/SoundCardsGame';
 import { WhackAMoleGame } from './games/WhackAMoleGame';
+import { SpotDiffGame } from './games/SpotDiffGame';
+import { BrushTeethGame } from './games/BrushTeethGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 
 const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
@@ -56,6 +59,8 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   memory: 'memory',
   soundcards: 'soundcards',
   whack: 'whack',
+  spotdiff: 'spotdiff',
+  brushteeth: 'brushteeth',
 };
 
 const AppShell: React.FC = () => {
@@ -124,6 +129,10 @@ const AppShell: React.FC = () => {
 
   const handleChangeWhackShowSeconds = (seconds: number) => {
     setProgress(updateProgress({ whackShowSeconds: clampWhackShowSeconds(seconds) }));
+  };
+
+  const handleChangeSpotDiffSeconds = (seconds: number) => {
+    setProgress(updateProgress({ spotDiffSeconds: clampSpotDiffSeconds(seconds) }));
   };
 
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
@@ -282,6 +291,26 @@ const AppShell: React.FC = () => {
             onGoHome={handleConfirmGoHome}
           />
         )}
+
+        {activeGame === 'spotdiff' && (
+          <SpotDiffGame
+            mascot={progress.mascot}
+            durationSeconds={progress.spotDiffSeconds}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('spotdiff')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'brushteeth' && (
+          <BrushTeethGame
+            mascot={progress.mascot}
+            onEarnStar={() => handleEarnStar('brushteeth')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
       </main>
 
       <ExitConfirmModal
@@ -317,11 +346,13 @@ const AppShell: React.FC = () => {
         memoryPairs={progress.memoryPairs}
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
         whackShowSeconds={progress.whackShowSeconds}
+        spotDiffSeconds={progress.spotDiffSeconds}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
         onChangeMemoryPairs={handleChangeMemoryPairs}
         onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
         onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
+        onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
         onResetProgress={handleResetProgress}

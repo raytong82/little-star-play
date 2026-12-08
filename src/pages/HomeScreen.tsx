@@ -94,6 +94,20 @@ const GAME_CARDS: {
     gradient: 'from-lime-400 via-emerald-400 to-green-500',
     border: 'border-emerald-600',
   },
+  {
+    id: 'spotdiff',
+    titleKey: 'spotdiff',
+    emoji: '🔍',
+    gradient: 'from-amber-400 via-yellow-400 to-sky-400',
+    border: 'border-amber-500',
+  },
+  {
+    id: 'brushteeth',
+    titleKey: 'brushteeth',
+    emoji: '🪥',
+    gradient: 'from-teal-300 via-cyan-400 to-sky-500',
+    border: 'border-cyan-600',
+  },
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({

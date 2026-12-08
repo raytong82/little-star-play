@@ -309,3 +309,80 @@
 .animate-bonk-pop {
   animation: bonkPop 0.65s ease-out forwards;
 }
+
+/* Spot the Difference & Brush Teeth animations */
+@keyframes revealPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes foamBubblePop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.95;
+  }
+  70% {
+    transform: translate(-50%, -85%) scale(1.15);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -120%) scale(0.8);
+    opacity: 0;
+  }
+}
+
+@keyframes rinseWave {
+  0% {
+    transform: translateY(100%);
+    opacity: 0.2;
+  }
+  40% {
+    transform: translateY(5%);
+    opacity: 0.85;
+  }
+  75% {
+    transform: translateY(-5%);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+
+@keyframes toothSparkle {
+  0%, 100% {
+    transform: scale(0.75) rotate(0deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.2) rotate(25deg);
+    opacity: 1;
+  }
+}
+
+.animate-reveal-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: revealPulse 1s ease-in-out infinite;
+}
+
+.animate-foam-bubble {
+  animation: foamBubblePop 0.85s ease-out forwards;
+}
+
+.animate-rinse-wave {
+  animation: rinseWave 1.15s ease-in-out forwards;
+}
+
+.animate-tooth-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: toothSparkle 1.4s ease-in-out infinite;
+}

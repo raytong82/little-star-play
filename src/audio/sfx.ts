@@ -149,3 +149,54 @@ export function playWhackBonk() {
   warbleOsc.start(now + 0.06);
   warbleOsc.stop(now + 0.25);
 }
+
+export function playBrushScrub() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const duration = 0.09;
+  const sampleCount = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.7;
+  }
+
+  const now = ctx.currentTime;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1400, now);
+  filter.Q.setValueAtTime(1.4, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  source.start(now);
+  source.stop(now + duration);
+}
+
+export function playRinseSplash() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const notes = [380, 520, 680, 880];
+  const now = ctx.currentTime;
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + i * 0.06 + 0.09);
+    gain.gain.setValueAtTime(0.18, now + i * 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.06);
+    osc.stop(now + i * 0.06 + 0.15);
+  });
+}

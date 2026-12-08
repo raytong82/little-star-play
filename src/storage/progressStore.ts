@@ -11,7 +11,9 @@ export type GameId =
   | 'butterfly'
   | 'memory'
   | 'soundcards'
-  | 'whack';
+  | 'whack'
+  | 'spotdiff'
+  | 'brushteeth';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -44,6 +46,18 @@ export function clampWhackShowSeconds(seconds: number): number {
   return Math.min(MAX_WHACK_SHOW_SECONDS, Math.max(MIN_WHACK_SHOW_SECONDS, snapped));
 }
 
+export const DEFAULT_SPOT_DIFF_SECONDS = 30;
+export const MIN_SPOT_DIFF_SECONDS = 15;
+export const MAX_SPOT_DIFF_SECONDS = 120;
+
+export function clampSpotDiffSeconds(seconds: number): number {
+  if (!Number.isFinite(seconds)) return DEFAULT_SPOT_DIFF_SECONDS;
+  return Math.min(
+    MAX_SPOT_DIFF_SECONDS,
+    Math.max(MIN_SPOT_DIFF_SECONDS, Math.round(seconds)),
+  );
+}
+
 export interface ProgressState {
   language: Language;
   muted: boolean;
@@ -54,6 +68,7 @@ export interface ProgressState {
   memoryPairs: number;
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
+  spotDiffSeconds: number;
   lastPlayed: number;
 }
 
@@ -75,11 +90,14 @@ export const DEFAULT_PROGRESS: ProgressState = {
     memory: 0,
     soundcards: 0,
     whack: 0,
+    spotdiff: 0,
+    brushteeth: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
   whackShowSeconds: DEFAULT_WHACK_SHOW_SECONDS,
+  spotDiffSeconds: DEFAULT_SPOT_DIFF_SECONDS,
   lastPlayed: Date.now(),
 };
 
@@ -98,6 +116,9 @@ export function loadProgress(): ProgressState {
       ),
       whackShowSeconds: clampWhackShowSeconds(
         parsed.whackShowSeconds ?? DEFAULT_WHACK_SHOW_SECONDS,
+      ),
+      spotDiffSeconds: clampSpotDiffSeconds(
+        parsed.spotDiffSeconds ?? DEFAULT_SPOT_DIFF_SECONDS,
       ),
       starsByGame: {
         ...DEFAULT_PROGRESS.starsByGame,
@@ -132,6 +153,9 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
     ),
     whackShowSeconds: clampWhackShowSeconds(
       patch.whackShowSeconds ?? current.whackShowSeconds,
+    ),
+    spotDiffSeconds: clampSpotDiffSeconds(
+      patch.spotDiffSeconds ?? current.spotDiffSeconds,
     ),
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }

@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Search,
   Square,
   Timer,
   Trash2,
@@ -22,13 +23,16 @@ import {
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_MEMORY_PAIRS,
   MAX_MEMORY_PREVIEW_SECONDS,
+  MAX_SPOT_DIFF_SECONDS,
   MAX_WHACK_SHOW_SECONDS,
   MIN_BUBBLE_DURATION_SECONDS,
   MIN_MEMORY_PAIRS,
   MIN_MEMORY_PREVIEW_SECONDS,
+  MIN_SPOT_DIFF_SECONDS,
   MIN_WHACK_SHOW_SECONDS,
 } from '../storage/progressStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
+import { ConfirmDialog } from './ConfirmDialog';
 import { playPop, playShutter } from '../audio/sfx';
 
 interface ParentSettingsModalProps {
@@ -37,11 +41,13 @@ interface ParentSettingsModalProps {
   memoryPairs: number;
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
+  spotDiffSeconds: number;
   soundCards: SessionSoundCard[];
   onChangeBubbleDuration: (seconds: number) => void;
   onChangeMemoryPairs: (pairs: number) => void;
   onChangeMemoryPreviewSeconds: (seconds: number) => void;
   onChangeWhackShowSeconds: (seconds: number) => void;
+  onChangeSpotDiffSeconds: (seconds: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onResetProgress: () => void;
@@ -52,6 +58,7 @@ const BUBBLE_DURATION_PRESETS = [10, 20, 30, 45, 60];
 const MEMORY_PAIR_PRESETS = [2, 3, 4, 5, 6];
 const MEMORY_PREVIEW_PRESETS = [0, 3, 5, 8, 10];
 const WHACK_SHOW_PRESETS = [1.5, 2, 3, 4, 5];
+const SPOT_DIFF_PRESETS = [15, 30, 45, 60, 90];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
@@ -59,11 +66,13 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   memoryPairs,
   memoryPreviewSeconds,
   whackShowSeconds,
+  spotDiffSeconds,
   soundCards,
   onChangeBubbleDuration,
   onChangeMemoryPairs,
   onChangeMemoryPreviewSeconds,
   onChangeWhackShowSeconds,
+  onChangeSpotDiffSeconds,
   onAddSoundCard,
   onDeleteSoundCard,
   onResetProgress,
@@ -71,6 +80,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
 }) => {
   const { lang } = useLanguage();
   const [resetMessage, setResetMessage] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [pendingDeleteCardId, setPendingDeleteCardId] = useState<string | null>(null);
 
   // Sound card upload form state
   const [cardLabel, setCardLabel] = useState('');
@@ -130,6 +141,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
       stopCamera();
       setCameraOpen(false);
       setUploadStatus('idle');
+      setConfirmResetOpen(false);
+      setPendingDeleteCardId(null);
     }
   }, [open]);
 
@@ -580,7 +593,76 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           </p>
         </div>
 
-        {/* 4. Custom Sound Cards (Session Only, Private) */}
+        {/* 4. Spot the Difference Countdown Setting */}
+        <div className="mb-4 rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 text-left">
+          <div className="flex items-center gap-2 text-amber-900 font-black text-sm sm:text-base mb-2.5">
+            <Search className="w-5 h-5 text-amber-600 shrink-0" />
+            <span>{tUi('spotDiffTimerSetting', lang)}</span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5 mb-3">
+            {SPOT_DIFF_PRESETS.map((sec) => {
+              const active = spotDiffSeconds === sec;
+              return (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => {
+                    playPop(2);
+                    onChangeSpotDiffSeconds(sec);
+                  }}
+                  className={`rounded-xl py-2 font-black text-sm border-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-amber-500 text-white border-amber-600 shadow'
+                      : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-100'
+                  }`}
+                >
+                  {sec}
+                  {tUi('secondsShort', lang)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-amber-200 px-3 py-2">
+            <button
+              type="button"
+              disabled={spotDiffSeconds <= MIN_SPOT_DIFF_SECONDS}
+              onClick={() => {
+                playPop(1);
+                onChangeSpotDiffSeconds(spotDiffSeconds - 5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Decrease spot diff countdown by 5 seconds"
+            >
+              <Minus className="w-5 h-5" />
+            </button>
+
+            <span className="font-black text-base sm:text-lg text-amber-950">
+              {spotDiffSeconds}
+              {tUi('secondsShort', lang)}
+            </span>
+
+            <button
+              type="button"
+              disabled={spotDiffSeconds >= MAX_SPOT_DIFF_SECONDS}
+              onClick={() => {
+                playPop(3);
+                onChangeSpotDiffSeconds(spotDiffSeconds + 5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Increase spot diff countdown by 5 seconds"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+          </div>
+
+          <p className="text-xs text-amber-800/80 font-semibold mt-2">
+            {tUi('spotDiffTimerNote', lang)}
+          </p>
+        </div>
+
+        {/* 5. Custom Sound Cards (Session Only, Private) */}
         <div className="mb-5 rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-left">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-2 text-rose-900 font-black text-sm sm:text-base">
@@ -856,7 +938,10 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteCard(card.id)}
+                          onClick={() => {
+                            playPop(0);
+                            setPendingDeleteCardId(card.id);
+                          }}
                           className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer"
                           aria-label="Delete sound card"
                         >
@@ -880,12 +965,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         <button
           type="button"
           onClick={() => {
-            stopPreviewAudio();
-            stopCamera();
-            setCameraOpen(false);
-            onResetProgress();
-            setResetMessage(true);
-            window.setTimeout(() => setResetMessage(false), 2000);
+            playPop(0);
+            setConfirmResetOpen(true);
           }}
           className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-500 text-white font-black py-3.5 border-2 border-rose-600 mb-3 cursor-pointer"
         >
@@ -906,6 +987,39 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           {tUi('close', lang)}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title={tUi('confirmResetTitle', lang)}
+        message={tUi('confirmResetMessage', lang)}
+        confirmLabel={tUi('confirmResetBtn', lang)}
+        cancelLabel={tUi('cancel', lang)}
+        onConfirm={() => {
+          setConfirmResetOpen(false);
+          stopPreviewAudio();
+          stopCamera();
+          setCameraOpen(false);
+          onResetProgress();
+          setResetMessage(true);
+          window.setTimeout(() => setResetMessage(false), 2500);
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={pendingDeleteCardId !== null}
+        title={tUi('confirmDeleteCardTitle', lang)}
+        message={tUi('confirmDeleteCardMessage', lang)}
+        confirmLabel={tUi('confirmDeleteBtn', lang)}
+        cancelLabel={tUi('cancel', lang)}
+        onConfirm={() => {
+          if (pendingDeleteCardId) {
+            handleDeleteCard(pendingDeleteCardId);
+          }
+          setPendingDeleteCardId(null);
+        }}
+        onCancel={() => setPendingDeleteCardId(null)}
+      />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { Download, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { SavedPhoto, deletePhoto, listPhotos } from '../storage/photoDb';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { playPop } from '../audio/sfx';
 
 interface PhotoAlbumModalProps {
@@ -14,9 +15,13 @@ interface PhotoAlbumModalProps {
 export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshKey, onClose }) => {
   const { lang } = useLanguage();
   const [photos, setPhotos] = useState<SavedPhoto[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setPendingDeleteId(null);
+      return;
+    }
     listPhotos().then(setPhotos);
   }, [open, refreshKey]);
 
@@ -29,7 +34,10 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
     a.click();
   };
 
-  const handleDelete = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    setPendingDeleteId(null);
     await deletePhoto(id);
     setPhotos((prev) => prev.filter((p) => p.id !== id));
   };
@@ -57,7 +65,7 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1">
+        <div className="flex-1 overflow-y-auto touch-pan-y pr-1">
           {photos.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <span className="text-6xl mb-3">📷</span>
@@ -74,7 +82,7 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
                   <div className="flex items-center justify-between p-2">
                     <button
                       type="button"
-                      onPointerDown={() => handleDownload(photo)}
+                      onClick={() => handleDownload(photo)}
                       className="flex items-center gap-1 rounded-xl bg-sky-500 text-white font-bold text-xs px-2.5 py-1.5 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
@@ -82,8 +90,11 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
                     </button>
                     <button
                       type="button"
-                      onPointerDown={() => handleDelete(photo.id)}
-                      className="rounded-xl bg-rose-100 text-rose-600 p-1.5 cursor-pointer"
+                      onClick={() => {
+                        playPop(0);
+                        setPendingDeleteId(photo.id);
+                      }}
+                      className="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-600 p-1.5 cursor-pointer"
                       aria-label="Delete photo"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -99,6 +110,16 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
           {tUi('privacyNote', lang)}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title={tUi('confirmDeletePhotoTitle', lang)}
+        message={tUi('confirmDeletePhotoMessage', lang)}
+        confirmLabel={tUi('confirmDeleteBtn', lang)}
+        cancelLabel={tUi('cancel', lang)}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 };
