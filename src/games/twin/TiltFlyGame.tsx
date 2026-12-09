@@ -137,7 +137,7 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
       if (d.y > h + u * 0.14) {
         s.drops.splice(i, 1);
       } else {
-        drawEmoji(ctx, d.emoji, d.x, d.y, u * 0.28, Math.sin(d.y * 0.02) * 0.2, 0.98);
+        drawEmoji(ctx, d.emoji, d.x, d.y, u * 0.28, Math.sin(d.y * 0.02) * 0.2, 1);
       }
     }
 
@@ -145,14 +145,14 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
     (['L', 'R'] as Side[]).forEach((side) => {
       const vx = s.x[side];
       ctx.save();
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.68;
       ctx.strokeStyle = SIDE_COLOR[side];
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(vx, vyBase, u * 0.16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, def.emoji, vx, vyBase, u * 0.3, s.bank[side], 0.98);
+      drawEmoji(ctx, def.emoji, vx, vyBase, u * 0.3, s.bank[side], 1);
     });
 
     stepParticles(ctx, s.particles, dt);

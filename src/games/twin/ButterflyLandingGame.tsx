@@ -172,7 +172,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
     const flowerX = t.zones.splitX;
     const flowerY = Math.min(h * 0.78, t.zones.seatY + u * 0.1);
     const flowerPulse = 1 + (s.flowerBoost > 0 ? 0.22 : Math.sin(s.clock * 2) * 0.04);
-    drawEmoji(ctx, '🌸', flowerX, flowerY, u * 0.28 * flowerPulse, 0, 0.85);
+    drawEmoji(ctx, '🌸', flowerX, flowerY, u * 0.28 * flowerPulse, 0, 0.9);
     if (s.idle > 10 && !doneRef.current) {
       s.idle = 0;
       s.flowerBoost = 1.6;
@@ -197,7 +197,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
         ctx.restore();
       }
       const flap = c.perched > 0 ? Math.sin(s.clock * 5) * 0.08 : Math.sin(s.clock * 14 + c.angleOffset) * 0.22;
-      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.29, flap, 0.98);
+      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.29, flap, 1);
     });
 
     stepParticles(ctx, s.particles, dt, 0.82);

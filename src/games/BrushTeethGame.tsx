@@ -117,6 +117,11 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
 }) => {
   const { lang, speak } = useLanguage();
   const { arOpacityPct } = useArOpacity();
+  const arOpacityRef = useRef(arOpacityPct / 100);
+  const mirrorBufferCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    arOpacityRef.current = arOpacityPct / 100;
+  }, [arOpacityPct]);
   const [mode, setMode] = useState<BrushMode>('play');
   const [buddy, setBuddy] = useState<MascotId>(mascot);
   const [step, setStep] = useState<BrushStep>('paste');
@@ -296,6 +301,19 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
       if (!ctx) return;
       ctx.clearRect(0, 0, cw, ch);
 
+      let bufferCanvas = mirrorBufferCanvasRef.current;
+      if (!bufferCanvas) {
+        bufferCanvas = document.createElement('canvas');
+        mirrorBufferCanvasRef.current = bufferCanvas;
+      }
+      if (bufferCanvas.width !== cw || bufferCanvas.height !== ch) {
+        bufferCanvas.width = cw;
+        bufferCanvas.height = ch;
+      }
+      const offCtx = bufferCanvas.getContext('2d');
+      if (!offCtx) return;
+      offCtx.clearRect(0, 0, cw, ch);
+
       const dt = lastNow > 0 ? Math.min(now - lastNow, 60) / 1000 : 0.016;
       lastNow = now;
 
@@ -358,16 +376,16 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
         if (b.y < -b.r - 10) continue;
         nextBubbles.push(b);
         const bx = b.x + Math.sin(b.phase) * 10;
-        ctx.save();
-        ctx.globalAlpha = 0.7;
-        ctx.fillStyle = b.color;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        offCtx.save();
+        offCtx.globalAlpha = 0.7;
+        offCtx.fillStyle = b.color;
+        offCtx.strokeStyle = '#ffffff';
+        offCtx.lineWidth = 2.5;
+        offCtx.beginPath();
+        offCtx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+        offCtx.fill();
+        offCtx.stroke();
+        offCtx.restore();
       }
       mirrorBubblesRef.current = nextBubbles;
 
@@ -378,29 +396,34 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
         const h = w * 0.56;
         const cx = crown.x;
         const cy = crown.y - h * 0.72;
-        ctx.save();
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#ca8a04';
-        ctx.lineWidth = 3.5;
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cx - w * 0.48, cy + h * 0.45);
-        ctx.lineTo(cx - w * 0.55, cy - h * 0.25);
-        ctx.lineTo(cx - w * 0.22, cy + h * 0.08);
-        ctx.lineTo(cx, cy - h * 0.45);
-        ctx.lineTo(cx + w * 0.22, cy + h * 0.08);
-        ctx.lineTo(cx + w * 0.55, cy - h * 0.25);
-        ctx.lineTo(cx + w * 0.48, cy + h * 0.45);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        offCtx.save();
+        offCtx.fillStyle = '#facc15';
+        offCtx.strokeStyle = '#ca8a04';
+        offCtx.lineWidth = 3.5;
+        offCtx.lineJoin = 'round';
+        offCtx.beginPath();
+        offCtx.moveTo(cx - w * 0.48, cy + h * 0.45);
+        offCtx.lineTo(cx - w * 0.55, cy - h * 0.25);
+        offCtx.lineTo(cx - w * 0.22, cy + h * 0.08);
+        offCtx.lineTo(cx, cy - h * 0.45);
+        offCtx.lineTo(cx + w * 0.22, cy + h * 0.08);
+        offCtx.lineTo(cx + w * 0.55, cy - h * 0.25);
+        offCtx.lineTo(cx + w * 0.48, cy + h * 0.45);
+        offCtx.closePath();
+        offCtx.fill();
+        offCtx.stroke();
 
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('✨', cx - w * 0.6, cy - 8);
-        ctx.fillText('✨', cx + w * 0.6, cy - 8);
-        ctx.restore();
+        offCtx.font = '20px sans-serif';
+        offCtx.textAlign = 'center';
+        offCtx.fillText('✨', cx - w * 0.6, cy - 8);
+        offCtx.fillText('✨', cx + w * 0.6, cy - 8);
+        offCtx.restore();
       }
+
+      ctx.save();
+      ctx.globalAlpha = arOpacityRef.current;
+      ctx.drawImage(bufferCanvas, 0, 0);
+      ctx.restore();
     };
 
     rafId = window.requestAnimationFrame(tick);
@@ -928,7 +951,6 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
             <canvas
               ref={mirrorCanvasRef}
               data-ar-opacity={arOpacityPct}
-              style={{ opacity: arOpacityPct / 100 }}
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
 

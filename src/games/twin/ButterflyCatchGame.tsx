@@ -246,29 +246,18 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
         continue;
       }
 
-      // Render vivid glow + critter (canvas CSS opacity controls AR visibility)
+      // Render crisp ring for bonus/bubble + critter (stage buffer handles AR opacity)
       const size = u * (c.bonus ? 0.31 : 0.25);
-      ctx.save();
-      const pulse = c.bonus ? 1 + Math.sin(s.clock * 7 + c.phase) * 0.1 : 1;
-      const haloAlpha = c.bonus ? 0.34 : 0.26;
-      const haloColor = c.bonus
-        ? `rgba(250, 204, 21, ${haloAlpha})`
-        : activeTheme.id === '🫧'
-          ? `rgba(125, 211, 252, ${haloAlpha})`
-          : activeTheme.id === '✨'
-            ? `rgba(253, 224, 71, ${haloAlpha})`
-            : `rgba(255, 255, 255, ${haloAlpha})`;
-      ctx.fillStyle = haloColor;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, size * 0.54 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-
       if (activeTheme.id === '🫧' || c.bonus) {
+        ctx.save();
+        const pulse = c.bonus ? 1 + Math.sin(s.clock * 7 + c.phase) * 0.1 : 1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, size * 0.52 * pulse, 0, Math.PI * 2);
         ctx.strokeStyle = c.bonus ? 'rgba(253, 224, 71, 0.72)' : 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
 
       const rot =
         activeTheme.id === '🌸'
@@ -281,14 +270,14 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.scale(-1, 1);
-        drawEmoji(ctx, activeTheme.emoji, 0, 0, size, rot, c.bonus ? 1 : 0.96);
+        drawEmoji(ctx, activeTheme.emoji, 0, 0, size, rot, 1);
         ctx.restore();
       } else {
-        drawEmoji(ctx, activeTheme.emoji, c.x, c.y, size, rot, c.bonus ? 1 : 0.96);
+        drawEmoji(ctx, activeTheme.emoji, c.x, c.y, size, rot, 1);
       }
 
       if (c.bonus) {
-        drawEmoji(ctx, '✨', c.x + size * 0.34, c.y - size * 0.34, size * 0.42, s.clock * 2, 0.95);
+        drawEmoji(ctx, '✨', c.x + size * 0.34, c.y - size * 0.34, size * 0.42, s.clock * 2, 1, false);
       }
     }
 
@@ -317,7 +306,7 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
 
     // Top Magic Meadow Jar & shared counter
     const jarScale = 1 + s.jarPulse * 0.28;
-    drawEmoji(ctx, '🫙', jarX, jarY, u * 0.2 * jarScale, 0, 0.92);
+    drawEmoji(ctx, '🫙', jarX, jarY, u * 0.2 * jarScale, 0, 1);
     drawProgressBar(ctx, jarX - u * 0.2, u * 0.21, u * 0.4, u * 0.042, s.caught / GOAL, '#fde047');
     drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${activeTheme.emoji}`, jarX, u * 0.3, u * 0.072, '#ffffff', 0.95);
 

@@ -57,6 +57,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const compactLandscape = useIsCompactLandscape();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bufferCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const onDetectRef = useRef(onDetectFrame);
@@ -71,6 +72,11 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
   const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
   const { arOpacityPct } = useArOpacity();
+  const arOpacityRef = useRef(arOpacityPct / 100);
+
+  useEffect(() => {
+    arOpacityRef.current = arOpacityPct / 100;
+  }, [arOpacityPct]);
 
   useEffect(() => {
     onDetectRef.current = onDetectFrame;
@@ -158,6 +164,19 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
       if (!ctx) return;
       ctx.clearRect(0, 0, cw, ch);
 
+      let bufferCanvas = bufferCanvasRef.current;
+      if (!bufferCanvas) {
+        bufferCanvas = document.createElement('canvas');
+        bufferCanvasRef.current = bufferCanvas;
+      }
+      if (bufferCanvas.width !== cw || bufferCanvas.height !== ch) {
+        bufferCanvas.width = cw;
+        bufferCanvas.height = ch;
+      }
+      const offCtx = bufferCanvas.getContext('2d');
+      if (!offCtx) return;
+      offCtx.clearRect(0, 0, cw, ch);
+
       const deltaMs =
         lastFrameAtRef.current > 0 ? Math.min(now - lastFrameAtRef.current, 60) : 16;
       lastFrameAtRef.current = now;
@@ -198,7 +217,12 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
         onDetectRef.current(video, monotonicTs, mapper);
       }
 
-      onRenderRef.current(deltaMs, ctx, cw, ch);
+      onRenderRef.current(deltaMs, offCtx, cw, ch);
+
+      ctx.save();
+      ctx.globalAlpha = arOpacityRef.current;
+      ctx.drawImage(bufferCanvas, 0, 0);
+      ctx.restore();
     };
 
     lastDetectAtRef.current = 0;
@@ -299,7 +323,6 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
         <canvas
           ref={canvasRef}
           data-ar-opacity={arOpacityPct}
-          style={{ opacity: arOpacityPct / 100 }}
           onPointerDown={handlePointerDown}
           className={`absolute inset-0 w-full h-full touch-none ${
             onCanvasPointerDown ? 'cursor-pointer' : 'pointer-events-none'

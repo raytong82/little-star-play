@@ -129,21 +129,23 @@ export function drawEmoji(
   size: number,
   rot = 0,
   alpha = 1,
+  halo = true,
 ) {
   const a = Math.max(0.05, Math.min(1, alpha));
   ctx.save();
   ctx.translate(x, y);
-  // Draw a soft radial halo instead of ctx.shadowBlur so iOS Safari/WebKit
-  // never ignores ctx.globalAlpha on color-font emoji glyphs.
-  const haloR = size * 0.56;
-  const glow = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, haloR);
-  glow.addColorStop(0, `rgba(255, 255, 255, ${(0.32 * a).toFixed(3)})`);
-  glow.addColorStop(0.65, `rgba(255, 255, 255, ${(0.12 * a).toFixed(3)})`);
-  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, haloR, 0, Math.PI * 2);
-  ctx.fill();
+  // Subtle radial halo instead of ctx.shadowBlur; overall AR opacity is applied at the stage buffer blit.
+  if (halo) {
+    const haloR = size * 0.46;
+    const glow = ctx.createRadialGradient(0, 0, size * 0.06, 0, 0, haloR);
+    glow.addColorStop(0, `rgba(255, 255, 255, ${(0.14 * a).toFixed(3)})`);
+    glow.addColorStop(0.65, `rgba(255, 255, 255, ${(0.05 * a).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (rot) ctx.rotate(rot);
   ctx.globalAlpha = a;

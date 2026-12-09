@@ -260,8 +260,9 @@ export const FeedMascotGame: React.FC<FeedMascotGameProps> = ({
         }
 
         keptSnacks.push(s);
+        const snackPx = Math.round(Math.max(54, Math.min(92, Math.min(width, height) * 0.19)));
         ctx.save();
-        ctx.font = '56px sans-serif';
+        ctx.font = `${snackPx}px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(s.emoji, s.x, s.y);
