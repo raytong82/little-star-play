@@ -142,7 +142,7 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
       s.sponge = { x: w * 0.2, y: h * 0.5 };
     }
     // Translucent hidden animal over the live camera feed (no opaque background!)
-    drawEmoji(ctx, s.picture, w / 2, h / 2, u * 0.68, 0, 0.8);
+    drawEmoji(ctx, s.picture, w / 2, h / 2, u * 0.68, 0, 0.54);
 
     const brush = u * 0.17;
     let progressed = 0;
@@ -179,11 +179,11 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
     }
 
     const frac = s.count / (COLS * ROWS);
-    ctx.globalAlpha = s.finished ? s.fade * 0.64 : 0.64;
+    ctx.globalAlpha = s.finished ? s.fade * 0.48 : 0.48;
     if (s.cover) ctx.drawImage(s.cover, 0, 0);
     ctx.globalAlpha = 1;
     if (s.idle > 6 && !s.finished) {
-      drawEmoji(ctx, '🧽', s.sponge.x, s.sponge.y, u * 0.28, Math.sin(performance.now() / 150) * 0.3, 0.85);
+      drawEmoji(ctx, '🧽', s.sponge.x, s.sponge.y, u * 0.28, Math.sin(performance.now() / 150) * 0.3, 0.58);
     }
     stepParticles(ctx, s.particles, dt);
     drawProgressBar(ctx, w / 2 - u * 0.4, u * 0.05, u * 0.8, u * 0.05, frac / TARGET, '#4ade80');

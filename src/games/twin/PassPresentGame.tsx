@@ -107,14 +107,14 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
     // arrow hint toward the holder's friend
     if (!s.flying) {
       const dir = s.holder === 'L' ? 1 : -1;
-      drawEmoji(ctx, dir > 0 ? '👉' : '👈', gx + dir * u * 0.25, baseY, u * 0.18 + bob, 0, 0.82);
+      drawEmoji(ctx, dir > 0 ? '👉' : '👈', gx + dir * u * 0.25, baseY, u * 0.18 + bob, 0, 0.56);
     }
     if (s.reveal) {
       s.reveal.t -= dt;
-      drawEmoji(ctx, s.reveal.emoji, t.zones.splitX, h / 2 - u * 0.05, u * 0.52 * Math.min(1, 1.4 - s.reveal.t * 0.3), 0, 0.84);
+      drawEmoji(ctx, s.reveal.emoji, t.zones.splitX, h / 2 - u * 0.05, u * 0.52 * Math.min(1, 1.4 - s.reveal.t * 0.3), 0, 0.6);
       if (s.reveal.t <= 0) s.reveal = null;
     }
-    drawEmoji(ctx, giftRef.current, gx, gy, u * 0.36, s.flying ? s.prog * 8 : Math.sin(performance.now() / 500) * 0.1, 0.82);
+    drawEmoji(ctx, giftRef.current, gx, gy, u * 0.36, s.flying ? s.prog * 8 : Math.sin(performance.now() / 500) * 0.1, 0.58);
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${s.surprises.join('')}  ${s.passes % 3}/3 🎁`, w / 2, u * 0.1, u * 0.08);
   };

@@ -167,14 +167,14 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
         peekY,
         u * 0.44 * popScale,
         ss.booTimer > 0 ? Math.sin(s.clock * 14) * 0.12 : 0,
-        ss.hiding ? 0.35 : 0.84,
+        ss.hiding ? 0.28 : 0.58,
       );
 
       // Left & Right drapes for this half (translucent so children stay visible)
       const panelMax = halfW * 0.48;
       const panelW = Math.max(u * 0.06, panelMax * (1 - ss.curtain * 0.85));
       ctx.save();
-      ctx.globalAlpha = 0.68;
+      ctx.globalAlpha = 0.48;
       const gradL = ctx.createLinearGradient(halfX, 0, halfX + panelW, 0);
       gradL.addColorStop(0, '#991b1b');
       gradL.addColorStop(0.5, '#dc2626');
@@ -191,7 +191,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       ctx.fillRect(rx, 0, panelW, h);
 
       // Gold valance scallops across top of half
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.56;
       ctx.fillStyle = '#facc15';
       for (let i = 0; i < 6; i++) {
         ctx.beginPath();
@@ -215,7 +215,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
         h * 0.45,
         u * 0.5 * Math.min(1.2, s.megaTimer),
         s.clock * 2,
-        0.82,
+        0.58,
       );
     }
 

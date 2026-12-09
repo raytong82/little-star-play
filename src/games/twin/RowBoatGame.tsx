@@ -127,9 +127,9 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
     const vEmoji = vehicleRef.current;
     ctx.save();
     if (vEmoji === '🚣') {
-      ctx.fillStyle = 'rgba(14, 165, 233, 0.20)';
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 24) {
@@ -139,9 +139,9 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
       }
       ctx.stroke();
     } else if (vEmoji === '🚂') {
-      ctx.fillStyle = 'rgba(120, 53, 15, 0.26)';
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.18)';
       ctx.fillRect(0, h * 0.78, w, h * 0.22);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
       for (let i = 0; i < 10; i++) {
         const tx = ((i * w * 0.14 - (s.scroll % (w * 0.14)) + w * 1.4) % (w * 1.2)) - w * 0.1;
         ctx.fillRect(tx, h * 0.8, w * 0.06, u * 0.025);
@@ -149,7 +149,7 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
     } else {
       for (let i = 0; i < 4; i++) {
         const cx = ((i * w * 0.35 - (s.scroll * 0.7) % (w * 0.35) + w * 1.4) % (w * 1.2)) - w * 0.1;
-        drawEmoji(ctx, '☁️', cx, h * (0.28 + (i % 2) * 0.2), u * 0.22, 0, 0.7);
+        drawEmoji(ctx, '☁️', cx, h * (0.28 + (i % 2) * 0.2), u * 0.22, 0, 0.45);
       }
     }
     ctx.restore();
@@ -160,14 +160,14 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
       const span = w + u * 0.5;
       const fx = w + u * 0.2 - ((s.scroll + idx * span * 0.35) % span);
       const fy = fe === '☁️' ? h * 0.26 : h * 0.77 + Math.sin(s.scroll * 0.04 + idx) * u * 0.02;
-      drawEmoji(ctx, fe, fx, fy, u * 0.2, 0, 0.8);
+      drawEmoji(ctx, fe, fx, fy, u * 0.2, 0, 0.54);
     });
 
     // Turbo rainbow wake
     if (turbo) {
       const cols = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
       ctx.save();
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.5;
       cols.forEach((c, idx) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.018;
@@ -182,25 +182,25 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
     // Swinging oars / paddles / wings
     const bx = w / 2;
     const by = h * 0.68 + Math.sin(performance.now() / 240) * u * 0.02;
-    drawEmoji(ctx, '🪃', bx - u * 0.28, by + u * 0.05, u * 0.2, -0.5 + Math.sin(s.oarL) * 0.65, 0.82);
-    drawEmoji(ctx, '🪃', bx + u * 0.28, by + u * 0.05, u * 0.2, 0.5 - Math.sin(s.oarR) * 0.65, 0.82);
-    drawEmoji(ctx, vEmoji, bx, by, u * 0.4, (activeL ? 0.05 : 0) - (activeR ? 0.05 : 0), 0.84);
+    drawEmoji(ctx, '🪃', bx - u * 0.28, by + u * 0.05, u * 0.2, -0.5 + Math.sin(s.oarL) * 0.65, 0.56);
+    drawEmoji(ctx, '🪃', bx + u * 0.28, by + u * 0.05, u * 0.2, 0.5 - Math.sin(s.oarR) * 0.65, 0.56);
+    drawEmoji(ctx, vEmoji, bx, by, u * 0.4, (activeL ? 0.05 : 0) - (activeR ? 0.05 : 0), 0.58);
 
     if (s.idle > 6 && !activeL && !activeR && s.progress < 1) {
-      drawEmoji(ctx, '💨', bx - u * 0.4, by, u * 0.2, 0, 0.82);
+      drawEmoji(ctx, '💨', bx - u * 0.4, by, u * 0.2, 0, 0.54);
     }
 
     // Treasure island growing on horizon + top progress bar
     const islandSize = u * (0.18 + s.progress * 0.16);
-    drawEmoji(ctx, '🏝️', w * 0.88, h * 0.3, islandSize, 0, 0.82);
+    drawEmoji(ctx, '🏝️', w * 0.88, h * 0.3, islandSize, 0, 0.56);
     drawProgressBar(ctx, w * 0.2, u * 0.06, w * 0.6, u * 0.055, s.progress, turbo ? '#facc15' : '#38bdf8');
-    drawEmoji(ctx, vEmoji, w * 0.2 + w * 0.6 * s.progress, u * 0.088, u * 0.12, 0, 0.85);
-    drawEmoji(ctx, '🏝️', w * 0.82, u * 0.088, u * 0.12, 0, 0.85);
+    drawEmoji(ctx, vEmoji, w * 0.2 + w * 0.6 * s.progress, u * 0.088, u * 0.12, 0, 0.62);
+    drawEmoji(ctx, '🏝️', w * 0.82, u * 0.088, u * 0.12, 0, 0.62);
 
     if (s.progress >= 1) {
       s.finishHold += dt;
-      drawEmoji(ctx, '👑', w / 2 - u * 0.14, h * 0.44, u * 0.3, 0, 0.85);
-      drawEmoji(ctx, '💰', w / 2 + u * 0.14, h * 0.46, u * 0.3, 0, 0.85);
+      drawEmoji(ctx, '👑', w / 2 - u * 0.14, h * 0.44, u * 0.3, 0, 0.6);
+      drawEmoji(ctx, '💰', w / 2 + u * 0.14, h * 0.46, u * 0.3, 0, 0.6);
       if (!doneRef.current) {
         doneRef.current = true;
         burst(s.particles, w / 2, h * 0.45, 55, CONFETTI_COLORS, 300);

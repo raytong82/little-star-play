@@ -127,7 +127,7 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
     if (s.rainbow > 0) {
       const cols = ['#ef4444', '#f97316', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
       ctx.save();
-      ctx.globalAlpha = Math.min(0.75, s.rainbow);
+      ctx.globalAlpha = Math.min(0.48, s.rainbow * 0.48);
       cols.forEach((c, i) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.045;
@@ -139,14 +139,14 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // translucent cloud cushion
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
     for (let i = 0; i < 9; i++) {
       ctx.beginPath();
       ctx.arc((w / 8) * i, h + u * 0.02, u * 0.13 + (i % 2) * u * 0.03, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    drawEmoji(ctx, objRef.current, s.x, s.y, r * 2.3, s.spin > 0 ? Math.sin(s.spin * 20) * 0.2 : 0, 0.82);
+    drawEmoji(ctx, objRef.current, s.x, s.y, r * 2.3, s.spin > 0 ? Math.sin(s.spin * 20) * 0.2 : 0, 0.56);
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${tUi('twinTogether', lang)}  ${s.bumps} / ${GOAL}`, w / 2, u * 0.13, u * 0.075);
 

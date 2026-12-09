@@ -98,7 +98,7 @@ export function stepParticles(
   ctx: CanvasRenderingContext2D,
   list: Particle[],
   dt: number,
-  maxAlpha = 1,
+  maxAlpha = 0.5,
 ) {
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i];
@@ -128,12 +128,12 @@ export function drawEmoji(
   y: number,
   size: number,
   rot = 0,
-  alpha = 0.8,
+  alpha = 0.56,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
-  ctx.shadowBlur = Math.max(8, size * 0.14);
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.42)';
+  ctx.shadowBlur = Math.max(6, size * 0.11);
   ctx.translate(x, y);
   if (rot) ctx.rotate(rot);
   ctx.font = `${Math.round(size)}px ${EMOJI_FONT}`;
@@ -150,7 +150,7 @@ export function drawLabel(
   y: number,
   size: number,
   color = '#ffffff',
-  alpha = 1,
+  alpha = 0.78,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -158,7 +158,7 @@ export function drawLabel(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = Math.max(3, size / 5);
-  ctx.strokeStyle = 'rgba(15,23,42,0.75)';
+  ctx.strokeStyle = 'rgba(15,23,42,0.58)';
   ctx.lineJoin = 'round';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = color;
@@ -176,7 +176,7 @@ export function drawProgressBar(
   color: string,
 ) {
   ctx.save();
-  ctx.fillStyle = 'rgba(15,23,42,0.45)';
+  ctx.fillStyle = 'rgba(15,23,42,0.38)';
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, h / 2);
   ctx.fill();
@@ -202,13 +202,13 @@ export function handHit(hands: TwinHand[], x: number, y: number, r: number, side
 }
 
 function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, zones: SeatZones) {
-  ctx.fillStyle = 'rgba(56,189,248,0.07)';
+  ctx.fillStyle = 'rgba(56,189,248,0.04)';
   ctx.fillRect(0, 0, zones.splitX, h);
-  ctx.fillStyle = 'rgba(244,114,182,0.07)';
+  ctx.fillStyle = 'rgba(244,114,182,0.04)';
   ctx.fillRect(zones.splitX, 0, w - zones.splitX, h);
   ctx.save();
   ctx.setLineDash([10, 12]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.32)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(zones.splitX, 0);
@@ -221,13 +221,13 @@ function drawHandCursors(ctx: CanvasRenderingContext2D, hands: TwinHand[]) {
   for (const hd of hands) {
     const c = SIDE_COLOR[hd.side];
     ctx.save();
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.24;
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(hd.x, hd.y, hd.r * 0.72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.78;
-    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.restore();

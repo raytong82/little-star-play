@@ -143,19 +143,19 @@ export const ShoutRocketGame: React.FC<TwinGameProps> = (props) => {
     const ry = s.finished ? baseY - s.launch * s.launch * h * 0.9 : baseY - s.fuel * h * 0.45;
     const shake = s.level * u * 0.012;
     const rx = w / 2 + (Math.random() - 0.5) * shake * 2;
-    drawEmoji(ctx, shipRef.current, rx, ry, u * 0.4, 0, 0.84);
+    drawEmoji(ctx, shipRef.current, rx, ry, u * 0.4, 0, 0.58);
     if (!s.finished && s.level > 0.1) {
-      drawEmoji(ctx, '🔥', rx, ry + u * 0.24, u * (0.14 + s.level * 0.14), 0, 0.84);
+      drawEmoji(ctx, '🔥', rx, ry + u * 0.24, u * (0.14 + s.level * 0.14), 0, 0.58);
     }
-    drawEmoji(ctx, '🌍', w / 2, h + u * 0.18, u * 0.62, 0, 0.62);
+    drawEmoji(ctx, '🌍', w / 2, h + u * 0.18, u * 0.62, 0, 0.42);
     stepParticles(ctx, s.particles, dt);
     drawProgressBar(ctx, w / 2 - u * 0.35, h * 0.9 - u * 0.02, u * 0.7, u * 0.06, s.fuel, '#fb923c');
     drawLabel(ctx, `⛽ ${Math.round(s.fuel * 100)}%`, w / 2, u * 0.09, u * 0.075);
     drawLabel(ctx, tUi('twinShout', lang), w / 2, u * 0.2, u * 0.065);
     drawProgressBar(ctx, w * 0.04, h * 0.3, u * 0.05, h * 0.4, 0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = 'rgba(74, 222, 128, 0.75)';
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.55)';
     ctx.fillRect(w * 0.04, h * 0.7 - h * 0.4 * s.level, u * 0.05, h * 0.4 * s.level);
-    drawEmoji(ctx, '🎤', w * 0.04 + u * 0.025, h * 0.76, u * 0.1, 0, 0.84);
+    drawEmoji(ctx, '🎤', w * 0.04 + u * 0.025, h * 0.76, u * 0.1, 0, 0.6);
   };
 
   return (

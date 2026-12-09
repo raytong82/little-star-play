@@ -261,7 +261,7 @@ export const FeedMascotGame: React.FC<FeedMascotGameProps> = ({
 
         keptSnacks.push(s);
         ctx.save();
-        ctx.globalAlpha = 0.82;
+        ctx.globalAlpha = 0.58;
         ctx.font = '56px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

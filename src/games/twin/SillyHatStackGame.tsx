@@ -175,7 +175,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
 
       // Draw stack anchored above forehead
       if (ss.stack.length === 0 && !face) {
-        drawEmoji(ctx, items[0], ax, ay - u * 0.08, u * 0.24, 0, 0.5);
+        drawEmoji(ctx, items[0], ax, ay - u * 0.08, u * 0.24, 0, 0.38);
       } else {
         ss.stack.forEach((emoji, idx) => {
           const stepY = fSize * 0.44;
@@ -187,7 +187,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
             ay - (idx + 0.55) * stepY,
             fSize * 0.66,
             tilt * 0.85,
-            0.82,
+            0.58,
           );
         });
       }
@@ -215,7 +215,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
       f.y += f.vy * dt;
       f.vy += 420 * dt;
       f.rot += f.vrot * dt;
-      drawEmoji(ctx, f.emoji, f.x, f.y, f.size, f.rot, 0.82);
+      drawEmoji(ctx, f.emoji, f.x, f.y, f.size, f.rot, 0.56);
       if (f.y > h + 60) s.falling.splice(i, 1);
     }
 

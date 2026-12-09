@@ -251,13 +251,13 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
           ctx.stroke();
         }
 
-        ctx.globalAlpha = 0.88;
+        ctx.globalAlpha = 0.56;
         ctx.fillStyle = bell.color;
         ctx.beginPath();
         ctx.arc(bell.x, bell.y, r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.78;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3.5;
         ctx.stroke();

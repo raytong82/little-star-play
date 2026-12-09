@@ -83,7 +83,7 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
 
     if (s.phase === 'green') {
       // Tint sky gently on dance phase
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.12)';
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
       ctx.fillRect(0, 0, w, h);
 
       s.beatTimer += dt;
@@ -115,7 +115,7 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
         playCue('cue_red_freeze', t.lang);
       }
     } else if (s.phase === 'red') {
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
       ctx.fillRect(0, 0, w, h);
 
       const lStill = t.motion.L < 0.16;
@@ -155,9 +155,9 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
     // Center glowing traffic light badge
     const lightColor = s.phase === 'green' ? '#22c55e' : s.phase === 'red' ? '#ef4444' : '#facc15';
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.44)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
     ctx.strokeStyle = lightColor;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(t.zones.splitX, h * 0.44, u * 0.24, 0, Math.PI * 2);
     ctx.fill();
@@ -165,13 +165,13 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
     ctx.restore();
 
     if (s.phase === 'celebrate') {
-      drawEmoji(ctx, '👑', t.zones.splitX, h * 0.44, u * 0.31 * (1 + Math.sin(s.phaseTime * 10) * 0.12), 0, 0.84);
+      drawEmoji(ctx, '👑', t.zones.splitX, h * 0.44, u * 0.31 * (1 + Math.sin(s.phaseTime * 10) * 0.12), 0, 0.58);
     } else if (s.phase === 'green') {
       const danceBob = Math.sin(performance.now() / 130) * u * 0.035;
       const danceTilt = Math.sin(performance.now() / 180) * 0.22;
-      drawEmoji(ctx, buddyRef.current, t.zones.splitX, h * 0.44 + danceBob, u * 0.31, danceTilt, 0.84);
+      drawEmoji(ctx, buddyRef.current, t.zones.splitX, h * 0.44 + danceBob, u * 0.31, danceTilt, 0.58);
     } else {
-      drawEmoji(ctx, '🛑', t.zones.splitX, h * 0.44, u * 0.31, 0, 0.84);
+      drawEmoji(ctx, '🛑', t.zones.splitX, h * 0.44, u * 0.31, 0, 0.58);
     }
 
     // Per-half motion / freeze feedback icons
@@ -180,11 +180,11 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
       const moving = t.motion[side] >= 0.16;
       if (s.phase === 'green') {
         const jump = t.motion[side] > 0.12 ? Math.abs(Math.sin(performance.now() / 110)) * u * 0.05 : 0;
-        drawEmoji(ctx, t.motion[side] > 0.12 ? '✨' : '🎵', cx, t.zones.seatY - jump, u * 0.26, 0, 0.84);
+        drawEmoji(ctx, t.motion[side] > 0.12 ? '✨' : '🎵', cx, t.zones.seatY - jump, u * 0.26, 0, 0.56);
       } else if (s.phase === 'red') {
-        drawEmoji(ctx, moving ? '〰️' : '🧊', cx, t.zones.seatY, u * 0.26, 0, 0.84);
+        drawEmoji(ctx, moving ? '〰️' : '🧊', cx, t.zones.seatY, u * 0.26, 0, 0.56);
       } else {
-        drawEmoji(ctx, '⭐', cx, t.zones.seatY, u * 0.26, 0, 0.84);
+        drawEmoji(ctx, '⭐', cx, t.zones.seatY, u * 0.26, 0, 0.56);
       }
     });
 

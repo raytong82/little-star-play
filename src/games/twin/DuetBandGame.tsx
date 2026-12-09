@@ -114,17 +114,17 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
       const side: Side = i < 2 ? 'L' : 'R';
       const hint = hintSide === side ? 0.5 + 0.5 * Math.sin(s.clock * 8) : 0;
       ctx.save();
-      ctx.globalAlpha = 0.38 + s.glow[i] * 0.38;
+      ctx.globalAlpha = 0.24 + s.glow[i] * 0.28;
       ctx.fillStyle = PAD_COLORS[i];
       ctx.beginPath();
       ctx.arc(cx, y, r * (1 + s.glow[i] * 0.2 + hint * 0.06), 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.88;
-      ctx.lineWidth = 6;
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 5;
       ctx.strokeStyle = hint > 0 ? '#fde047' : SIDE_COLOR[side];
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, set.emoji, cx, y, r * 1.25, 0, 0.82);
+      drawEmoji(ctx, set.emoji, cx, y, r * 1.25, 0, 0.58);
     }
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${set.emoji} ${s.duets} / ${GOAL} 🎶`, w / 2, u * 0.1, u * 0.08);

@@ -417,7 +417,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
     ctx.save();
     ctx.translate(x, y + bobY);
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = 0.56;
 
     if (squash > 0.01) {
       ctx.rotate(moveAngle);
@@ -425,8 +425,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       ctx.rotate(-moveAngle);
     }
 
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.45)';
+    ctx.shadowBlur = 9;
 
     if (obj === 'balloon') {
       // Wavy curly ribbon string trailing opposite velocity
@@ -860,7 +860,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       if (isLand) {
         const leftEnd = Math.min(zones.splitX, courtStart + courtSpan * 0.35);
         const g1 = ctx.createLinearGradient(courtStart, 0, leftEnd, 0);
-        g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+        g1.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
         g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = g1;
         ctx.fillRect(0, 0, zones.splitX, h);
@@ -868,7 +868,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         const rightStart = Math.max(zones.splitX, courtEnd - courtSpan * 0.35);
         const g2 = ctx.createLinearGradient(rightStart, 0, courtEnd, 0);
         g2.addColorStop(0, 'rgba(244, 114, 182, 0)');
-        g2.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
+        g2.addColorStop(1, 'rgba(244, 114, 182, 0.16)');
         ctx.fillStyle = g2;
         ctx.fillRect(zones.splitX, 0, w - zones.splitX, h);
 
@@ -876,7 +876,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           ctx.save();
           ctx.setLineDash([6, 8]);
           ctx.lineWidth = 2;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
           ctx.beginPath();
           ctx.moveTo(courtStart, 12);
           ctx.lineTo(courtStart, h - 12);
@@ -887,14 +887,14 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         }
       } else {
         const g1 = ctx.createLinearGradient(0, 0, 0, h * 0.35);
-        g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+        g1.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
         g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = g1;
         ctx.fillRect(0, 0, w, h * 0.35);
 
         const g2 = ctx.createLinearGradient(0, h * 0.65, 0, h);
         g2.addColorStop(0, 'rgba(244, 114, 182, 0)');
-        g2.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
+        g2.addColorStop(1, 'rgba(244, 114, 182, 0.16)');
         ctx.fillStyle = g2;
         ctx.fillRect(0, h * 0.65, w, h * 0.35);
       }
@@ -904,25 +904,25 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         ctx.lineWidth = 4;
         ctx.setLineDash([8, 8]);
         if (isLand) {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
           ctx.beginPath();
           ctx.moveTo(courtStart + 6, 10);
           ctx.lineTo(courtStart + 6, h - 10);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
           ctx.beginPath();
           ctx.moveTo(courtEnd - 6, 10);
           ctx.lineTo(courtEnd - 6, h - 10);
           ctx.stroke();
         } else {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
           ctx.beginPath();
           ctx.moveTo(10, 6);
           ctx.lineTo(w - 10, 6);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
           ctx.beginPath();
           ctx.moveTo(10, h - 6);
           ctx.lineTo(w - 10, h - 6);
@@ -934,10 +934,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       // 2. Crisp center net line + center circle with soft dark shadow
       const netX = isLand ? zones.splitX : w / 2;
       ctx.save();
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.38)';
       ctx.shadowBlur = 4;
       ctx.setLineDash([10, 10]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       if (isLand) {
@@ -951,7 +951,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.arc(netX, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
       ctx.stroke();
       ctx.restore();
 
@@ -981,14 +981,14 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         // Clear top-left/top-right floating controls on compact phone landscape screens
         const scoreY = h <= 500 ? 58 : 22;
         const scoreCenter = Math.max(145, Math.min(w - 145, zones.splitX));
-        drawScoreBadge(scoreCenter - 92, scoreY, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
-        drawScoreBadge(scoreCenter, scoreY, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
-        drawScoreBadge(scoreCenter + 92, scoreY, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
+        drawScoreBadge(scoreCenter - 92, scoreY, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.65)', '#7dd3fc');
+        drawScoreBadge(scoreCenter, scoreY, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.65)', '#fef08a');
+        drawScoreBadge(scoreCenter + 92, scoreY, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.65)', '#f9a8d4');
       } else {
         // Centered along the net line in portrait so top banner stays unobstructed
-        drawScoreBadge(w * 0.2, h * 0.5 - 20, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
-        drawScoreBadge(w * 0.5, h * 0.5 - 20, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
-        drawScoreBadge(w * 0.8, h * 0.5 + 20, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
+        drawScoreBadge(w * 0.2, h * 0.5 - 20, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.65)', '#7dd3fc');
+        drawScoreBadge(w * 0.5, h * 0.5 - 20, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.65)', '#fef08a');
+        drawScoreBadge(w * 0.8, h * 0.5 + 20, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.65)', '#f9a8d4');
       }
 
       // 4. AR Magic Hand Auras on camera
@@ -1002,7 +1002,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           hand.palmY,
           hand.radius * 1.1,
         );
-        grad.addColorStop(0, isBlue ? 'rgba(56, 189, 248, 0.58)' : 'rgba(244, 114, 182, 0.58)');
+        grad.addColorStop(0, isBlue ? 'rgba(56, 189, 248, 0.36)' : 'rgba(244, 114, 182, 0.36)');
         grad.addColorStop(1, isBlue ? 'rgba(56, 189, 248, 0)' : 'rgba(244, 114, 182, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1011,7 +1011,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
         ctx.beginPath();
         ctx.arc(hand.palmX, hand.palmY, hand.radius * 0.85, 0, Math.PI * 2);
-        ctx.strokeStyle = isBlue ? 'rgba(125, 211, 252, 0.85)' : 'rgba(249, 168, 212, 0.85)';
+        ctx.strokeStyle = isBlue ? 'rgba(125, 211, 252, 0.58)' : 'rgba(249, 168, 212, 0.58)';
         ctx.lineWidth = 3;
         ctx.stroke();
 

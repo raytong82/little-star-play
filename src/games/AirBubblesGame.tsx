@@ -234,19 +234,19 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
 
           // Render glossy bubble
           ctx.save();
-          ctx.globalAlpha = 0.72;
+          ctx.globalAlpha = 0.46;
           ctx.fillStyle = b.color;
           ctx.beginPath();
           ctx.arc(drawX, b.y, b.r, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.globalAlpha = 0.95;
+          ctx.globalAlpha = 0.65;
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 3;
           ctx.stroke();
 
           // Specular shine
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
           ctx.beginPath();
           ctx.arc(drawX - b.r * 0.34, b.y - b.r * 0.34, b.r * 0.22, 0, Math.PI * 2);
           ctx.fill();
@@ -272,7 +272,7 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
         const p = sp.ageMs / sp.maxAgeMs;
         const ringR = 16 + p * 44;
         ctx.save();
-        ctx.globalAlpha = 1 - p;
+        ctx.globalAlpha = (1 - p) * 0.65;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -295,8 +295,8 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
       // Render glowing magic halos on active fingertips
       for (const hp of activeHands) {
         ctx.save();
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
-        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.58)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(hp.x, hp.y, 11, 0, Math.PI * 2);

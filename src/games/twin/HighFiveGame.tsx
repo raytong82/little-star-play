@@ -87,8 +87,8 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     s.success = Math.max(0, s.success - dt);
     const pulse = 1 + Math.sin(performance.now() / 260) * 0.06 + s.success * 0.25;
     ctx.save();
-    ctx.fillStyle = both ? 'rgba(250,204,21,0.26)' : 'rgba(255,255,255,0.14)';
-    ctx.strokeStyle = both ? '#facc15' : 'rgba(255,255,255,0.75)';
+    ctx.fillStyle = both ? 'rgba(250,204,21,0.18)' : 'rgba(255,255,255,0.10)';
+    ctx.strokeStyle = both ? 'rgba(250,204,21,0.72)' : 'rgba(255,255,255,0.52)';
     ctx.lineWidth = 5;
     ctx.setLineDash([14, 10]);
     ctx.beginPath();
@@ -96,15 +96,15 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    drawEmoji(ctx, '⭐', t.zones.splitX, t.zones.seatY, u * 0.44 * pulse, Math.sin(performance.now() / 700) * 0.2, 0.82);
-    drawEmoji(ctx, '👋', zx - u * 0.02, h * 0.18, u * 0.16, -0.3, leftIn ? 0.9 : 0.45);
-    drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.16, 0.3, rightIn ? 0.9 : 0.45);
+    drawEmoji(ctx, '⭐', t.zones.splitX, t.zones.seatY, u * 0.44 * pulse, Math.sin(performance.now() / 700) * 0.2, 0.56);
+    drawEmoji(ctx, '👋', zx - u * 0.02, h * 0.18, u * 0.16, -0.3, leftIn ? 0.68 : 0.35);
+    drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.16, 0.3, rightIn ? 0.68 : 0.35);
     drawProgressBar(ctx, w / 2 - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');
 
     // animal parade
     s.parade.forEach((p, i) => {
       p.x = Math.min(w - u * 0.15 - i * u * 0.22, p.x + dt * w * 0.12);
-      drawEmoji(ctx, p.emoji, p.x, h * 0.91 - Math.abs(Math.sin(performance.now() / 220 + i)) * u * 0.05, u * 0.2, 0, 0.84);
+      drawEmoji(ctx, p.emoji, p.x, h * 0.91 - Math.abs(Math.sin(performance.now() / 220 + i)) * u * 0.05, u * 0.2, 0, 0.6);
     });
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${s.parade.length} / ${GOAL} 🐾`, w / 2, u * 0.08, u * 0.075);
