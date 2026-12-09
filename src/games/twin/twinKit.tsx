@@ -89,7 +89,12 @@ export function burst(list: Particle[], x: number, y: number, n: number, colors:
   if (list.length > 160) list.splice(0, list.length - 160);
 }
 
-export function stepParticles(ctx: CanvasRenderingContext2D, list: Particle[], dt: number) {
+export function stepParticles(
+  ctx: CanvasRenderingContext2D,
+  list: Particle[],
+  dt: number,
+  maxAlpha = 1,
+) {
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i];
     p.x += p.vx * dt;
@@ -100,7 +105,7 @@ export function stepParticles(ctx: CanvasRenderingContext2D, list: Particle[], d
       list.splice(i, 1);
       continue;
     }
-    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.globalAlpha = Math.max(0, p.life) * maxAlpha;
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -140,8 +145,10 @@ export function drawLabel(
   y: number,
   size: number,
   color = '#ffffff',
+  alpha = 1,
 ) {
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.font = `900 ${Math.round(size)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

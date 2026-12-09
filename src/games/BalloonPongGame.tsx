@@ -209,6 +209,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const [modelRetryKey, setModelRetryKey] = useState(0);
   const [winner, setWinner] = useState<'blue' | 'pink' | null>(null);
   const [finalBestRally, setFinalBestRally] = useState(0);
+  const [autoBounce, setAutoBounce] = useState(false);
 
   const handLandmarkerRef = useRef<HandLandmarker | null>(null);
   const detectedHandsRef = useRef<DetectedHand[]>([]);
@@ -218,6 +219,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const isLandscapeRef = useRef<boolean>(isLandscape);
   const selectedObjectRef = useRef<PongObjectId>(selectedObject);
   const speedLevelRef = useRef<SpeedLevel>(speedLevel);
+  const autoBounceRef = useRef(autoBounce);
   const winnerRef = useRef<'blue' | 'pink' | null>(null);
   const langRef = useRef(lang);
   const stateRef = useRef<PongRuntimeState>(createInitialRuntime());
@@ -229,6 +231,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   useEffect(() => {
     speedLevelRef.current = speedLevel;
   }, [speedLevel]);
+
+  useEffect(() => {
+    autoBounceRef.current = autoBounce;
+  }, [autoBounce]);
 
   useEffect(() => {
     winnerRef.current = winner;
@@ -775,12 +781,16 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             }
           }
 
-          // Hands-free safety net for toddlers ~1m away: if the camera cannot see anyone on the
-          // defending side, a soft cloud bounce saves the ball just before it leaves the court.
-          if (st.hitCooldown <= 0) {
+          // Optional Auto-Bounce assist: when enabled, a soft bumper bounces the object back
+          // before it exits. When disabled, players must lift hands or the opponent scores!
+          if (autoBounceRef.current && st.hitCooldown <= 0) {
             const defender: 'blue' | 'pink' | null =
-              st.longDir === -1 && st.longPos < 0.05 ? 'blue' : st.longDir === 1 && st.longPos > 0.95 ? 'pink' : null;
-            if (defender && !freshHands.some((hd) => hd.side === defender)) {
+              st.longDir === -1 && st.longPos < 0.06
+                ? 'blue'
+                : st.longDir === 1 && st.longPos > 0.94
+                  ? 'pink'
+                  : null;
+            if (defender) {
               const bx = isLand ? st.longPos * w : st.crossPos * w;
               const by = isLand ? st.crossPos * h : st.longPos * h;
               triggerBounceHit(st, bx, by, isLand ? by : bx, isLand ? by : bx, ballRadiusPx, defender);
@@ -856,6 +866,38 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         ctx.fillRect(0, h * 0.65, w, h * 0.35);
       }
 
+      if (autoBounceRef.current) {
+        ctx.save();
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 8]);
+        if (isLand) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(6, 10);
+          ctx.lineTo(6, h - 10);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(w - 6, 10);
+          ctx.lineTo(w - 6, h - 10);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(10, 6);
+          ctx.lineTo(w - 10, 6);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(10, h - 6);
+          ctx.lineTo(w - 10, h - 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // 2. Crisp center net line + center circle with soft dark shadow
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
@@ -902,10 +944,11 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       };
 
       if (isLand) {
-        // Centered at top, clear of top-left statusBanner and top-right flip-camera button
-        drawScoreBadge(w * 0.5 - 92, 22, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
-        drawScoreBadge(w * 0.5, 22, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
-        drawScoreBadge(w * 0.5 + 92, 22, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
+        // Clear top-left/top-right floating controls on compact phone landscape screens
+        const scoreY = h <= 500 ? 58 : 22;
+        drawScoreBadge(w * 0.5 - 92, scoreY, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
+        drawScoreBadge(w * 0.5, scoreY, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
+        drawScoreBadge(w * 0.5 + 92, scoreY, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
       } else {
         // Centered along the net line in portrait so top banner stays unobstructed
         drawScoreBadge(w * 0.2, h * 0.5 - 20, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
@@ -1037,7 +1080,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       if (st.servePause > 0 || st.hitCooldown > 0) return;
 
       const isLand = width >= height;
-      const ballRadiusPx = Math.max(26, Math.min(44, Math.min(width, height) * 0.095));
+      const ballRadiusPx = Math.max(36, Math.min(64, Math.min(width, height) * 0.145));
       const ballX = isLand ? st.longPos * width : st.crossPos * width;
       const ballY = isLand ? st.crossPos * height : st.longPos * height;
       const dist = Math.hypot(x - ballX, y - ballY);
@@ -1134,6 +1177,25 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           +
         </button>
       </div>
+
+      <button
+        type="button"
+        aria-pressed={autoBounce}
+        aria-label={tUi('pongAutoBounceTitle', lang)}
+        title={tUi('pongAutoBounceTitle', lang)}
+        onClick={() => {
+          playPop(autoBounce ? 1 : 3);
+          setAutoBounce((v) => !v);
+        }}
+        className={`kid-btn flex items-center justify-center gap-1 h-8 sm:h-9 px-2 sm:px-2.5 rounded-2xl border-2 font-black text-xs cursor-pointer shrink-0 transition-all ${
+          autoBounce
+            ? 'bg-sky-500 text-white border-sky-600 shadow'
+            : 'bg-white/90 hover:bg-sky-50 text-slate-600 border-slate-300'
+        }`}
+      >
+        <span>🛡️</span>
+        <span className="hidden sm:inline">{tUi('pongAutoBounce', lang)}</span>
+      </button>
 
       <button
         type="button"

@@ -6,6 +6,7 @@ import { playPop } from '../audio/sfx';
 import { SimpleLandmark } from '../vision/mediapipeLoader';
 import { FrameMapper } from './CameraMatchStage';
 import { useIsCompactLandscape } from '../hooks/useWakeLock';
+import { useFullscreen } from '../hooks/useFullscreen';
 
 interface FullCameraCanvasStageProps {
   headerLeft: React.ReactNode;
@@ -65,18 +66,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const canFullscreen =
-    typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
 
   useEffect(() => {
     onDetectRef.current = onDetectFrame;
@@ -226,28 +216,23 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
     onCanvasPointerDown(x, y, canvas.width, canvas.height);
   };
 
-  const toggleFullscreen = async () => {
+  const handleToggleFullscreen = () => {
     playPop(2);
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen denial on unsupported browsers
-    }
+    toggleFullscreen();
   };
+
+  const fsLabel = isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang);
 
   const fullscreenAndFlipBtns = (
     <>
       {canFullscreen && (
         <button
           type="button"
-          onClick={toggleFullscreen}
+          onClick={handleToggleFullscreen}
           className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
-          title={tUi('toggleFullscreen', lang)}
-          aria-label={tUi('toggleFullscreen', lang)}
+          title={fsLabel}
+          aria-label={fsLabel}
+          aria-pressed={isFullscreen}
         >
           {isFullscreen ? (
             <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" />

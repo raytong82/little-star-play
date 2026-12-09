@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Star, Volume2, VolumeX, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Maximize2, Minimize2, Star, Volume2, VolumeX, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
+import { useFullscreen } from '../hooks/useFullscreen';
 
 interface TopBarProps {
   showBack: boolean;
@@ -22,6 +23,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   modeSelector,
 }) => {
   const { lang, muted, setLanguage, toggleMute, replayPrompt, currentPrompt } = useLanguage();
+  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
 
   return (
     <header
@@ -127,6 +129,34 @@ export const TopBar: React.FC<TopBarProps> = ({
             EN
           </button>
         </div>
+
+        {/* Fullscreen Toggle (Main Page) */}
+        {!showBack && canFullscreen && (
+          <button
+            type="button"
+            onClick={() => {
+              playPop(2);
+              toggleFullscreen();
+            }}
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
+            title={isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
+            className={`kid-btn flex items-center justify-center gap-1 rounded-xl sm:rounded-2xl border-2 cursor-pointer shrink-0 h-9 sm:h-11 px-2 sm:px-2.5 md:px-3 transition-all ${
+              isFullscreen
+                ? 'bg-teal-500 text-white border-teal-600 shadow'
+                : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-sky-300'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            ) : (
+              <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            )}
+            <span className="hidden md:inline font-black text-xs sm:text-sm whitespace-nowrap">
+              {isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
+            </span>
+          </button>
+        )}
 
         {/* Mute Toggle */}
         <button

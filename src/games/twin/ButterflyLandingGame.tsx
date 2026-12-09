@@ -168,7 +168,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
 
     // Center glowing calm flower (also hosts auto-help landings)
     const flowerPulse = 1 + (s.flowerBoost > 0 ? 0.22 : Math.sin(s.clock * 2) * 0.04);
-    drawEmoji(ctx, '🌸', w / 2, h * 0.62, u * 0.28 * flowerPulse, 0, 0.8);
+    drawEmoji(ctx, '🌸', w / 2, h * 0.62, u * 0.28 * flowerPulse, 0, 0.5);
     if (s.idle > 10 && !doneRef.current) {
       s.idle = 0;
       s.flowerBoost = 1.6;
@@ -185,7 +185,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
       const c = s[side];
       if (c.ring > 0.02) {
         ctx.save();
-        ctx.strokeStyle = '#fde047';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.arc(c.x, c.y, u * 0.16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.ring));
@@ -193,12 +193,12 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
         ctx.restore();
       }
       const flap = c.perched > 0 ? Math.sin(s.clock * 5) * 0.08 : Math.sin(s.clock * 14 + c.angleOffset) * 0.22;
-      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.29, flap, 0.84);
+      drawEmoji(ctx, critterRef.current, c.x, c.y, u * 0.29, flap, 0.58);
     });
 
-    stepParticles(ctx, s.particles, dt);
-    drawLabel(ctx, `${Math.min(s.landings, GOAL)} / ${GOAL} 🌸`, w / 2, u * 0.1, u * 0.08);
-    drawLabel(ctx, tUi('twinStillHint', lang), w / 2, h * 0.88, u * 0.065, '#fde047');
+    stepParticles(ctx, s.particles, dt, 0.55);
+    drawLabel(ctx, `${Math.min(s.landings, GOAL)} / ${GOAL} 🌸`, w / 2, u * 0.1, u * 0.08, '#ffffff', 0.82);
+    drawLabel(ctx, tUi('twinStillHint', lang), w / 2, h * 0.88, u * 0.065, '#fde047', 0.72);
 
     if (s.landings >= GOAL && !doneRef.current) {
       doneRef.current = true;
