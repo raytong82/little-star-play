@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playPop, playSuccessChime } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -97,7 +96,7 @@ export const FaceTwinsGame: React.FC<TwinGameProps> = (props) => {
     if (s.bridge > 0) {
       const cols = ['#ef4444', '#f97316', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
       ctx.save();
-      ctx.globalAlpha = Math.min(0.75, s.bridge) * getArObjectOpacity();
+      ctx.globalAlpha = Math.min(0.75, s.bridge);
       cols.forEach((c, i) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.04;

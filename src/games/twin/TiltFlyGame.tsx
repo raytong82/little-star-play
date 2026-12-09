@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playNote, playPop } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -143,11 +142,10 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Draw Left & Right piloted vehicles
-    const ringAlpha = 0.85 * getArObjectOpacity();
     (['L', 'R'] as Side[]).forEach((side) => {
       const vx = s.x[side];
       ctx.save();
-      ctx.globalAlpha = ringAlpha;
+      ctx.globalAlpha = 0.85;
       ctx.strokeStyle = SIDE_COLOR[side];
       ctx.lineWidth = 4;
       ctx.beginPath();

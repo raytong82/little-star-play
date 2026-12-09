@@ -12,7 +12,6 @@ import { playChomp, playSuccessChime } from '../audio/sfx';
 import { playVoice } from '../audio/audioManager';
 import { SimpleLandmark, createFaceLandmarker } from '../vision/mediapipeLoader';
 import { BlendshapeCategory, getMouthMetrics } from '../vision/faceMatcher';
-import { getArObjectOpacity } from '../storage/arOpacityStore';
 
 interface FeedMascotGameProps {
   mascot: MascotId;
@@ -262,7 +261,6 @@ export const FeedMascotGame: React.FC<FeedMascotGameProps> = ({
 
         keptSnacks.push(s);
         ctx.save();
-        ctx.globalAlpha = getArObjectOpacity();
         ctx.font = '56px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -279,7 +277,7 @@ export const FeedMascotGame: React.FC<FeedMascotGameProps> = ({
         nextBursts.push(b);
         const p = b.ageMs / 550;
         ctx.save();
-        ctx.globalAlpha = (1 - p) * getArObjectOpacity();
+        ctx.globalAlpha = 1 - p;
         ctx.font = 'bold 26px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#facc15';

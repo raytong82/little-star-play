@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playPop, playBlowSparkle } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -180,8 +179,7 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
     }
 
     const frac = s.count / (COLS * ROWS);
-    const op = getArObjectOpacity();
-    ctx.globalAlpha = (s.finished ? s.fade : 1) * 0.72 * op;
+    ctx.globalAlpha = (s.finished ? s.fade : 1) * 0.72;
     if (s.cover) ctx.drawImage(s.cover, 0, 0);
     ctx.globalAlpha = 1;
     if (s.idle > 6 && !s.finished) {

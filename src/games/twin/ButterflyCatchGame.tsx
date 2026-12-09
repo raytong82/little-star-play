@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playBlowSparkle, playFanfare, playNote, playPop, playSuccessChime } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -247,28 +246,25 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
         continue;
       }
 
-      // Render vivid glow + critter scaled by configured AR visibility
-      const op = getArObjectOpacity();
+      // Render vivid glow + critter (canvas CSS opacity controls AR visibility)
       const size = u * (c.bonus ? 0.31 : 0.25);
       ctx.save();
       const pulse = c.bonus ? 1 + Math.sin(s.clock * 7 + c.phase) * 0.1 : 1;
-      const haloAlpha = (c.bonus ? 0.34 : 0.26) * op;
+      const haloAlpha = c.bonus ? 0.34 : 0.26;
       const haloColor = c.bonus
-        ? `rgba(250, 204, 21, ${haloAlpha.toFixed(2)})`
+        ? `rgba(250, 204, 21, ${haloAlpha})`
         : activeTheme.id === '🫧'
-          ? `rgba(125, 211, 252, ${haloAlpha.toFixed(2)})`
+          ? `rgba(125, 211, 252, ${haloAlpha})`
           : activeTheme.id === '✨'
-            ? `rgba(253, 224, 71, ${haloAlpha.toFixed(2)})`
-            : `rgba(255, 255, 255, ${haloAlpha.toFixed(2)})`;
+            ? `rgba(253, 224, 71, ${haloAlpha})`
+            : `rgba(255, 255, 255, ${haloAlpha})`;
       ctx.fillStyle = haloColor;
       ctx.beginPath();
       ctx.arc(c.x, c.y, size * 0.54 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
       if (activeTheme.id === '🫧' || c.bonus) {
-        ctx.strokeStyle = c.bonus
-          ? `rgba(253, 224, 71, ${(0.72 * op).toFixed(2)})`
-          : `rgba(255, 255, 255, ${(0.55 * op).toFixed(2)})`;
+        ctx.strokeStyle = c.bonus ? 'rgba(253, 224, 71, 0.72)' : 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }

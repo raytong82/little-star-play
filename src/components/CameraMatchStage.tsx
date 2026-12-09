@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
 import { SimpleLandmark } from '../vision/mediapipeLoader';
+import { useArOpacity } from '../storage/arOpacityStore';
 
 export interface FrameMapper {
   toCanvas: (lm: SimpleLandmark) => { x: number; y: number };
@@ -76,6 +77,7 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
+  const { arOpacityPct } = useArOpacity();
 
   useEffect(() => {
     onFrameRef.current = onFrame;
@@ -301,11 +303,17 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
 
           <canvas
             ref={canvasRef}
+            data-ar-opacity={arOpacityPct}
+            style={{ opacity: arOpacityPct / 100 }}
             className="absolute inset-0 w-full h-full pointer-events-none"
           />
 
           {centerOverlay && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+            <div
+              data-ar-opacity={arOpacityPct}
+              style={{ opacity: arOpacityPct / 100 }}
+              className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"
+            >
               {centerOverlay}
             </div>
           )}

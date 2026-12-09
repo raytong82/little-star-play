@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playNote, playPop, playRinseSplash } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -126,12 +125,11 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
 
     // Water / sky band along bottom
     const vEmoji = vehicleRef.current;
-    const op = getArObjectOpacity();
     ctx.save();
     if (vEmoji === '🚣') {
-      ctx.fillStyle = `rgba(14, 165, 233, ${(0.2 * op).toFixed(2)})`;
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.2)';
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
-      ctx.strokeStyle = `rgba(255,255,255,${(0.65 * op).toFixed(2)})`;
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 24) {
@@ -141,9 +139,9 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
       }
       ctx.stroke();
     } else if (vEmoji === '🚂') {
-      ctx.fillStyle = `rgba(120, 53, 15, ${(0.24 * op).toFixed(2)})`;
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.24)';
       ctx.fillRect(0, h * 0.78, w, h * 0.22);
-      ctx.fillStyle = `rgba(226, 232, 240, ${(0.68 * op).toFixed(2)})`;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.68)';
       for (let i = 0; i < 10; i++) {
         const tx = ((i * w * 0.14 - (s.scroll % (w * 0.14)) + w * 1.4) % (w * 1.2)) - w * 0.1;
         ctx.fillRect(tx, h * 0.8, w * 0.06, u * 0.025);
@@ -169,7 +167,7 @@ export const RowBoatGame: React.FC<TwinGameProps> = (props) => {
     if (turbo) {
       const cols = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
       ctx.save();
-      ctx.globalAlpha = 0.75 * op;
+      ctx.globalAlpha = 0.75;
       cols.forEach((c, idx) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.018;

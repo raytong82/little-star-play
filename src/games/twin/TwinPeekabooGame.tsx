@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playPop, playSuccessChime } from '../../audio/sfx';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -171,12 +170,11 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
         ss.hiding ? 0.45 : 0.98,
       );
 
-      // Left & Right drapes for this half (scaled by AR visibility setting)
-      const op = getArObjectOpacity();
+      // Left & Right drapes for this half (canvas CSS opacity controls AR visibility)
       const panelMax = halfW * 0.48;
       const panelW = Math.max(u * 0.06, panelMax * (1 - ss.curtain * 0.85));
       ctx.save();
-      ctx.globalAlpha = 0.7 * op;
+      ctx.globalAlpha = 0.7;
       const gradL = ctx.createLinearGradient(halfX, 0, halfX + panelW, 0);
       gradL.addColorStop(0, '#991b1b');
       gradL.addColorStop(0.5, '#dc2626');
@@ -193,7 +191,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       ctx.fillRect(rx, 0, panelW, h);
 
       // Gold valance scallops across top of half
-      ctx.globalAlpha = 0.82 * op;
+      ctx.globalAlpha = 0.82;
       ctx.fillStyle = '#facc15';
       for (let i = 0; i < 6; i++) {
         ctx.beginPath();

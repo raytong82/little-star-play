@@ -11,7 +11,6 @@ import { FullCameraCanvasStage } from '../components/FullCameraCanvasStage';
 import { playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise } from '../audio/audioManager';
 import { SimpleLandmark, createHandLandmarker } from '../vision/mediapipeLoader';
-import { getArObjectOpacity } from '../storage/arOpacityStore';
 
 interface AirBubblesGameProps {
   mascot: MascotId;
@@ -234,27 +233,26 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
           keptBubbles.push(b);
 
           // Render glossy bubble
-          const op = getArObjectOpacity();
           ctx.save();
-          ctx.globalAlpha = 0.76 * op;
+          ctx.globalAlpha = 0.76;
           ctx.fillStyle = b.color;
           ctx.beginPath();
           ctx.arc(drawX, b.y, b.r, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.globalAlpha = Math.min(1, 0.95 * op + 0.12);
+          ctx.globalAlpha = 0.95;
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 3;
           ctx.stroke();
 
           // Specular shine
-          ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 * op).toFixed(2)})`;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
           ctx.beginPath();
           ctx.arc(drawX - b.r * 0.34, b.y - b.r * 0.34, b.r * 0.22, 0, Math.PI * 2);
           ctx.fill();
 
           if (b.isStar) {
-            ctx.globalAlpha = op;
+            ctx.globalAlpha = 1;
             ctx.font = `${Math.round(b.r * 0.8)}px sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -264,8 +262,6 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
         }
       }
       bubblesRef.current = keptBubbles;
-
-      const op = getArObjectOpacity();
 
       // Render pop sparkle rings
       const nextSparkles: PopSparkle[] = [];
@@ -277,7 +273,7 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
         const p = sp.ageMs / sp.maxAgeMs;
         const ringR = 16 + p * 44;
         ctx.save();
-        ctx.globalAlpha = (1 - p) * op;
+        ctx.globalAlpha = 1 - p;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -300,8 +296,8 @@ export const AirBubblesGame: React.FC<AirBubblesGameProps> = ({
       // Render glowing magic halos on active fingertips
       for (const hp of activeHands) {
         ctx.save();
-        ctx.fillStyle = `rgba(250, 204, 21, ${(0.82 * op).toFixed(2)})`;
-        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, 0.9 * op + 0.1).toFixed(2)})`;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.82)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(hp.x, hp.y, 11, 0, Math.PI * 2);

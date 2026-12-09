@@ -7,6 +7,7 @@ import { SimpleLandmark } from '../vision/mediapipeLoader';
 import { FrameMapper } from './CameraMatchStage';
 import { useIsCompactLandscape } from '../hooks/useWakeLock';
 import { useFullscreen } from '../hooks/useFullscreen';
+import { useArOpacity } from '../storage/arOpacityStore';
 
 interface FullCameraCanvasStageProps {
   headerLeft: React.ReactNode;
@@ -69,6 +70,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
   const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
+  const { arOpacityPct } = useArOpacity();
 
   useEffect(() => {
     onDetectRef.current = onDetectFrame;
@@ -296,6 +298,8 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
 
         <canvas
           ref={canvasRef}
+          data-ar-opacity={arOpacityPct}
+          style={{ opacity: arOpacityPct / 100 }}
           onPointerDown={handlePointerDown}
           className={`absolute inset-0 w-full h-full touch-none ${
             onCanvasPointerDown ? 'cursor-pointer' : 'pointer-events-none'

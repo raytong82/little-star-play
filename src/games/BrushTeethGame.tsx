@@ -15,6 +15,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { VoiceClipId, tUi, tVoice } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
+import { useArOpacity } from '../storage/arOpacityStore';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import {
@@ -115,6 +116,7 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
   onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
+  const { arOpacityPct } = useArOpacity();
   const [mode, setMode] = useState<BrushMode>('play');
   const [buddy, setBuddy] = useState<MascotId>(mascot);
   const [step, setStep] = useState<BrushStep>('paste');
@@ -925,6 +927,8 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
 
             <canvas
               ref={mirrorCanvasRef}
+              data-ar-opacity={arOpacityPct}
+              style={{ opacity: arOpacityPct / 100 }}
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
 

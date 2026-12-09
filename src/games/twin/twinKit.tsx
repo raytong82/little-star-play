@@ -11,7 +11,6 @@ import { playPop } from '../../audio/sfx';
 import { isAudioMuted, isVoiceAudioPlaying, playVoice } from '../../audio/audioManager';
 import { createFaceLandmarker, createHandLandmarker } from '../../vision/mediapipeLoader';
 import { SeatZones, computeSeatZones, useSeatFit } from '../../storage/seatFitStore';
-import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import { SeatFitOverlay } from '../../components/SeatFitOverlay';
 
 export type { SeatZones };
@@ -101,7 +100,6 @@ export function stepParticles(
   dt: number,
   maxAlpha = 0.85,
 ) {
-  const op = getArObjectOpacity();
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i];
     p.x += p.vx * dt;
@@ -112,7 +110,7 @@ export function stepParticles(
       list.splice(i, 1);
       continue;
     }
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * maxAlpha * op));
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * maxAlpha));
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -132,13 +130,23 @@ export function drawEmoji(
   rot = 0,
   alpha = 1,
 ) {
-  const op = getArObjectOpacity();
+  const a = Math.max(0.05, Math.min(1, alpha));
   ctx.save();
-  ctx.globalAlpha = Math.max(0.05, Math.min(1, alpha * op));
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
-  ctx.shadowBlur = Math.max(8, size * 0.14);
   ctx.translate(x, y);
+  // Draw a soft radial halo instead of ctx.shadowBlur so iOS Safari/WebKit
+  // never ignores ctx.globalAlpha on color-font emoji glyphs.
+  const haloR = size * 0.56;
+  const glow = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, haloR);
+  glow.addColorStop(0, `rgba(255, 255, 255, ${(0.32 * a).toFixed(3)})`);
+  glow.addColorStop(0.65, `rgba(255, 255, 255, ${(0.12 * a).toFixed(3)})`);
+  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+  ctx.fill();
+
   if (rot) ctx.rotate(rot);
+  ctx.globalAlpha = a;
   ctx.font = `${Math.round(size)}px ${EMOJI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -221,16 +229,15 @@ function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, zones: S
 }
 
 function drawHandCursors(ctx: CanvasRenderingContext2D, hands: TwinHand[]) {
-  const op = getArObjectOpacity();
   for (const hd of hands) {
     const c = SIDE_COLOR[hd.side];
     ctx.save();
-    ctx.globalAlpha = 0.32 * op;
+    ctx.globalAlpha = 0.32;
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(hd.x, hd.y, hd.r * 0.72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.72 * op;
+    ctx.globalAlpha = 0.72;
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();

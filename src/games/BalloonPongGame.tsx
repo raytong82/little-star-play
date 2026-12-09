@@ -12,7 +12,6 @@ import { playBalloonBoing, playPop, playSuccessChime } from '../audio/sfx';
 import { isAudioMuted } from '../audio/audioManager';
 import { createHandLandmarker } from '../vision/mediapipeLoader';
 import { computeSeatZones, useSeatFit } from '../storage/seatFitStore';
-import { getArObjectOpacity } from '../storage/arOpacityStore';
 
 interface BalloonPongGameProps {
   mascot: MascotId;
@@ -418,7 +417,6 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
     ctx.save();
     ctx.translate(x, y + bobY);
-    ctx.globalAlpha = getArObjectOpacity();
 
     if (squash > 0.01) {
       ctx.rotate(moveAngle);
@@ -1003,8 +1001,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           hand.palmY,
           hand.radius * 1.1,
         );
-        const op = getArObjectOpacity();
-        grad.addColorStop(0, isBlue ? `rgba(56, 189, 248, ${(0.5 * op).toFixed(2)})` : `rgba(244, 114, 182, ${(0.5 * op).toFixed(2)})`);
+        grad.addColorStop(0, isBlue ? 'rgba(56, 189, 248, 0.5)' : 'rgba(244, 114, 182, 0.5)');
         grad.addColorStop(1, isBlue ? 'rgba(56, 189, 248, 0)' : 'rgba(244, 114, 182, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1013,7 +1010,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
         ctx.beginPath();
         ctx.arc(hand.palmX, hand.palmY, hand.radius * 0.85, 0, Math.PI * 2);
-        ctx.strokeStyle = isBlue ? `rgba(125, 211, 252, ${(0.82 * op).toFixed(2)})` : `rgba(249, 168, 212, ${(0.82 * op).toFixed(2)})`;
+        ctx.strokeStyle = isBlue ? 'rgba(125, 211, 252, 0.82)' : 'rgba(249, 168, 212, 0.82)';
         ctx.lineWidth = 3;
         ctx.stroke();
 
