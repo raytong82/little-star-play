@@ -94,8 +94,10 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
 
     (['L', 'R'] as Side[]).forEach((side) => {
       const c = s[side];
-      const homeX = side === 'L' ? w * 0.25 : w * 0.75;
-      const homeY = h * 0.48;
+      const homeX = side === 'L' ? t.zones.centerL : t.zones.centerR;
+      const homeY = t.zones.seatY;
+      const sideBounds = side === 'L' ? t.zones.boundsL : t.zones.boundsR;
+      const ampX = Math.max(w * 0.08, (sideBounds[1] - sideBounds[0]) * 0.34);
       if (!c.init) {
         c.init = true;
         c.x = homeX;
@@ -145,7 +147,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
       } else {
         c.ring = Math.max(0, c.ring - dt);
         const speedMult = fastHand ? 2.8 : 1;
-        const fx = homeX + Math.sin(s.clock * 1.1 * t.speed * speedMult + c.angleOffset) * w * 0.14;
+        const fx = homeX + Math.sin(s.clock * 1.1 * t.speed * speedMult + c.angleOffset) * ampX;
         const fy = homeY + Math.sin(s.clock * 2.2 * t.speed * speedMult + c.angleOffset) * h * 0.17;
         c.x += (fx - c.x) * Math.min(1, dt * (fastHand ? 6 : 2.2));
         c.y += (fy - c.y) * Math.min(1, dt * (fastHand ? 6 : 2.2));
@@ -159,7 +161,7 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
     if (s.L.perched > 0 && s.R.perched > 0) {
       if (!s.doubleDone) {
         s.doubleDone = true;
-        burst(s.particles, w / 2, h * 0.45, 40, CONFETTI_COLORS, 260);
+        burst(s.particles, t.zones.splitX, t.zones.seatY, 40, CONFETTI_COLORS, 260);
         playSfx(() => playNote(784, 0.6));
       }
     } else {
@@ -167,13 +169,15 @@ export const ButterflyLandingGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Center glowing calm flower (also hosts auto-help landings)
+    const flowerX = t.zones.splitX;
+    const flowerY = Math.min(h * 0.78, t.zones.seatY + u * 0.1);
     const flowerPulse = 1 + (s.flowerBoost > 0 ? 0.22 : Math.sin(s.clock * 2) * 0.04);
-    drawEmoji(ctx, '🌸', w / 2, h * 0.62, u * 0.28 * flowerPulse, 0, 0.5);
+    drawEmoji(ctx, '🌸', flowerX, flowerY, u * 0.28 * flowerPulse, 0, 0.5);
     if (s.idle > 10 && !doneRef.current) {
       s.idle = 0;
       s.flowerBoost = 1.6;
       s.landings += 1;
-      burst(s.particles, w / 2, h * 0.62, 24, CONFETTI_COLORS, 190);
+      burst(s.particles, flowerX, flowerY, 24, CONFETTI_COLORS, 190);
       playSfx(() => {
         playNote(523.3 + s.landings * 40, 0.45);
         playBlowSparkle(0.5);

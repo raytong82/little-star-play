@@ -7,9 +7,11 @@ import { MascotId } from '../storage/progressStore';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { FrameMapper } from '../components/CameraMatchStage';
 import { FullCameraCanvasStage } from '../components/FullCameraCanvasStage';
+import { SeatFitOverlay } from '../components/SeatFitOverlay';
 import { playBalloonBoing, playPop, playSuccessChime } from '../audio/sfx';
 import { isAudioMuted } from '../audio/audioManager';
 import { createHandLandmarker } from '../vision/mediapipeLoader';
+import { computeSeatZones, useSeatFit } from '../storage/seatFitStore';
 
 interface BalloonPongGameProps {
   mascot: MascotId;
@@ -210,6 +212,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const [winner, setWinner] = useState<'blue' | 'pink' | null>(null);
   const [finalBestRally, setFinalBestRally] = useState(0);
   const [autoBounce, setAutoBounce] = useState(false);
+  const { seatFit, setSeatFit, applyPreset, resetSeatFit, isCustom } = useSeatFit();
+  const [seatFitOpen, setSeatFitOpen] = useState(false);
 
   const handLandmarkerRef = useRef<HandLandmarker | null>(null);
   const detectedHandsRef = useRef<DetectedHand[]>([]);
@@ -220,6 +224,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const selectedObjectRef = useRef<PongObjectId>(selectedObject);
   const speedLevelRef = useRef<SpeedLevel>(speedLevel);
   const autoBounceRef = useRef(autoBounce);
+  const seatFitRef = useRef(seatFit);
   const winnerRef = useRef<'blue' | 'pink' | null>(null);
   const langRef = useRef(lang);
   const stateRef = useRef<PongRuntimeState>(createInitialRuntime());
@@ -235,6 +240,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   useEffect(() => {
     autoBounceRef.current = autoBounce;
   }, [autoBounce]);
+
+  useEffect(() => {
+    seatFitRef.current = seatFit;
+  }, [seatFit]);
 
   useEffect(() => {
     winnerRef.current = winner;
@@ -344,6 +353,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         const res = lm.detectForVideo(video, timestampMs);
         const now = performance.now();
         const isLand = mapper.width >= mapper.height;
+        const splitNorm = (seatFitRef.current.leftX + seatFitRef.current.rightX) / 2;
         const mappedHands: DetectedHand[] = [];
 
         if (res.landmarks && res.landmarks.length > 0) {
@@ -355,7 +365,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             const radius = Math.max(46, Math.min(92, span * 0.9));
             const points = HAND_KEY_INDICES.map((idx) => mapper.toCanvas(hand[idx]));
             const side: 'blue' | 'pink' = (
-              isLand ? palm.x < mapper.width * 0.5 : palm.y < mapper.height * 0.5
+              isLand ? palm.x < mapper.width * splitNorm : palm.y < mapper.height * 0.5
             )
               ? 'blue'
               : 'pink';
@@ -647,9 +657,16 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         setIsLandscape(isLand);
       }
 
+      const zones = computeSeatZones(seatFitRef.current, w, h);
+      const courtStart = isLand ? zones.courtLeft : 0;
+      const courtEnd = isLand ? zones.courtRight : h;
+      const courtSpan = Math.max(120, courtEnd - courtStart);
+      const mapX = (lp: number, cp: number) => (isLand ? courtStart + lp * courtSpan : cp * w);
+      const mapY = (lp: number, cp: number) => (isLand ? cp * h : lp * h);
+
       const dt = Math.min(deltaMs / 1000, 0.05);
       const now = performance.now();
-      const longPx = isLand ? w : h;
+      const longPx = courtSpan;
       const crossPx = isLand ? h : w;
       const ballRadiusPx = Math.max(36, Math.min(64, Math.min(w, h) * 0.145));
       const rLong = ballRadiusPx / longPx;
@@ -729,24 +746,24 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             st.crossPos = rCross;
             st.angleRad = Math.abs(st.angleRad);
             st.squash = Math.max(st.squash, 0.16);
-            const wx = isLand ? st.longPos * w : ballRadiusPx;
-            const wy = isLand ? ballRadiusPx : st.longPos * h;
+            const wx = isLand ? mapX(st.longPos, st.crossPos) : ballRadiusPx;
+            const wy = isLand ? ballRadiusPx : mapY(st.longPos, st.crossPos);
             spawnParticles(st.particles, wx, wy, 5, ['#38bdf8', '#fde047', '#ffffff']);
             if (!isAudioMuted()) playPop(0);
           } else if (st.crossPos + rCross > 1) {
             st.crossPos = 1 - rCross;
             st.angleRad = -Math.abs(st.angleRad);
             st.squash = Math.max(st.squash, 0.16);
-            const wx = isLand ? st.longPos * w : w - ballRadiusPx;
-            const wy = isLand ? h - ballRadiusPx : st.longPos * h;
+            const wx = isLand ? mapX(st.longPos, st.crossPos) : w - ballRadiusPx;
+            const wy = isLand ? h - ballRadiusPx : mapY(st.longPos, st.crossPos);
             spawnParticles(st.particles, wx, wy, 5, ['#38bdf8', '#fde047', '#ffffff']);
             if (!isAudioMuted()) playPop(0);
           }
 
           // On-camera hand hit detection (Blue hits incoming left/top, Pink hits incoming right/bottom)
           if (st.hitCooldown <= 0) {
-            const ballX = isLand ? st.longPos * w : st.crossPos * w;
-            const ballY = isLand ? st.crossPos * h : st.longPos * h;
+            const ballX = mapX(st.longPos, st.crossPos);
+            const ballY = mapY(st.longPos, st.crossPos);
             const ballCrossPx = isLand ? ballY : ballX;
 
             for (const hand of freshHands) {
@@ -791,8 +808,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
                   ? 'pink'
                   : null;
             if (defender) {
-              const bx = isLand ? st.longPos * w : st.crossPos * w;
-              const by = isLand ? st.crossPos * h : st.longPos * h;
+              const bx = mapX(st.longPos, st.crossPos);
+              const by = mapY(st.longPos, st.crossPos);
               triggerBounceHit(st, bx, by, isLand ? by : bx, isLand ? by : bx, ballRadiusPx, defender);
             }
           }
@@ -806,7 +823,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
               st.p2Score += 1;
             }
 
-            const sx = isLand ? (scorer === 'blue' ? w * 0.85 : w * 0.15) : w * 0.5;
+            const sx = isLand ? courtStart + courtSpan * (scorer === 'blue' ? 0.85 : 0.15) : w * 0.5;
             const sy = isLand ? h * 0.5 : scorer === 'blue' ? h * 0.85 : h * 0.15;
             spawnParticles(
               st.particles,
@@ -841,17 +858,33 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       // --- Render Translucent AR Overlays over Live Camera Feed ---
       // 1. Subtle side edge vignettes (keep camera center crystal clear)
       if (isLand) {
-        const g1 = ctx.createLinearGradient(0, 0, w * 0.35, 0);
+        const leftEnd = Math.min(zones.splitX, courtStart + courtSpan * 0.35);
+        const g1 = ctx.createLinearGradient(courtStart, 0, leftEnd, 0);
         g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
         g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w * 0.35, h);
+        ctx.fillRect(0, 0, zones.splitX, h);
 
-        const g2 = ctx.createLinearGradient(w * 0.65, 0, w, 0);
+        const rightStart = Math.max(zones.splitX, courtEnd - courtSpan * 0.35);
+        const g2 = ctx.createLinearGradient(rightStart, 0, courtEnd, 0);
         g2.addColorStop(0, 'rgba(244, 114, 182, 0)');
         g2.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
         ctx.fillStyle = g2;
-        ctx.fillRect(w * 0.65, 0, w * 0.35, h);
+        ctx.fillRect(zones.splitX, 0, w - zones.splitX, h);
+
+        if (zones.courtLeftNorm > 0.07 || zones.courtRightNorm < 0.93) {
+          ctx.save();
+          ctx.setLineDash([6, 8]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+          ctx.beginPath();
+          ctx.moveTo(courtStart, 12);
+          ctx.lineTo(courtStart, h - 12);
+          ctx.moveTo(courtEnd, 12);
+          ctx.lineTo(courtEnd, h - 12);
+          ctx.stroke();
+          ctx.restore();
+        }
       } else {
         const g1 = ctx.createLinearGradient(0, 0, 0, h * 0.35);
         g1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
@@ -873,14 +906,14 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         if (isLand) {
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
           ctx.beginPath();
-          ctx.moveTo(6, 10);
-          ctx.lineTo(6, h - 10);
+          ctx.moveTo(courtStart + 6, 10);
+          ctx.lineTo(courtStart + 6, h - 10);
           ctx.stroke();
 
           ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
           ctx.beginPath();
-          ctx.moveTo(w - 6, 10);
-          ctx.lineTo(w - 6, h - 10);
+          ctx.moveTo(courtEnd - 6, 10);
+          ctx.lineTo(courtEnd - 6, h - 10);
           ctx.stroke();
         } else {
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
@@ -899,6 +932,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       }
 
       // 2. Crisp center net line + center circle with soft dark shadow
+      const netX = isLand ? zones.splitX : w / 2;
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
       ctx.shadowBlur = 4;
@@ -907,8 +941,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       ctx.lineWidth = 3;
       ctx.beginPath();
       if (isLand) {
-        ctx.moveTo(w / 2, 12);
-        ctx.lineTo(w / 2, h - 12);
+        ctx.moveTo(netX, 12);
+        ctx.lineTo(netX, h - 12);
       } else {
         ctx.moveTo(12, h / 2);
         ctx.lineTo(w - 12, h / 2);
@@ -916,7 +950,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2);
+      ctx.arc(netX, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
       ctx.stroke();
       ctx.restore();
@@ -946,9 +980,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       if (isLand) {
         // Clear top-left/top-right floating controls on compact phone landscape screens
         const scoreY = h <= 500 ? 58 : 22;
-        drawScoreBadge(w * 0.5 - 92, scoreY, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
-        drawScoreBadge(w * 0.5, scoreY, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
-        drawScoreBadge(w * 0.5 + 92, scoreY, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
+        const scoreCenter = Math.max(145, Math.min(w - 145, zones.splitX));
+        drawScoreBadge(scoreCenter - 92, scoreY, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
+        drawScoreBadge(scoreCenter, scoreY, `${rallyLabel} ${st.rally}`, 'rgba(15, 23, 42, 0.72)', '#fef08a');
+        drawScoreBadge(scoreCenter + 92, scoreY, `${pinkLabel} ${st.p2Score}`, 'rgba(15, 23, 42, 0.72)', '#f9a8d4');
       } else {
         // Centered along the net line in portrait so top banner stays unobstructed
         drawScoreBadge(w * 0.2, h * 0.5 - 20, `${blueLabel} ${st.p1Score}`, 'rgba(15, 23, 42, 0.72)', '#7dd3fc');
@@ -1004,8 +1039,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       // 6. Trail & particles
       const activeObj = selectedObjectRef.current;
       st.trail.forEach((tp) => {
-        const tx = isLand ? tp.longPos * w : tp.crossPos * w;
-        const ty = isLand ? tp.crossPos * h : tp.longPos * h;
+        const tx = mapX(tp.longPos, tp.crossPos);
+        const ty = mapY(tp.longPos, tp.crossPos);
         ctx.beginPath();
         ctx.arc(tx, ty, ballRadiusPx * 0.42 * tp.life, 0, Math.PI * 2);
         ctx.fillStyle =
@@ -1028,8 +1063,8 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       });
 
       // 7. Visual Object
-      const ballX = isLand ? st.longPos * w : st.crossPos * w;
-      const ballY = isLand ? st.crossPos * h : st.longPos * h;
+      const ballX = mapX(st.longPos, st.crossPos);
+      const ballY = mapY(st.longPos, st.crossPos);
       drawObject(
         ctx,
         activeObj,
@@ -1058,14 +1093,14 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           st.pointBanner === 'blue' ? 'rgba(219, 234, 254, 0.96)' : 'rgba(252, 231, 243, 0.96)';
         ctx.strokeStyle = st.pointBanner === 'blue' ? '#3b82f6' : '#ec4899';
         ctx.lineWidth = 3.5;
-        drawRoundedRect(ctx, w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, 23);
+        drawRoundedRect(ctx, netX - bw / 2, h / 2 - bh / 2, bw, bh, 23);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = st.pointBanner === 'blue' ? '#1d4ed8' : '#be185d';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(bannerText, w / 2, h / 2 + 1);
+        ctx.fillText(bannerText, netX, h / 2 + 1);
         ctx.restore();
       }
     },
@@ -1080,11 +1115,14 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
       if (st.servePause > 0 || st.hitCooldown > 0) return;
 
       const isLand = width >= height;
+      const zones = computeSeatZones(seatFitRef.current, width, height);
+      const courtStart = isLand ? zones.courtLeft : 0;
+      const courtSpan = isLand ? Math.max(120, zones.courtRight - zones.courtLeft) : width;
       const ballRadiusPx = Math.max(36, Math.min(64, Math.min(width, height) * 0.145));
-      const ballX = isLand ? st.longPos * width : st.crossPos * width;
+      const ballX = isLand ? courtStart + st.longPos * courtSpan : st.crossPos * width;
       const ballY = isLand ? st.crossPos * height : st.longPos * height;
       const dist = Math.hypot(x - ballX, y - ballY);
-      const tapSide: 'blue' | 'pink' = (isLand ? x < width * 0.5 : y < height * 0.5) ? 'blue' : 'pink';
+      const tapSide: 'blue' | 'pink' = (isLand ? x < zones.splitX : y < height * 0.5) ? 'blue' : 'pink';
 
       const nearObject = dist <= ballRadiusPx * 2.5;
       const headingTowardTapSide =
@@ -1199,6 +1237,27 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
 
       <button
         type="button"
+        data-testid="seat-fit-btn"
+        aria-pressed={seatFitOpen}
+        aria-label={tUi('seatFitTitle', lang)}
+        title={tUi('seatFitTitle', lang)}
+        onClick={() => {
+          playPop(2);
+          setSeatFitOpen((v) => !v);
+        }}
+        className={`kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl border-2 cursor-pointer shrink-0 transition-all ${
+          seatFitOpen
+            ? 'bg-sky-500 text-white border-sky-600 shadow'
+            : isCustom
+              ? 'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900'
+              : 'bg-white/90 hover:bg-sky-50 border-sky-200 text-slate-700'
+        }`}
+      >
+        <span className="text-sm sm:text-base leading-none">🪑</span>
+      </button>
+
+      <button
+        type="button"
         onClick={handleRestartMatch}
         aria-label={tUi('pongResetBtn', lang)}
         title={tUi('pongResetBtn', lang)}
@@ -1227,6 +1286,17 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         accentBorderClass="border-sky-300"
         statusBanner={statusBanner}
         edgeGlow={sideSeen}
+        stageOverlay={
+          seatFitOpen ? (
+            <SeatFitOverlay
+              seatFit={seatFit}
+              onChange={setSeatFit}
+              onApplyPreset={applyPreset}
+              onReset={resetSeatFit}
+              onClose={() => setSeatFitOpen(false)}
+            />
+          ) : undefined
+        }
         modelStatus={modelStatus}
         onRetryModel={() => setModelRetryKey((k) => k + 1)}
         paused={paused || Boolean(winner)}

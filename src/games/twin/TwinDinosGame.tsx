@@ -68,9 +68,9 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
     (['L', 'R'] as Side[]).forEach((side) => {
       const ss = s[side];
       const face = t.faces.find((f) => f.side === side);
-      const homeX = side === 'L' ? w * 0.25 : w * 0.75;
+      const homeX = side === 'L' ? t.zones.centerL : t.zones.centerR;
       const mx = face ? face.mouthX : homeX;
-      const my = face ? face.mouthY : h * 0.6;
+      const my = face ? face.mouthY : t.zones.seatY;
       ss.x += (mx - ss.x) * Math.min(1, dt * 6);
       ss.y = ss.y === 0 ? my : ss.y;
       ss.chomp = Math.max(0, ss.chomp - dt);

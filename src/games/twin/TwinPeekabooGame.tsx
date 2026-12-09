@@ -152,14 +152,14 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
     // Draw stage curtains and peeking animals on each half
     (['L', 'R'] as Side[]).forEach((side) => {
       const ss = s[side];
-      const halfX = side === 'L' ? 0 : w / 2;
-      const halfW = w / 2;
-      const cx = halfX + halfW / 2;
+      const halfX = side === 'L' ? 0 : t.zones.splitX;
+      const halfW = side === 'L' ? t.zones.splitX : w - t.zones.splitX;
+      const cx = side === 'L' ? t.zones.centerL : t.zones.centerR;
       const popScale = ss.booTimer > 0 ? 1 + Math.sin(ss.booTimer * 8) * 0.14 : 1;
 
       // Peeking animal behind curtain gap
       const animalEmoji = animalRef.current;
-      const peekY = h * 0.56 - (ss.booTimer > 0 ? u * 0.05 : 0);
+      const peekY = t.zones.seatY - (ss.booTimer > 0 ? u * 0.05 : 0);
       drawEmoji(
         ctx,
         animalEmoji,
@@ -203,7 +203,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       if (ss.booTimer > 0) {
         drawLabel(ctx, tUi('twinBoo', lang), cx, h * 0.28, u * 0.14, '#fde047');
       } else if (ss.hiding) {
-        drawLabel(ctx, '👀 ?', cx, h * 0.5, u * 0.14, '#ffffff');
+        drawLabel(ctx, '👀 ?', cx, t.zones.seatY, u * 0.14, '#ffffff');
       }
     });
 
@@ -211,7 +211,7 @@ export const TwinPeekabooGame: React.FC<TwinGameProps> = (props) => {
       drawEmoji(
         ctx,
         '🌟',
-        w / 2,
+        t.zones.splitX,
         h * 0.45,
         u * 0.5 * Math.min(1.2, s.megaTimer),
         s.clock * 2,

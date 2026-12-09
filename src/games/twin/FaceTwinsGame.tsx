@@ -82,7 +82,7 @@ export const FaceTwinsGame: React.FC<TwinGameProps> = (props) => {
       s.hold = 0;
       s.roundTime = 0;
       s.bridge = 1.6;
-      burst(s.particles, w / 2, h * 0.4, 50, CONFETTI_COLORS, 280);
+      burst(s.particles, t.zones.splitX, h * 0.4, 50, CONFETTI_COLORS, 280);
       playSfx(() => playSuccessChime());
       if (s.round >= ROUNDS) {
         doneRef.current = true;
@@ -101,7 +101,7 @@ export const FaceTwinsGame: React.FC<TwinGameProps> = (props) => {
         ctx.strokeStyle = c;
         ctx.lineWidth = u * 0.04;
         ctx.beginPath();
-        ctx.arc(w / 2, h * 0.75, w * 0.22 + i * u * 0.04, Math.PI, 0);
+        ctx.arc(t.zones.splitX, h * 0.75, Math.max(u * 0.25, t.zones.gapPx * 0.44) + i * u * 0.04, Math.PI, 0);
         ctx.stroke();
       });
       ctx.restore();
@@ -109,13 +109,13 @@ export const FaceTwinsGame: React.FC<TwinGameProps> = (props) => {
 
     // target face + per-child tick
     const pulse = 1 + Math.sin(performance.now() / 250) * 0.06;
-    drawEmoji(ctx, target.emoji, w / 2, h * 0.42, u * 0.42 * pulse, 0, 0.82);
+    drawEmoji(ctx, target.emoji, t.zones.splitX, h * 0.42, u * 0.42 * pulse, 0, 0.82);
     (['L', 'R'] as Side[]).forEach((side) => {
-      const x = side === 'L' ? w * 0.25 : w * 0.75;
+      const x = side === 'L' ? t.zones.centerL : t.zones.centerR;
       drawEmoji(ctx, match[side] ? '✅' : '⭕', x, h * 0.88, u * 0.16, 0, 0.82);
       ctx.strokeStyle = SIDE_COLOR[side];
     });
-    drawProgressBar(ctx, w / 2 - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');
+    drawProgressBar(ctx, t.zones.splitX - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${Math.min(s.round, ROUNDS)} / ${ROUNDS} 🌈`, w / 2, u * 0.09, u * 0.075);
   };

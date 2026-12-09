@@ -150,7 +150,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
     (['L', 'R'] as Side[]).forEach((side) => {
       const ss = s[side];
       const face = t.faces.find((f) => f.side === side);
-      const ax = face ? face.foreheadX : side === 'L' ? w * 0.25 : w * 0.75;
+      const ax = face ? face.foreheadX : side === 'L' ? t.zones.centerL : t.zones.centerR;
       const ay = face ? face.foreheadY - face.size * 0.08 : h * 0.72;
       const fSize = face ? face.size : u * 0.3;
       const tilt = face ? face.tilt : 0;
@@ -198,7 +198,7 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
       s.idle = 0;
       const side: Side = s.L.stack.length <= s.R.stack.length ? 'L' : 'R';
       const face = t.faces.find((f) => f.side === side);
-      const ax = face ? face.foreheadX : side === 'L' ? w * 0.25 : w * 0.75;
+      const ax = face ? face.foreheadX : side === 'L' ? t.zones.centerL : t.zones.centerR;
       const ay = face ? face.foreheadY : h * 0.72;
       if (s[side].stack.length < 5) {
         addScoop(s, side, items, ax, ay);

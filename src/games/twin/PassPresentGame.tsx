@@ -62,8 +62,8 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
   const onRender = (dt: number, ctx: CanvasRenderingContext2D, w: number, h: number, t: TwinCtx) => {
     const s = st.current;
     const u = Math.min(w, h);
-    const xOf = (side: Side) => (side === 'L' ? w * 0.25 : w * 0.75);
-    const baseY = h * 0.58;
+    const xOf = (side: Side) => (side === 'L' ? t.zones.centerL : t.zones.centerR);
+    const baseY = t.zones.seatY;
     const bob = Math.sin(performance.now() / 380) * u * 0.02;
     let gx = xOf(s.holder);
     let gy = baseY + bob;
@@ -94,7 +94,7 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
           const e = SURPRISES[s.surprises.length % SURPRISES.length];
           s.surprises.push(e);
           s.reveal = { emoji: e, t: 2 };
-          burst(s.particles, w / 2, h / 2, 46, CONFETTI_COLORS, 280);
+          burst(s.particles, t.zones.splitX, h / 2, 46, CONFETTI_COLORS, 280);
           playSfx(() => playFanfare());
           if (s.surprises.length >= GOAL && !doneRef.current) {
             doneRef.current = true;
@@ -111,7 +111,7 @@ export const PassPresentGame: React.FC<TwinGameProps> = (props) => {
     }
     if (s.reveal) {
       s.reveal.t -= dt;
-      drawEmoji(ctx, s.reveal.emoji, w / 2, h / 2 - u * 0.05, u * 0.52 * Math.min(1, 1.4 - s.reveal.t * 0.3), 0, 0.84);
+      drawEmoji(ctx, s.reveal.emoji, t.zones.splitX, h / 2 - u * 0.05, u * 0.52 * Math.min(1, 1.4 - s.reveal.t * 0.3), 0, 0.84);
       if (s.reveal.t <= 0) s.reveal = null;
     }
     drawEmoji(ctx, giftRef.current, gx, gy, u * 0.36, s.flying ? s.prog * 8 : Math.sin(performance.now() / 500) * 0.1, 0.82);

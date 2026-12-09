@@ -82,19 +82,20 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     const u = Math.min(w, h);
     if (!s.init) {
       s.init = true;
-      s.basketX = { L: w * 0.25, R: w * 0.75 };
+      s.basketX = { L: t.zones.centerL, R: t.zones.centerR };
     }
     s.jarGlow = Math.max(0, s.jarGlow - dt);
 
     const by = h * 0.8;
     const bounds: Record<Side, [number, number]> = {
-      L: [w * 0.08, w * 0.42],
-      R: [w * 0.58, w * 0.92],
+      L: t.zones.boundsL,
+      R: t.zones.boundsR,
     };
 
     // Update baskets from hand X or gentle auto-help when no hand on side for >5s
     (['L', 'R'] as Side[]).forEach((side) => {
       const [minX, maxX] = bounds[side];
+      s.basketX[side] = Math.max(minX, Math.min(maxX, s.basketX[side]));
       const hd = t.hands.find((x) => x.side === side);
       if (hd) {
         s.noHand[side] = 0;
@@ -121,12 +122,14 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
       s.count += 1;
       const isBonus = s.count % 5 === 0;
       const lane: Side | 'C' = isBonus ? 'C' : s.count % 2 === 0 ? 'L' : 'R';
+      const [lMin, lMax] = bounds.L;
+      const [rMin, rMax] = bounds.R;
       const x =
         lane === 'C'
-          ? w * (0.44 + Math.random() * 0.12)
+          ? t.zones.splitX + (Math.random() - 0.5) * u * 0.14
           : lane === 'L'
-            ? w * (0.1 + Math.random() * 0.3)
-            : w * (0.6 + Math.random() * 0.3);
+            ? lMin + Math.random() * Math.max(20, lMax - lMin)
+            : rMin + Math.random() * Math.max(20, rMax - rMin);
       s.items.push({
         x,
         y: -u * 0.1,
@@ -219,19 +222,20 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     });
 
     // Top-center Magic Jar & counter
+    const jarX = t.zones.splitX;
     const jarScale = 1 + s.jarGlow * 0.3;
-    drawEmoji(ctx, '🫙', w / 2, u * 0.12, u * 0.22 * jarScale, 0, 0.84);
-    drawProgressBar(ctx, w / 2 - u * 0.22, u * 0.23, u * 0.44, u * 0.045, s.caught / GOAL, '#fde047');
-    drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${itemRef.current}`, w / 2, u * 0.33, u * 0.07);
+    drawEmoji(ctx, '🫙', jarX, u * 0.12, u * 0.22 * jarScale, 0, 0.84);
+    drawProgressBar(ctx, jarX - u * 0.22, u * 0.23, u * 0.44, u * 0.045, s.caught / GOAL, '#fde047');
+    drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${itemRef.current}`, jarX, u * 0.33, u * 0.07);
     if (!t.hands.length) {
-      drawLabel(ctx, tUi('twinCatchHint', lang), w / 2, h * 0.52, u * 0.062, '#fde047');
+      drawLabel(ctx, tUi('twinCatchHint', lang), jarX, h * 0.52, u * 0.062, '#fde047');
     }
 
     stepParticles(ctx, s.particles, dt);
 
     if (s.caught >= GOAL && !doneRef.current) {
       doneRef.current = true;
-      burst(s.particles, w / 2, u * 0.16, 55, CONFETTI_COLORS, 300);
+      burst(s.particles, jarX, u * 0.16, 55, CONFETTI_COLORS, 300);
       playSfx(() => playFanfare());
       setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${itemRef.current} 🫙 ✨` });
     }

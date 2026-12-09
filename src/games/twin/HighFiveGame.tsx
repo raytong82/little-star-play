@@ -51,8 +51,8 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     s.idle += dt;
     // zone grows when kids need a little help
     const grow = s.idle > 10 ? 1.5 : 1;
-    const zoneW = w * 0.3 * grow;
-    const zx = w / 2 - zoneW / 2;
+    const zoneW = Math.min(w * 0.75, Math.max(w * 0.3, t.zones.gapPx * 0.62) * grow);
+    const zx = Math.max(u * 0.04, Math.min(w - zoneW - u * 0.04, t.zones.splitX - zoneW / 2));
     const zy = h * 0.14;
     const zh = h * 0.7;
 
@@ -70,7 +70,7 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
       s.cooldown = 1.6;
       s.hold = 0;
       s.idle = 0;
-      burst(s.particles, w / 2, h / 2, 40, CONFETTI_COLORS, 260);
+      burst(s.particles, t.zones.splitX, t.zones.seatY, 40, CONFETTI_COLORS, 260);
       playSfx(() => playSuccessChime());
       if (s.parade.length >= GOAL && !doneRef.current) {
         doneRef.current = true;
@@ -96,7 +96,7 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    drawEmoji(ctx, '⭐', w / 2, h / 2, u * 0.44 * pulse, Math.sin(performance.now() / 700) * 0.2, 0.82);
+    drawEmoji(ctx, '⭐', t.zones.splitX, t.zones.seatY, u * 0.44 * pulse, Math.sin(performance.now() / 700) * 0.2, 0.82);
     drawEmoji(ctx, '👋', zx - u * 0.02, h * 0.18, u * 0.16, -0.3, leftIn ? 0.9 : 0.45);
     drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.16, 0.3, rightIn ? 0.9 : 0.45);
     drawProgressBar(ctx, w / 2 - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');

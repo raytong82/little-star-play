@@ -79,15 +79,15 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
 
     if (!s.init) {
       s.init = true;
-      s.x = { L: w * 0.25, R: w * 0.75 };
+      s.x = { L: t.zones.centerL, R: t.zones.centerR };
     }
     s.idle += dt;
 
     const vyBase = h * 0.76;
     (['L', 'R'] as Side[]).forEach((side) => {
       const face = t.faces.find((f) => f.side === side);
-      const minX = side === 'L' ? w * 0.08 : w * 0.56;
-      const maxX = side === 'L' ? w * 0.44 : w * 0.92;
+      const [minX, maxX] = side === 'L' ? t.zones.boundsL : t.zones.boundsR;
+      s.x[side] = Math.max(minX, Math.min(maxX, s.x[side]));
       let targetBank = 0;
       if (face && Math.abs(face.tilt) > 0.06) {
         const steer = Math.max(-0.6, Math.min(0.6, face.tilt));
@@ -102,11 +102,10 @@ export const TiltFlyGame: React.FC<TwinGameProps> = (props) => {
     if (s.spawnTimer <= 0 && s.drops.length < 4) {
       s.spawnTimer = 1.65 / Math.max(0.7, t.speed);
       const side: Side = s.drops.filter((d) => d.side === 'L').length <= s.drops.filter((d) => d.side === 'R').length ? 'L' : 'R';
-      const minX = side === 'L' ? w * 0.1 : w * 0.58;
-      const maxX = side === 'L' ? w * 0.42 : w * 0.9;
+      const [minX, maxX] = side === 'L' ? t.zones.boundsL : t.zones.boundsR;
       s.drops.push({
         side,
-        x: minX + Math.random() * (maxX - minX),
+        x: minX + Math.random() * Math.max(20, maxX - minX),
         y: -u * 0.1,
         vy: h * (0.16 + Math.random() * 0.05) * t.speed,
         emoji: def.item,

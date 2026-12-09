@@ -83,7 +83,7 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
     const m = t.speed;
     if (!s.init) {
       s.init = true;
-      s.x = w / 2;
+      s.x = t.zones.splitX;
       s.y = h * 0.3;
     }
     s.cooldown = Math.max(0, s.cooldown - dt);
@@ -98,8 +98,10 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.vx *= 1 - Math.min(1, 0.8 * dt);
-    if (s.x < r) { s.x = r; s.vx = Math.abs(s.vx); }
-    if (s.x > w - r) { s.x = w - r; s.vx = -Math.abs(s.vx); }
+    const wallMin = Math.max(r, t.zones.courtLeft);
+    const wallMax = Math.min(w - r, t.zones.courtRight);
+    if (s.x < wallMin) { s.x = wallMin; s.vx = Math.abs(s.vx); }
+    if (s.x > wallMax) { s.x = wallMax; s.vx = -Math.abs(s.vx); }
     if (s.y < r) { s.y = r; s.vy = Math.abs(s.vy) * 0.5; }
 
     const floorY = h - r * 0.7;
@@ -116,7 +118,7 @@ export const KeepyUppyGame: React.FC<TwinGameProps> = (props) => {
         bump(s, h * 0.6, m, s.x, s.y, t.lang);
       } else if (s.idle > 7 && s.y > h * 0.45) {
         // gentle auto-help: a puff of wind from the cloud
-        s.vx = (w / 2 - s.x) * 0.5;
+        s.vx = (t.zones.splitX - s.x) * 0.5;
         bump(s, h * 0.6, m, s.x, s.y, t.lang);
       }
     }

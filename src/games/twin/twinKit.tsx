@@ -10,6 +10,10 @@ import { FullCameraCanvasStage } from '../../components/FullCameraCanvasStage';
 import { playPop } from '../../audio/sfx';
 import { isAudioMuted, isVoiceAudioPlaying, playVoice } from '../../audio/audioManager';
 import { createFaceLandmarker, createHandLandmarker } from '../../vision/mediapipeLoader';
+import { SeatZones, computeSeatZones, useSeatFit } from '../../storage/seatFitStore';
+import { SeatFitOverlay } from '../../components/SeatFitOverlay';
+
+export type { SeatZones };
 
 export function playSfx(fn: () => void) {
   if (!isAudioMuted()) fn();
@@ -56,6 +60,7 @@ export interface TwinCtx {
   lang: Language;
   /** Speed multiplier (0.6 gentle / 1 normal / 1.5 lively) */
   speed: number;
+  zones: SeatZones;
 }
 
 export interface Particle {
@@ -196,18 +201,18 @@ export function handHit(hands: TwinHand[], x: number, y: number, r: number, side
   return best;
 }
 
-function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number) {
+function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, zones: SeatZones) {
   ctx.fillStyle = 'rgba(56,189,248,0.07)';
-  ctx.fillRect(0, 0, w / 2, h);
+  ctx.fillRect(0, 0, zones.splitX, h);
   ctx.fillStyle = 'rgba(244,114,182,0.07)';
-  ctx.fillRect(w / 2, 0, w / 2, h);
+  ctx.fillRect(zones.splitX, 0, w - zones.splitX, h);
   ctx.save();
   ctx.setLineDash([10, 12]);
   ctx.strokeStyle = 'rgba(255,255,255,0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(w / 2, 0);
-  ctx.lineTo(w / 2, h);
+  ctx.moveTo(zones.splitX, 0);
+  ctx.lineTo(zones.splitX, h);
   ctx.stroke();
   ctx.restore();
 }
@@ -293,6 +298,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   onRender,
 }) => {
   const { lang, speak } = useLanguage();
+  const { seatFit, setSeatFit, applyPreset, resetSeatFit, isCustom } = useSeatFit();
+  const [seatFitOpen, setSeatFitOpen] = useState(false);
   const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>(
     mode === 'motion' ? 'ready' : 'loading',
   );
@@ -317,8 +324,13 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const pausedRef = useRef(paused || !!done);
   const langRef = useRef(lang);
   const speedRef = useRef(speedLevel);
+  const seatFitRef = useRef(seatFit);
   const renderRef = useRef(onRender);
   const earnedRef = useRef(false);
+
+  useEffect(() => {
+    seatFitRef.current = seatFit;
+  }, [seatFit]);
 
   useEffect(() => {
     const isPaused = paused || !!done;
@@ -394,6 +406,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       const dtSec = Math.max(0.03, (now - lastDetectRef.current) / 1000);
       lastDetectRef.current = now;
       try {
+        const splitNorm = (seatFitRef.current.leftX + seatFitRef.current.rightX) / 2;
+
         if (mode === 'motion' || mode === 'hands') {
           let mc = motionCanvasRef.current;
           if (!mc) {
@@ -407,6 +421,10 @@ export const TwinShell: React.FC<TwinShellProps> = ({
             mg.drawImage(video, 0, 0, 64, 36);
             const data = mg.getImageData(0, 0, 64, 36).data;
             const cur = new Uint8Array(64 * 36);
+            const splitCol = Math.max(
+              1,
+              Math.min(63, Math.round((mapper.mirrored ? 1 - splitNorm : splitNorm) * 64)),
+            );
             let diffL = 0;
             let diffR = 0;
             const prev = prevFrameRef.current;
@@ -420,7 +438,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
                   const d = Math.abs(lum - prev[idx]);
                   if (d > 16) {
                     const ex = d - 16;
-                    const isLeft = mapper.mirrored ? x >= 32 : x < 32;
+                    const isLeft = mapper.mirrored ? x >= splitCol : x < splitCol;
                     if (isLeft) diffL += ex;
                     else diffR += ex;
                   }
@@ -429,9 +447,10 @@ export const TwinShell: React.FC<TwinShellProps> = ({
             }
             prevFrameRef.current = cur;
             if (prev) {
-              const halfPixels = 32 * 36;
-              const rawL = Math.min(1, diffL / halfPixels / 20);
-              const rawR = Math.min(1, diffR / halfPixels / 20);
+              const leftCols = mapper.mirrored ? Math.max(1, 64 - splitCol) : Math.max(1, splitCol);
+              const rightCols = Math.max(1, 64 - leftCols);
+              const rawL = Math.min(1, diffL / (leftCols * 36) / 20);
+              const rawR = Math.min(1, diffR / (rightCols * 36) / 20);
               motionRef.current = {
                 L: motionRef.current.L * 0.4 + rawL * 0.6,
                 R: motionRef.current.R * 0.4 + rawR * 0.6,
@@ -466,7 +485,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
               x: palm.x,
               y: palm.y,
               r,
-              side: palm.x < mapper.width / 2 ? 'L' : 'R',
+              side: palm.x < mapper.width * splitNorm ? 'L' : 'R',
               vx,
               vy,
               speed: Math.hypot(vx, vy),
@@ -493,7 +512,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
             const left = eyeA.x < eyeB.x ? eyeA : eyeB;
             const right = eyeA.x < eyeB.x ? eyeB : eyeA;
             raw.push({
-              side: nose.x < mapper.width / 2 ? 'L' : 'R',
+              side: nose.x < mapper.width * splitNorm ? 'L' : 'R',
               x: nose.x,
               y: nose.y,
               size: Math.max(60, Math.hypot(fh.x - chin.x, fh.y - chin.y)),
@@ -532,7 +551,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         isLandscapeRef.current = isLand;
         setIsLandscape(isLand);
       }
-      drawZones(ctx, w, h);
+      const zones = computeSeatZones(seatFitRef.current, w, h);
+      drawZones(ctx, w, h, zones);
       const t: TwinCtx = {
         hands: handsRef.current,
         faces: facesRef.current,
@@ -540,6 +560,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         motion: motionRef.current,
         lang: langRef.current,
         speed: SPEED_MULT[speedRef.current - 1],
+        zones,
       };
       renderRef.current(Math.min(deltaMs / 1000, 0.05), ctx, w, h, t);
       if (mode === 'hands' && !hideCursors) drawHandCursors(ctx, handsRef.current);
@@ -586,6 +607,26 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       </div>
       <button
         type="button"
+        data-testid="seat-fit-btn"
+        aria-pressed={seatFitOpen}
+        aria-label={tUi('seatFitTitle', lang)}
+        title={tUi('seatFitTitle', lang)}
+        onClick={() => {
+          playSfx(() => playPop(2));
+          setSeatFitOpen((v) => !v);
+        }}
+        className={`kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl border-2 cursor-pointer transition-all ${
+          seatFitOpen
+            ? 'bg-sky-500 text-white border-sky-600 shadow'
+            : isCustom
+              ? 'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900'
+              : 'bg-white/90 hover:bg-sky-50 border-sky-200 text-slate-700'
+        }`}
+      >
+        <span className="text-sm sm:text-base leading-none">🪑</span>
+      </button>
+      <button
+        type="button"
         onClick={onRestart}
         aria-label={tUi('pongResetBtn', lang)}
         className="kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-emerald-500 text-emerald-950 cursor-pointer"
@@ -603,6 +644,17 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         accentBorderClass="border-sky-300"
         statusBanner={banner}
         edgeGlow={mode === 'motion' ? undefined : { left: seen.L, right: seen.R }}
+        stageOverlay={
+          seatFitOpen ? (
+            <SeatFitOverlay
+              seatFit={seatFit}
+              onChange={setSeatFit}
+              onApplyPreset={applyPreset}
+              onReset={resetSeatFit}
+              onClose={() => setSeatFitOpen(false)}
+            />
+          ) : undefined
+        }
         modelStatus={modelStatus}
         onRetryModel={() => setRetryKey((k) => k + 1)}
         paused={paused || !!done}

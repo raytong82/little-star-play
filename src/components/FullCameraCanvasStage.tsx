@@ -14,6 +14,7 @@ interface FullCameraCanvasStageProps {
   accentBorderClass?: string;
   statusBanner?: React.ReactNode;
   edgeGlow?: { left?: boolean; right?: boolean };
+  stageOverlay?: React.ReactNode;
   modelStatus: 'loading' | 'ready' | 'error';
   onRetryModel?: () => void;
   paused: boolean;
@@ -41,6 +42,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   accentBorderClass = 'border-sky-300',
   statusBanner,
   edgeGlow,
+  stageOverlay,
   modelStatus,
   onRetryModel,
   paused,
@@ -313,6 +315,8 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
             className="pointer-events-none absolute inset-y-0 right-0 w-2.5 z-10 bg-gradient-to-l from-pink-400/75 to-transparent"
           />
         )}
+
+        {stageOverlay}
 
         {/* Compact Landscape Floating Controls */}
         {compactLandscape && (

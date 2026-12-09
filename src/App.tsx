@@ -69,6 +69,7 @@ import { WiggleFreezeGame } from './games/twin/WiggleFreezeGame';
 import { RowBoatGame } from './games/twin/RowBoatGame';
 import { SillyHatStackGame } from './games/twin/SillyHatStackGame';
 import { ButterflyLandingGame } from './games/twin/ButterflyLandingGame';
+import { ButterflyCatchGame } from './games/twin/ButterflyCatchGame';
 import { ReachFireworksGame } from './games/twin/ReachFireworksGame';
 import { TiltFlyGame } from './games/twin/TiltFlyGame';
 import { CatchStarsGame } from './games/twin/CatchStarsGame';
@@ -83,6 +84,13 @@ interface ModeOption {
 }
 
 const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: ModeOption[] }>> = {
+  butterflyland: {
+    defaultMode: 'catch',
+    options: [
+      { id: 'catch', emoji: '🕸️', labelKey: 'modeCatch' },
+      { id: 'land', emoji: '✋', labelKey: 'modeLand' },
+    ],
+  },
   balloonpong: {
     defaultMode: 'pong',
     options: [
@@ -681,15 +689,24 @@ const AppShell: React.FC = () => {
           />
         )}
 
-        {activeGame === 'butterflyland' && (
-          <ButterflyLandingGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('butterflyland')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
+        {activeGame === 'butterflyland' &&
+          (activeMode === 'land' ? (
+            <ButterflyLandingGame
+              mascot={progress.mascot}
+              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+              onEarnStar={() => handleEarnStar('butterflyland')}
+              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+              onGoHome={handleConfirmGoHome}
+            />
+          ) : (
+            <ButterflyCatchGame
+              mascot={progress.mascot}
+              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+              onEarnStar={() => handleEarnStar('butterflyland')}
+              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+              onGoHome={handleConfirmGoHome}
+            />
+          ))}
 
         {activeGame === 'reachfireworks' && (
           <ReachFireworksGame

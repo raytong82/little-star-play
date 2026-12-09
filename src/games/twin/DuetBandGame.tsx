@@ -25,7 +25,6 @@ const SETS = [
   { id: 'piano', emoji: '🎹', notes: [293.7, 370, 440, 587.3] },
 ];
 const GOAL = 5;
-const PAD_X = [0.14, 0.36, 0.64, 0.86];
 const PAD_COLORS = ['#38bdf8', '#60a5fa', '#f472b6', '#fb7185'];
 
 interface St {
@@ -63,7 +62,16 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
     const u = Math.min(w, h);
     const set = SETS.find((x) => x.id === setRef.current) ?? SETS[0];
     const r = u * 0.22;
-    const y = h * 0.55;
+    const y = t.zones.seatY;
+    const clampPadX = (x: number) => Math.max(r + 6, Math.min(w - r - 6, x));
+    const spanL = Math.max(r * 1.15, (t.zones.boundsL[1] - t.zones.boundsL[0]) * 0.25);
+    const spanR = Math.max(r * 1.15, (t.zones.boundsR[1] - t.zones.boundsR[0]) * 0.25);
+    const padXs = [
+      clampPadX(t.zones.centerL - spanL),
+      clampPadX(t.zones.centerL + spanL),
+      clampPadX(t.zones.centerR - spanR),
+      clampPadX(t.zones.centerR + spanR),
+    ];
     s.clock += dt;
     s.idle += dt;
 
@@ -74,11 +82,11 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
       s.last[side] = s.clock;
       s.idle = 0;
       playSfx(() => playNote(set.notes[i]));
-      burst(s.particles, w * PAD_X[i], y, 10, [PAD_COLORS[i], '#fde047', '#ffffff'], 140);
+      burst(s.particles, padXs[i], y, 10, [PAD_COLORS[i], '#fde047', '#ffffff'], 140);
       if (Math.abs(s.last.L - s.last.R) < 1) {
         s.duets += 1;
         s.last = { L: -9, R: -9 };
-        burst(s.particles, w / 2, h * 0.3, 50, CONFETTI_COLORS, 300);
+        burst(s.particles, t.zones.splitX, h * 0.3, 50, CONFETTI_COLORS, 300);
         set.notes.forEach((n, k) => window.setTimeout(() => playSfx(() => playNote(n * 1.5, 0.5)), k * 90));
         if (s.duets >= GOAL && !doneRef.current) {
           doneRef.current = true;
@@ -91,7 +99,7 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
     for (let i = 0; i < 4; i++) {
       s.glow[i] = Math.max(0, s.glow[i] - dt * 2.2);
       s.cool[i] = Math.max(0, s.cool[i] - dt);
-      if (s.cool[i] <= 0 && handHit(t.hands, w * PAD_X[i], y, r * 0.72)) trigger(i);
+      if (s.cool[i] <= 0 && handHit(t.hands, padXs[i], y, r * 0.72)) trigger(i);
     }
     // gentle auto-help: demo one pad that is waiting for a friend
     if (s.idle > 10 && !doneRef.current) {
@@ -102,7 +110,7 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
     // glowing hint on the pad that should be played next
     const hintSide: Side | null = s.clock - s.last.L < 1 ? 'R' : s.clock - s.last.R < 1 ? 'L' : null;
     for (let i = 0; i < 4; i++) {
-      const cx = w * PAD_X[i];
+      const cx = padXs[i];
       const side: Side = i < 2 ? 'L' : 'R';
       const hint = hintSide === side ? 0.5 + 0.5 * Math.sin(s.clock * 8) : 0;
       ctx.save();
