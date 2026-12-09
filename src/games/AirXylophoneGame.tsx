@@ -11,6 +11,7 @@ import { FullCameraCanvasStage } from '../components/FullCameraCanvasStage';
 import { playNote, playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise } from '../audio/audioManager';
 import { SimpleLandmark, createHandLandmarker } from '../vision/mediapipeLoader';
+import { getArObjectOpacity } from '../storage/arOpacityStore';
 
 interface AirXylophoneGameProps {
   mascot: MascotId;
@@ -242,8 +243,10 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
         const isTarget = bell.id === targetBellId;
         const r = bell.r * (1 + hitPulse * 0.25 + (isTarget ? pulsePhase * 0.14 : 0));
 
+        const op = getArObjectOpacity();
         ctx.save();
         if (isTarget) {
+          ctx.globalAlpha = Math.min(1, 0.95 * op + 0.1);
           ctx.strokeStyle = '#facc15';
           ctx.lineWidth = 6;
           ctx.beginPath();
@@ -251,13 +254,13 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
           ctx.stroke();
         }
 
-        ctx.globalAlpha = 0.56;
+        ctx.globalAlpha = 0.86 * op;
         ctx.fillStyle = bell.color;
         ctx.beginPath();
         ctx.arc(bell.x, bell.y, r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.globalAlpha = 0.78;
+        ctx.globalAlpha = Math.min(1, 0.95 * op + 0.12);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3.5;
         ctx.stroke();
@@ -275,6 +278,8 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
         ctx.restore();
       }
 
+      const op = getArObjectOpacity();
+
       // Note ring bursts
       const nextBursts: BellBurst[] = [];
       for (const b of burstsRef.current) {
@@ -283,7 +288,7 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
         nextBursts.push(b);
         const p = b.ageMs / 420;
         ctx.save();
-        ctx.globalAlpha = 1 - p;
+        ctx.globalAlpha = (1 - p) * op;
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -297,8 +302,8 @@ export const AirXylophoneGame: React.FC<AirXylophoneGameProps> = ({
       const activeHands = handPointsRef.current.filter((pt) => now - pt.updatedAt < 280);
       for (const pt of activeHands) {
         ctx.save();
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
-        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = `rgba(250, 204, 21, ${(0.9 * op).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, 0.95 * op + 0.05).toFixed(2)})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);

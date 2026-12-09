@@ -142,7 +142,7 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     }
 
     // Bottom cloud cushions (soft bounce on miss, zero penalty)
-    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.fillStyle = 'rgba(255,255,255,0.36)';
     for (let i = 0; i < 9; i++) {
       ctx.beginPath();
       ctx.arc((w / 8) * i, h + u * 0.03, u * 0.1, 0, Math.PI * 2);
@@ -201,7 +201,7 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
           it.y,
           u * (it.bonus ? 0.34 : 0.28),
           Math.sin(it.y * 0.025) * 0.18,
-          it.bounced ? 0.36 : 0.56,
+          it.bounced ? 0.62 : 0.98,
         );
       }
     }
@@ -210,7 +210,7 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
     (['L', 'R'] as Side[]).forEach((side) => {
       const bx = s.basketX[side];
       ctx.save();
-      ctx.fillStyle = side === 'L' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 114, 182, 0.22)';
+      ctx.fillStyle = side === 'L' ? 'rgba(56, 189, 248, 0.32)' : 'rgba(244, 114, 182, 0.32)';
       ctx.strokeStyle = SIDE_COLOR[side];
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -218,13 +218,13 @@ export const CatchStarsGame: React.FC<TwinGameProps> = (props) => {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, '🧺', bx, by, u * 0.26, 0, 0.58);
+      drawEmoji(ctx, '🧺', bx, by, u * 0.26, 0, 0.96);
     });
 
     // Top-center Magic Jar & counter
     const jarX = t.zones.splitX;
     const jarScale = 1 + s.jarGlow * 0.3;
-    drawEmoji(ctx, '🫙', jarX, u * 0.12, u * 0.22 * jarScale, 0, 0.58);
+    drawEmoji(ctx, '🫙', jarX, u * 0.12, u * 0.22 * jarScale, 0, 0.95);
     drawProgressBar(ctx, jarX - u * 0.22, u * 0.23, u * 0.44, u * 0.045, s.caught / GOAL, '#fde047');
     drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${itemRef.current}`, jarX, u * 0.33, u * 0.07);
     if (!t.hands.length) {

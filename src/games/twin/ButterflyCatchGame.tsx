@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playBlowSparkle, playFanfare, playNote, playPop, playSuccessChime } from '../../audio/sfx';
+import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -246,24 +247,28 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
         continue;
       }
 
-      // Render soft translucent glow + critter
+      // Render vivid glow + critter scaled by configured AR visibility
+      const op = getArObjectOpacity();
       const size = u * (c.bonus ? 0.31 : 0.25);
       ctx.save();
       const pulse = c.bonus ? 1 + Math.sin(s.clock * 7 + c.phase) * 0.1 : 1;
+      const haloAlpha = (c.bonus ? 0.34 : 0.26) * op;
       const haloColor = c.bonus
-        ? 'rgba(250, 204, 21, 0.16)'
+        ? `rgba(250, 204, 21, ${haloAlpha.toFixed(2)})`
         : activeTheme.id === '🫧'
-          ? 'rgba(125, 211, 252, 0.12)'
+          ? `rgba(125, 211, 252, ${haloAlpha.toFixed(2)})`
           : activeTheme.id === '✨'
-            ? 'rgba(253, 224, 71, 0.14)'
-            : 'rgba(255, 255, 255, 0.09)';
+            ? `rgba(253, 224, 71, ${haloAlpha.toFixed(2)})`
+            : `rgba(255, 255, 255, ${haloAlpha.toFixed(2)})`;
       ctx.fillStyle = haloColor;
       ctx.beginPath();
       ctx.arc(c.x, c.y, size * 0.54 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
       if (activeTheme.id === '🫧' || c.bonus) {
-        ctx.strokeStyle = c.bonus ? 'rgba(253, 224, 71, 0.36)' : 'rgba(255, 255, 255, 0.28)';
+        ctx.strokeStyle = c.bonus
+          ? `rgba(253, 224, 71, ${(0.72 * op).toFixed(2)})`
+          : `rgba(255, 255, 255, ${(0.55 * op).toFixed(2)})`;
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }
@@ -280,14 +285,14 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.scale(-1, 1);
-        drawEmoji(ctx, activeTheme.emoji, 0, 0, size, rot, c.bonus ? 0.48 : 0.42);
+        drawEmoji(ctx, activeTheme.emoji, 0, 0, size, rot, c.bonus ? 1 : 0.96);
         ctx.restore();
       } else {
-        drawEmoji(ctx, activeTheme.emoji, c.x, c.y, size, rot, c.bonus ? 0.48 : 0.42);
+        drawEmoji(ctx, activeTheme.emoji, c.x, c.y, size, rot, c.bonus ? 1 : 0.96);
       }
 
       if (c.bonus) {
-        drawEmoji(ctx, '✨', c.x + size * 0.34, c.y - size * 0.34, size * 0.42, s.clock * 2, 0.45);
+        drawEmoji(ctx, '✨', c.x + size * 0.34, c.y - size * 0.34, size * 0.42, s.clock * 2, 0.95);
       }
     }
 
@@ -309,19 +314,19 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
       }
       f.x += (jarX - f.x) * Math.min(1, dt * 5.2);
       f.y += (jarY - f.y) * Math.min(1, dt * 5.2);
-      drawEmoji(ctx, f.emoji, f.x, f.y, f.size * (0.55 + 0.45 * f.life), 0, Math.min(0.45, f.life * 0.45));
+      drawEmoji(ctx, f.emoji, f.x, f.y, f.size * (0.55 + 0.45 * f.life), 0, Math.min(0.95, f.life));
     }
 
-    stepParticles(ctx, s.particles, dt, 0.4);
+    stepParticles(ctx, s.particles, dt, 0.82);
 
     // Top Magic Meadow Jar & shared counter
     const jarScale = 1 + s.jarPulse * 0.28;
-    drawEmoji(ctx, '🫙', jarX, jarY, u * 0.2 * jarScale, 0, 0.55);
+    drawEmoji(ctx, '🫙', jarX, jarY, u * 0.2 * jarScale, 0, 0.92);
     drawProgressBar(ctx, jarX - u * 0.2, u * 0.21, u * 0.4, u * 0.042, s.caught / GOAL, '#fde047');
-    drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${activeTheme.emoji}`, jarX, u * 0.3, u * 0.072, '#ffffff', 0.75);
+    drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${activeTheme.emoji}`, jarX, u * 0.3, u * 0.072, '#ffffff', 0.95);
 
     if (!t.hands.length) {
-      drawLabel(ctx, tUi('twinCatchFlyHint', lang), t.zones.splitX, h * 0.88, u * 0.062, '#fde047', 0.62);
+      drawLabel(ctx, tUi('twinCatchFlyHint', lang), t.zones.splitX, h * 0.88, u * 0.062, '#fde047', 0.88);
     }
 
     if (s.caught >= GOAL && !doneRef.current) {

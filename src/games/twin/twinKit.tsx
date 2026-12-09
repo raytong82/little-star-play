@@ -11,6 +11,7 @@ import { playPop } from '../../audio/sfx';
 import { isAudioMuted, isVoiceAudioPlaying, playVoice } from '../../audio/audioManager';
 import { createFaceLandmarker, createHandLandmarker } from '../../vision/mediapipeLoader';
 import { SeatZones, computeSeatZones, useSeatFit } from '../../storage/seatFitStore';
+import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import { SeatFitOverlay } from '../../components/SeatFitOverlay';
 
 export type { SeatZones };
@@ -98,8 +99,9 @@ export function stepParticles(
   ctx: CanvasRenderingContext2D,
   list: Particle[],
   dt: number,
-  maxAlpha = 0.5,
+  maxAlpha = 0.85,
 ) {
+  const op = getArObjectOpacity();
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i];
     p.x += p.vx * dt;
@@ -110,7 +112,7 @@ export function stepParticles(
       list.splice(i, 1);
       continue;
     }
-    ctx.globalAlpha = Math.max(0, p.life) * maxAlpha;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * maxAlpha * op));
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -128,12 +130,13 @@ export function drawEmoji(
   y: number,
   size: number,
   rot = 0,
-  alpha = 0.56,
+  alpha = 1,
 ) {
+  const op = getArObjectOpacity();
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.42)';
-  ctx.shadowBlur = Math.max(6, size * 0.11);
+  ctx.globalAlpha = Math.max(0.05, Math.min(1, alpha * op));
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
+  ctx.shadowBlur = Math.max(8, size * 0.14);
   ctx.translate(x, y);
   if (rot) ctx.rotate(rot);
   ctx.font = `${Math.round(size)}px ${EMOJI_FONT}`;
@@ -150,7 +153,7 @@ export function drawLabel(
   y: number,
   size: number,
   color = '#ffffff',
-  alpha = 0.78,
+  alpha = 0.95,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -158,7 +161,7 @@ export function drawLabel(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = Math.max(3, size / 5);
-  ctx.strokeStyle = 'rgba(15,23,42,0.58)';
+  ctx.strokeStyle = 'rgba(15,23,42,0.72)';
   ctx.lineJoin = 'round';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = color;
@@ -176,7 +179,7 @@ export function drawProgressBar(
   color: string,
 ) {
   ctx.save();
-  ctx.fillStyle = 'rgba(15,23,42,0.38)';
+  ctx.fillStyle = 'rgba(15,23,42,0.45)';
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, h / 2);
   ctx.fill();
@@ -202,13 +205,13 @@ export function handHit(hands: TwinHand[], x: number, y: number, r: number, side
 }
 
 function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, zones: SeatZones) {
-  ctx.fillStyle = 'rgba(56,189,248,0.04)';
+  ctx.fillStyle = 'rgba(56,189,248,0.06)';
   ctx.fillRect(0, 0, zones.splitX, h);
-  ctx.fillStyle = 'rgba(244,114,182,0.04)';
+  ctx.fillStyle = 'rgba(244,114,182,0.06)';
   ctx.fillRect(zones.splitX, 0, w - zones.splitX, h);
   ctx.save();
   ctx.setLineDash([10, 12]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(zones.splitX, 0);
@@ -218,15 +221,16 @@ function drawZones(ctx: CanvasRenderingContext2D, w: number, h: number, zones: S
 }
 
 function drawHandCursors(ctx: CanvasRenderingContext2D, hands: TwinHand[]) {
+  const op = getArObjectOpacity();
   for (const hd of hands) {
     const c = SIDE_COLOR[hd.side];
     ctx.save();
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.32 * op;
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(hd.x, hd.y, hd.r * 0.72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.72 * op;
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();

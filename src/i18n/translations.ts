@@ -706,6 +706,12 @@ export const UI_TEXT = {
   parentSettings: { yue: '家長設定', en: 'Parent Settings' },
   settingsBtn: { yue: '設定', en: 'Settings' },
   holdToOpen: { yue: '長按2秒打開家長設定', en: 'Hold 2s for Parent Settings' },
+  arOpacitySetting: { yue: 'AR 物件清晰度（透明度）', en: 'AR Object Visibility (Opacity)' },
+  arOpacityNote: {
+    yue: '調高數值令蝴蝶、氣球等 AR 物件喺鏡頭上更清晰易睇。',
+    en: 'Higher values make butterflies, balloons, and AR objects brighter and easier to see.',
+  },
+  buildDeployLabel: { yue: '最新版本更新', en: 'Latest Build' },
   bubbleTimerSetting: { yue: '彩虹泡泡倒數時間（今次遊戲）', en: 'Bubble Game Timer (This Session)' },
   bubbleTimerNote: {
     yue: '預設 20 秒，只適用於今次開啟期間。',

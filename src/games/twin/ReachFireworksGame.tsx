@@ -138,12 +138,12 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     s.megaCool = Math.max(0, s.megaCool - dt);
 
     // Light translucent twilight sky + twinkling stars
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 20; i++) {
       const sx = (((i * 73 + 19) % 100) / 100) * w;
       const sy = (((i * 41 + 11) % 85) / 100) * h;
-      const alpha = 0.14 + 0.24 * Math.abs(Math.sin(s.clock * 2.2 + i));
+      const alpha = 0.28 + 0.45 * Math.abs(Math.sin(s.clock * 2.2 + i));
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(sx, sy, 2 + (i % 3), 0, Math.PI * 2);
@@ -153,10 +153,10 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     // Glowing upper launch zone
     const zoneH = h * 0.48;
     ctx.save();
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.03)';
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
     ctx.fillRect(0, 0, w, zoneH);
     ctx.setLineDash([12, 12]);
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.34)';
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, zoneH);
@@ -164,7 +164,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     ctx.stroke();
     ctx.restore();
 
-    drawLabel(ctx, `⬆️  ${tUi('twinReachUp', lang)}  ⬆️`, w / 2, zoneH - u * 0.05, u * 0.06, '#fde047', 0.62);
+    drawLabel(ctx, `⬆️  ${tUi('twinReachUp', lang)}  ⬆️`, w / 2, zoneH - u * 0.05, u * 0.06, '#fde047', 0.88);
 
     // Check high hands per side
     (['L', 'R'] as Side[]).forEach((side) => {
@@ -208,7 +208,7 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     for (let i = s.rockets.length - 1; i >= 0; i--) {
       const rk = s.rockets[i];
       rk.y += rk.vy * dt * Math.max(0.8, Math.sqrt(t.speed));
-      drawEmoji(ctx, '🎆', rk.x, rk.y, u * (rk.mega ? 0.2 : 0.18), 0, 0.46);
+      drawEmoji(ctx, '🎆', rk.x, rk.y, u * (rk.mega ? 0.2 : 0.18), 0, 0.98);
       burst(s.particles, rk.x, rk.y + u * 0.04, 1, [rk.color, '#fde047'], 70);
       if (rk.y <= rk.ty) {
         explode(s, rk.x, rk.y, rk.color, rk.mega, u);
@@ -227,11 +227,11 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
         s.burstEmojis.splice(i, 1);
         continue;
       }
-      drawEmoji(ctx, b.emoji, b.x, b.y, b.size, b.life * 3, Math.min(0.45, b.life * 0.45));
+      drawEmoji(ctx, b.emoji, b.x, b.y, b.size, b.life * 3, Math.min(0.98, b.life));
     }
 
-    stepParticles(ctx, s.particles, dt, 0.45);
-    drawLabel(ctx, `${Math.min(s.launched, GOAL)} / ${GOAL} ${shapeRef.current}`, w / 2, u * 0.1, u * 0.08, '#ffffff', 0.75);
+    stepParticles(ctx, s.particles, dt, 0.85);
+    drawLabel(ctx, `${Math.min(s.launched, GOAL)} / ${GOAL} ${shapeRef.current}`, w / 2, u * 0.1, u * 0.08, '#ffffff', 0.95);
 
     if (s.launched >= GOAL && !doneRef.current) {
       doneRef.current = true;

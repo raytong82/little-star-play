@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
+  Clock,
   Eye,
   Hammer,
   ImagePlus,
@@ -11,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Square,
   Timer,
   Trash2,
@@ -31,18 +33,25 @@ import {
   MIN_SPOT_DIFF_SECONDS,
   MIN_WHACK_SHOW_SECONDS,
 } from '../storage/progressStore';
+import {
+  AR_OPACITY_PRESETS,
+  MAX_AR_OPACITY_PCT,
+  MIN_AR_OPACITY_PCT,
+} from '../storage/arOpacityStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
 import { ConfirmDialog } from './ConfirmDialog';
 import { playPop, playShutter } from '../audio/sfx';
 
 interface ParentSettingsModalProps {
   open: boolean;
+  arOpacityPct: number;
   bubbleDurationSeconds: number;
   memoryPairs: number;
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
   spotDiffSeconds: number;
   soundCards: SessionSoundCard[];
+  onChangeArOpacityPct: (pct: number) => void;
   onChangeBubbleDuration: (seconds: number) => void;
   onChangeMemoryPairs: (pairs: number) => void;
   onChangeMemoryPreviewSeconds: (seconds: number) => void;
@@ -62,12 +71,14 @@ const SPOT_DIFF_PRESETS = [15, 30, 45, 60, 90];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
+  arOpacityPct,
   bubbleDurationSeconds,
   memoryPairs,
   memoryPreviewSeconds,
   whackShowSeconds,
   spotDiffSeconds,
   soundCards,
+  onChangeArOpacityPct,
   onChangeBubbleDuration,
   onChangeMemoryPairs,
   onChangeMemoryPreviewSeconds,
@@ -307,6 +318,17 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
     onDeleteSoundCard(id);
   };
 
+  const buildDate = new Date(__APP_BUILD_TIME__);
+  const formattedBuildTime = Number.isNaN(buildDate.getTime())
+    ? __APP_BUILD_TIME__
+    : buildDate.toLocaleString(lang === 'yue' ? 'zh-HK' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4"
@@ -316,9 +338,110 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         <h3 className="text-xl font-black text-slate-800 mb-1.5">
           {tUi('parentSettings', lang)}
         </h3>
-        <p className="text-xs sm:text-sm text-slate-500 mb-4">{tUi('privacyNote', lang)}</p>
+        <p className="text-xs sm:text-sm text-slate-500 mb-2">{tUi('privacyNote', lang)}</p>
 
-        {/* 1. Per-session Bubble Game Countdown Setting */}
+        <div
+          data-testid="build-deploy-time"
+          className="mb-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-600"
+        >
+          <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <span>
+            {tUi('buildDeployLabel', lang)}: {formattedBuildTime}
+            {__APP_BUILD_COMMIT__ ? ` (${__APP_BUILD_COMMIT__})` : ''}
+          </span>
+        </div>
+
+        {/* 1. AR Object Visibility / Opacity Setting */}
+        <div
+          data-testid="ar-opacity-setting"
+          className="mb-4 rounded-2xl bg-sky-50 border-2 border-sky-200 p-4 text-left"
+        >
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center gap-2 text-sky-900 font-black text-sm sm:text-base">
+              <Sparkles className="w-5 h-5 text-sky-500 shrink-0" />
+              <span>{tUi('arOpacitySetting', lang)}</span>
+            </div>
+            <div
+              className="flex items-center gap-1 rounded-xl bg-slate-800/80 px-2.5 py-1 border border-sky-300"
+              aria-hidden="true"
+            >
+              <span
+                data-testid="ar-opacity-preview"
+                className="text-base sm:text-lg leading-none"
+                style={{ opacity: arOpacityPct / 100 }}
+              >
+                🦋 🎈 ⭐
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5 mb-3">
+            {AR_OPACITY_PRESETS.map((pct) => {
+              const active = arOpacityPct === pct;
+              return (
+                <button
+                  key={pct}
+                  type="button"
+                  data-testid={`ar-opacity-preset-${pct}`}
+                  onClick={() => {
+                    playPop(2);
+                    onChangeArOpacityPct(pct);
+                  }}
+                  className={`rounded-xl py-2 font-black text-xs sm:text-sm border-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-sky-500 text-white border-sky-600 shadow'
+                      : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-100'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-sky-200 px-3 py-2">
+            <button
+              type="button"
+              data-testid="ar-opacity-minus"
+              disabled={arOpacityPct <= MIN_AR_OPACITY_PCT}
+              onClick={() => {
+                playPop(1);
+                onChangeArOpacityPct(arOpacityPct - 5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-sky-100 hover:bg-sky-200 disabled:opacity-40 text-sky-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Decrease AR object opacity by 5%"
+            >
+              <Minus className="w-5 h-5" />
+            </button>
+
+            <span
+              data-testid="ar-opacity-value"
+              className="font-black text-lg text-sky-950"
+            >
+              {arOpacityPct}%
+            </span>
+
+            <button
+              type="button"
+              data-testid="ar-opacity-plus"
+              disabled={arOpacityPct >= MAX_AR_OPACITY_PCT}
+              onClick={() => {
+                playPop(3);
+                onChangeArOpacityPct(arOpacityPct + 5);
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-xl bg-sky-100 hover:bg-sky-200 disabled:opacity-40 text-sky-800 font-black cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Increase AR object opacity by 5%"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+          </div>
+
+          <p className="text-xs text-sky-800/80 font-semibold mt-2">
+            {tUi('arOpacityNote', lang)}
+          </p>
+        </div>
+
+        {/* 2. Per-session Bubble Game Countdown Setting */}
         <div className="mb-4 rounded-2xl bg-purple-50 border-2 border-purple-200 p-4 text-left">
           <div className="flex items-center gap-2 text-purple-900 font-black text-sm sm:text-base mb-2.5">
             <Timer className="w-5 h-5 text-purple-500 shrink-0" />

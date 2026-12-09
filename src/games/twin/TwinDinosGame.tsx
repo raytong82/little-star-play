@@ -76,7 +76,7 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
       ss.chomp = Math.max(0, ss.chomp - dt);
 
       if (ss.eaten >= GOAL) {
-        drawEmoji(ctx, '🥚', homeX, h * 0.55, u * 0.36, Math.sin(performance.now() / 120) * 0.15 * (s.hatch > 0 ? 1 : 0.4), 0.58);
+        drawEmoji(ctx, '🥚', homeX, h * 0.55, u * 0.36, Math.sin(performance.now() / 120) * 0.15 * (s.hatch > 0 ? 1 : 0.4), 0.96);
         drawLabel(ctx, '🎉', homeX, h * 0.8, u * 0.12);
       } else {
         if (face) {
@@ -99,7 +99,7 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
           // open-wide hint ring around the mouth
           if (ss.p > 0.7 && !open) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
             ctx.lineWidth = 4;
             ctx.setLineDash([8, 8]);
             ctx.beginPath();
@@ -109,15 +109,15 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
           }
         }
         const bob = ss.p >= 1 ? Math.sin(performance.now() / 180) * u * 0.02 : 0;
-        drawEmoji(ctx, FRUITS[ss.fruit % FRUITS.length], ss.x, ss.y + bob, u * (0.28 + ss.chomp * 0.2), 0, 0.58);
+        drawEmoji(ctx, FRUITS[ss.fruit % FRUITS.length], ss.x, ss.y + bob, u * (0.28 + ss.chomp * 0.2), 0, 0.96);
       }
       if (face) {
-        drawEmoji(ctx, hatRef.current, face.foreheadX, face.foreheadY - face.size * 0.15, face.size * 0.88, face.tilt * 0.8, 0.58);
+        drawEmoji(ctx, hatRef.current, face.foreheadX, face.foreheadY - face.size * 0.15, face.size * 0.88, face.tilt * 0.8, 0.96);
       }
       // little progress eggs
       const bx = side === 'L' ? w * 0.06 : w * 0.56;
       for (let i = 0; i < GOAL; i++) {
-        drawEmoji(ctx, i < ss.eaten ? '⭐' : '▫️', bx + i * w * 0.07, u * 0.14, u * 0.08, 0, 0.62);
+        drawEmoji(ctx, i < ss.eaten ? '⭐' : '▫️', bx + i * w * 0.07, u * 0.14, u * 0.08, 0, 0.96);
       }
     });
 

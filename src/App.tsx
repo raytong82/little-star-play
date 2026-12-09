@@ -76,6 +76,7 @@ import { CatchStarsGame } from './games/twin/CatchStarsGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 import { playPop } from './audio/sfx';
 import { useIsCompactLandscape, useWakeLock } from './hooks/useWakeLock';
+import { useArOpacity } from './storage/arOpacityStore';
 
 interface ModeOption {
   id: string;
@@ -194,6 +195,7 @@ const AppShell: React.FC = () => {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [albumRefreshKey, setAlbumRefreshKey] = useState(0);
 
+  const { arOpacityPct, setArOpacityPct, resetArOpacityPct } = useArOpacity();
   const compactLandscape = useIsCompactLandscape();
   useWakeLock(activeGame !== null);
 
@@ -278,6 +280,7 @@ const AppShell: React.FC = () => {
     await clearAllPhotos();
     setProgress(resetProgress());
     setBubbleDurationSeconds(resetSessionBubbleDuration());
+    resetArOpacityPct();
     setSoundCards((prev) => {
       prev.forEach(revokeSessionSoundCardUrls);
       return [];
@@ -772,12 +775,14 @@ const AppShell: React.FC = () => {
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
         whackShowSeconds={progress.whackShowSeconds}
         spotDiffSeconds={progress.spotDiffSeconds}
+        arOpacityPct={arOpacityPct}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
         onChangeMemoryPairs={handleChangeMemoryPairs}
         onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
         onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
         onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
+        onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
         onResetProgress={handleResetProgress}

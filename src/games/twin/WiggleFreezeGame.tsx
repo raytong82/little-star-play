@@ -155,7 +155,7 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
     // Center glowing traffic light badge
     const lightColor = s.phase === 'green' ? '#22c55e' : s.phase === 'red' ? '#ef4444' : '#facc15';
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
     ctx.strokeStyle = lightColor;
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -165,13 +165,13 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
     ctx.restore();
 
     if (s.phase === 'celebrate') {
-      drawEmoji(ctx, '👑', t.zones.splitX, h * 0.44, u * 0.31 * (1 + Math.sin(s.phaseTime * 10) * 0.12), 0, 0.58);
+      drawEmoji(ctx, '👑', t.zones.splitX, h * 0.44, u * 0.31 * (1 + Math.sin(s.phaseTime * 10) * 0.12), 0, 0.96);
     } else if (s.phase === 'green') {
       const danceBob = Math.sin(performance.now() / 130) * u * 0.035;
       const danceTilt = Math.sin(performance.now() / 180) * 0.22;
-      drawEmoji(ctx, buddyRef.current, t.zones.splitX, h * 0.44 + danceBob, u * 0.31, danceTilt, 0.58);
+      drawEmoji(ctx, buddyRef.current, t.zones.splitX, h * 0.44 + danceBob, u * 0.31, danceTilt, 0.96);
     } else {
-      drawEmoji(ctx, '🛑', t.zones.splitX, h * 0.44, u * 0.31, 0, 0.58);
+      drawEmoji(ctx, '🛑', t.zones.splitX, h * 0.44, u * 0.31, 0, 0.96);
     }
 
     // Per-half motion / freeze feedback icons
@@ -180,11 +180,11 @@ export const WiggleFreezeGame: React.FC<TwinGameProps> = (props) => {
       const moving = t.motion[side] >= 0.16;
       if (s.phase === 'green') {
         const jump = t.motion[side] > 0.12 ? Math.abs(Math.sin(performance.now() / 110)) * u * 0.05 : 0;
-        drawEmoji(ctx, t.motion[side] > 0.12 ? '✨' : '🎵', cx, t.zones.seatY - jump, u * 0.26, 0, 0.56);
+        drawEmoji(ctx, t.motion[side] > 0.12 ? '✨' : '🎵', cx, t.zones.seatY - jump, u * 0.26, 0, 0.96);
       } else if (s.phase === 'red') {
-        drawEmoji(ctx, moving ? '〰️' : '🧊', cx, t.zones.seatY, u * 0.26, 0, 0.56);
+        drawEmoji(ctx, moving ? '〰️' : '🧊', cx, t.zones.seatY, u * 0.26, 0, 0.96);
       } else {
-        drawEmoji(ctx, '⭐', cx, t.zones.seatY, u * 0.26, 0, 0.56);
+        drawEmoji(ctx, '⭐', cx, t.zones.seatY, u * 0.26, 0, 0.96);
       }
     });
 

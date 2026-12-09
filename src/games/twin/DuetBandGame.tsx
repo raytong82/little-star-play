@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
 import { playFanfare, playNote, playPop } from '../../audio/sfx';
+import { getArObjectOpacity } from '../../storage/arOpacityStore';
 import {
   CONFETTI_COLORS,
   EmojiPicker,
@@ -109,22 +110,23 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
 
     // glowing hint on the pad that should be played next
     const hintSide: Side | null = s.clock - s.last.L < 1 ? 'R' : s.clock - s.last.R < 1 ? 'L' : null;
+    const op = getArObjectOpacity();
     for (let i = 0; i < 4; i++) {
       const cx = padXs[i];
       const side: Side = i < 2 ? 'L' : 'R';
       const hint = hintSide === side ? 0.5 + 0.5 * Math.sin(s.clock * 8) : 0;
       ctx.save();
-      ctx.globalAlpha = 0.24 + s.glow[i] * 0.28;
+      ctx.globalAlpha = (0.42 + s.glow[i] * 0.42) * op;
       ctx.fillStyle = PAD_COLORS[i];
       ctx.beginPath();
       ctx.arc(cx, y, r * (1 + s.glow[i] * 0.2 + hint * 0.06), 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.62;
+      ctx.globalAlpha = 0.9 * op;
       ctx.lineWidth = 5;
       ctx.strokeStyle = hint > 0 ? '#fde047' : SIDE_COLOR[side];
       ctx.stroke();
       ctx.restore();
-      drawEmoji(ctx, set.emoji, cx, y, r * 1.25, 0, 0.58);
+      drawEmoji(ctx, set.emoji, cx, y, r * 1.25, 0, 0.98);
     }
     stepParticles(ctx, s.particles, dt);
     drawLabel(ctx, `${set.emoji} ${s.duets} / ${GOAL} 🎶`, w / 2, u * 0.1, u * 0.08);
