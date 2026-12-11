@@ -114,6 +114,15 @@ const GAME_CARDS: {
     categories: ['touch'],
   },
   {
+    id: 'singalong',
+    titleKey: 'singalong',
+    emoji: '🎤',
+    gradient: 'from-pink-400 via-fuchsia-400 to-purple-500',
+    border: 'border-fuchsia-600',
+    sensor: '🎤',
+    categories: ['touch'],
+  },
+  {
     id: 'whack',
     titleKey: 'whack',
     emoji: '🐹',

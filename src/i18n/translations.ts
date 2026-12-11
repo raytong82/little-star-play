@@ -461,6 +461,26 @@ export const VOICE_CLIPS = {
     yue: '一齊加速！好快呀！',
     en: 'Turbo speed together!',
   },
+  singalong_intro: {
+    yue: '揀一首你鍾意嘅兒歌，跟住我一句一句唱啦！',
+    en: 'Pick a song you love and sing along line by line!',
+  },
+  sing_listen_first: {
+    yue: '聽吓點樣唱先呀！',
+    en: 'Listen first!',
+  },
+  sing_your_turn: {
+    yue: '到你唱喇！一齊唱出嚟啦！',
+    en: 'Your turn to sing!',
+  },
+  sing_try_again: {
+    yue: '好近喇！我哋一齊再唱多次呀！',
+    en: 'So close! Let us sing that part again!',
+  },
+  sing_together_cue: {
+    yue: '一齊跟住音樂唱啦！',
+    en: 'Sing together with the music!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -777,6 +797,36 @@ export const UI_TEXT = {
     yue: '所有相片只會儲存在呢部裝置嘅瀏覽器內，唔會上傳到任何伺服器。',
     en: 'All photos stay 100% locally in your browser and are never uploaded.',
   },
+  singalong: { yue: '齊齊唱兒歌', en: 'Sing Along' },
+  singPickSong: { yue: '揀一首兒歌一齊唱啦！', en: 'Pick a song to sing!' },
+  singDiffEasy: { yue: '簡單', en: 'Easy' },
+  singDiffNormal: { yue: '普通', en: 'Normal' },
+  singDiffPractice: { yue: '挑戰', en: 'Practice' },
+  singPartsUnit: { yue: '句', en: 'parts' },
+  singBackToSongs: { yue: '揀其他歌', en: 'Songs' },
+  singReadLyrics: { yue: '先讀歌詞', en: 'Read Lyrics' },
+  singSlowTempo: { yue: '慢速', en: 'Slow' },
+  singNormalTempo: { yue: '正常', en: 'Normal' },
+  singPhaseDemo: { yue: '聽吓先⋯ 🎵', en: 'Listen first... 🎵' },
+  singPhaseListen: { yue: '到你唱喇！🎤', en: 'Your turn! Sing! 🎤' },
+  singPhaseTogether: { yue: '一齊跟住唱！🎶', en: 'Sing together! 🎶' },
+  singPhaseSuccess: { yue: '唱得好啱呀！好叻！🌟', en: 'Awesome singing! 🌟' },
+  singPhaseRetry: { yue: '好近喇，再試一次！💪', en: 'Almost! Try again! 💪' },
+  singListenAgain: { yue: '再聽一次', en: 'Listen Again' },
+  singTogetherBtn: { yue: '一齊唱', en: 'Sing Together' },
+  singNextPartBtn: { yue: '下一句', en: 'Next Part' },
+  singManualDoneBtn: { yue: '我唱完喇！', en: 'I Sang It!' },
+  singCheckNowBtn: { yue: '唱完！檢查', en: 'Done Singing' },
+  singMicUnavailable: {
+    yue: '未開到咪高峰，照樣可以聽歌同撳「我唱完喇！」一齊玩！',
+    en: 'Mic unavailable — you can still listen and tap "I Sang It!" to play!',
+  },
+  singHintLouder: { yue: '大聲少少唱出嚟呀！🗣️', en: 'Try singing a little louder! 🗣️' },
+  singHintLonger: { yue: '唱完整句長少少呀！🎵', en: 'Sing the whole line a little longer! 🎵' },
+  singHintPitch: { yue: '跟住音調高低再唱一次！🎶', en: 'Follow the melody up & down! 🎶' },
+  singCompleteTitle: { yue: '小小歌唱家！唱晒成首歌喇！', en: 'Little Singing Star!' },
+  singSungBadge: { yue: '已唱完', en: 'Sung' },
+  singHeardLabel: { yue: '聽到', en: 'Heard' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

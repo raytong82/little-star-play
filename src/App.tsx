@@ -73,7 +73,9 @@ import { ButterflyCatchGame } from './games/twin/ButterflyCatchGame';
 import { ReachFireworksGame } from './games/twin/ReachFireworksGame';
 import { TiltFlyGame } from './games/twin/TiltFlyGame';
 import { CatchStarsGame } from './games/twin/CatchStarsGame';
+import { SingAlongGame } from './games/SingAlongGame';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
+import { stopAllMelody } from './audio/melodyPlayer';
 import { playPop } from './audio/sfx';
 import { useIsCompactLandscape, useWakeLock } from './hooks/useWakeLock';
 import { useArOpacity } from './storage/arOpacityStore';
@@ -175,6 +177,7 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
   butterflyland: 'butterflyland',
   reachfireworks: 'reachfireworks',
   catchstars: 'catchstars',
+  singalong: 'singalong',
 };
 
 const AppShell: React.FC = () => {
@@ -290,6 +293,7 @@ const AppShell: React.FC = () => {
   };
 
   const handleConfirmGoHome = useCallback(() => {
+    stopAllMelody();
     stopVoice();
     stopAnimalAudio();
     setCurrentPrompt(null);
@@ -317,6 +321,7 @@ const AppShell: React.FC = () => {
             onClick={() => {
               if (active) return;
               playPop(2);
+              stopAllMelody();
               stopVoice();
               stopAnimalAudio();
               setCurrentPrompt(null);
@@ -444,6 +449,16 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             cards={soundCards}
             onOpenSettings={() => setSettingsModalOpen(true)}
+            onGoHome={handleConfirmGoHome}
+          />
+        )}
+
+        {activeGame === 'singalong' && (
+          <SingAlongGame
+            mascot={progress.mascot}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onEarnStar={() => handleEarnStar('singalong')}
+            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
           />
         )}
