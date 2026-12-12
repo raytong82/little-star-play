@@ -427,21 +427,28 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
 
   const isDemoPhase = phase === 'demo_speak' || phase === 'demo_animate';
   const activeTokens = isDemoPhase ? buildDemoTokens(round, lang) : buildTaskTokens(round, lang);
-  const gridColsClass =
+  const isFour = choiceCount === 4;
+  const recipientGridClass =
     choiceCount === 2
-      ? 'grid-cols-2 max-w-xl'
-      : choiceCount === 4
-        ? 'grid-cols-2 sm:grid-cols-4 max-w-4xl'
-        : 'grid-cols-3 max-w-3xl';
+      ? 'grid-cols-2 max-w-xl gap-2.5 sm:gap-4'
+      : isFour
+        ? 'grid-cols-2 sm:grid-cols-4 max-w-5xl gap-1.5 sm:gap-2.5'
+        : 'grid-cols-3 max-w-3xl gap-2 sm:gap-3';
+  const objectGridClass =
+    choiceCount === 2
+      ? 'grid-cols-2 max-w-xl gap-2.5 sm:gap-4'
+      : isFour
+        ? 'grid-cols-4 max-w-5xl gap-1.5 sm:gap-2.5'
+        : 'grid-cols-3 max-w-3xl gap-2 sm:gap-3';
 
   const showScaffoldGlow = wrongAttempts >= 2 && (phase === 'task_speak' || phase === 'task_play');
 
   return (
-    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-3 sm:px-6 py-2 sm:py-3 overflow-y-auto touch-pan-y">
+    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2 sm:px-4 py-1 sm:py-1.5 gap-1 overflow-x-hidden overflow-y-auto touch-pan-y">
       {/* Top Control Bar: Theme, Difficulty, Pace, Word Strip, Voice Studio */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-2xl border-2 border-teal-200 shadow-sm px-2.5 py-2 shrink-0">
+      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 bg-white/90 rounded-2xl border-2 border-teal-200 shadow-sm px-2 py-1 shrink-0">
         {/* Theme Selector Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+        <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-w-full py-0.5">
           {OBJECT_THEMES.map((th) => {
             const active = theme === th.id;
             return (
@@ -454,7 +461,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                   setTheme(th.id);
                   startFreshRound(1, th.id, choiceCount);
                 }}
-                className={`kid-btn inline-flex items-center gap-1 rounded-xl px-2 sm:px-2.5 py-1 text-xs font-black border-2 cursor-pointer shrink-0 ${
+                className={`kid-btn inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer shrink-0 ${
                   active
                     ? 'bg-teal-500 text-white border-teal-600 shadow'
                     : 'bg-teal-50 text-teal-900 border-teal-200 hover:bg-teal-100'
@@ -476,7 +483,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             return (
               <div
                 key={rIdx}
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black border-2 transition-all ${
+                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-black border-2 transition-all ${
                   done
                     ? 'bg-yellow-300 border-amber-500 text-amber-900'
                     : current
@@ -491,7 +498,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
         </div>
 
         {/* Choice Count, Pace, Words Toggle, Voice Studio */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           <div className="flex items-center rounded-xl bg-sky-50 border-2 border-sky-200 p-0.5">
             {([2, 3, 4] as const).map((n) => (
               <button
@@ -503,7 +510,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                   setChoiceCount(n);
                   startFreshRound(roundNum, theme, n);
                 }}
-                className={`rounded-lg px-2 py-0.5 text-xs font-black cursor-pointer ${
+                className={`rounded-lg px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black cursor-pointer ${
                   choiceCount === n
                     ? 'bg-sky-500 text-white shadow'
                     : 'text-sky-800 hover:bg-sky-100'
@@ -520,7 +527,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
               playPop(1);
               setPace((prev) => (prev === 'normal' ? 'slow' : 'normal'));
             }}
-            className={`kid-btn rounded-xl px-2 py-1 text-xs font-black border-2 cursor-pointer ${
+            className={`kid-btn rounded-xl px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer ${
               pace === 'slow'
                 ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
                 : 'bg-slate-100 border-slate-300 text-slate-700'
@@ -537,7 +544,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
               playPop(1);
               setShowTokenStrip((prev) => !prev);
             }}
-            className={`kid-btn inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs font-black border-2 cursor-pointer ${
+            className={`kid-btn inline-flex items-center gap-1 rounded-xl px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer ${
               showTokenStrip
                 ? 'bg-violet-100 border-violet-400 text-violet-900'
                 : 'bg-slate-100 border-slate-300 text-slate-600'
@@ -555,7 +562,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
               playPop(2);
               setRecorderOpen(true);
             }}
-            className="kid-btn inline-flex items-center gap-1 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs px-2.5 py-1 border-2 border-rose-600 cursor-pointer"
+            className="kid-btn inline-flex items-center gap-1 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] sm:text-xs px-2 py-0.5 border-2 border-rose-600 cursor-pointer"
           >
             <Mic className="w-3.5 h-3.5" />
             <span>{tUi('talkPlaceVoiceStudioBtn', lang)}</span>
@@ -564,9 +571,9 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       </div>
 
       {/* Sentence Token Strip + Banner */}
-      <div className="w-full flex flex-col items-center gap-1.5 my-2 shrink-0">
+      <div className="w-full flex flex-col items-center gap-1 my-0 shrink-0">
         <div
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-1 font-black text-xs sm:text-base border-2 shadow-sm ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-black text-[11px] sm:text-sm border-2 shadow-sm [@media(max-height:500px)]:hidden ${
             phase === 'feedback_correct'
               ? 'bg-emerald-400 border-emerald-500 text-emerald-950'
               : isDemoPhase
@@ -587,7 +594,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
         {showTokenStrip || isDemoPhase || phase === 'feedback_correct' ? (
           <div
             data-testid="speech-token-strip"
-            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 px-2"
+            className="flex flex-wrap items-center justify-center gap-1 px-1"
           >
             {activeTokens.map((tokId, idx) => {
               const tok = getSpeechToken(tokId);
@@ -596,55 +603,56 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
               return (
                 <span
                   key={`${tokId}_${idx}`}
-                  className={`inline-flex items-center rounded-xl px-2 sm:px-3 py-1 font-black text-xs sm:text-base border-2 transition-all duration-150 ${
+                  className={`inline-flex items-center rounded-lg sm:rounded-xl px-1.5 sm:px-2.5 py-0.5 font-black text-xs sm:text-sm border-2 transition-all duration-150 ${
                     isLit
-                      ? 'bg-yellow-300 border-amber-500 text-amber-950 scale-115 -translate-y-0.5 shadow-md'
+                      ? 'bg-yellow-300 border-amber-500 text-amber-950 scale-110 -translate-y-0.5 shadow-md'
                       : isPassed
                         ? 'bg-teal-100 border-teal-300 text-teal-900'
                         : 'bg-white border-slate-200 text-slate-700'
                   }`}
                 >
-                  （{lang === 'yue' ? tok.labelYue : tok.labelEn}）
+                  {lang === 'yue' ? `（${tok.labelYue}）` : `(${tok.labelEn})`}
                 </span>
               );
             })}
           </div>
         ) : (
-          <div className="rounded-full bg-violet-100 border border-violet-300 px-3 py-0.5 text-xs font-black text-violet-800">
+          <div className="rounded-full bg-violet-100 border border-violet-300 px-3 py-0.5 text-[11px] font-black text-violet-800">
             👂 {tUi('talkPlaceHideWords', lang)}
-          </div>
-        )}
-
-        {feedbackMsg && (
-          <div className="animate-wiggle rounded-full bg-amber-100 border-2 border-amber-400 px-4 py-1 text-xs sm:text-sm font-black text-amber-950 shadow-sm">
-            {feedbackMsg}
           </div>
         )}
       </div>
 
+      {/* Floating Feedback Toast (never shifts layout) */}
+      {feedbackMsg && (
+        <div className="pointer-events-none absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 animate-wiggle whitespace-nowrap rounded-full bg-amber-100 border-2 border-amber-400 px-3.5 py-1 text-xs sm:text-sm font-black text-amber-950 shadow-md">
+          {feedbackMsg}
+        </div>
+      )}
+
       {/* Main Stage Area */}
-      <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center gap-3 my-1">
+      <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2 my-0.5">
         {isDemoPhase ? (
           /* ================= PART 1: ANIMATED MODEL DEMO ================= */
           <div
             data-testid="demo-stage"
-            className="w-full max-w-3xl rounded-[2.25rem] bg-gradient-to-b from-amber-50/90 to-white border-4 border-amber-300 shadow-xl p-4 sm:p-7 flex flex-col items-center gap-4"
+            className="w-full max-w-3xl rounded-[2rem] bg-gradient-to-b from-amber-50/90 to-white border-4 border-amber-300 shadow-xl p-3 sm:p-5 flex flex-col items-center gap-3"
           >
             <div className="relative w-full grid grid-cols-3 items-center gap-2 sm:gap-4">
               {/* Demo Actor (e.g. Chick) */}
               <div
-                className={`flex flex-col items-center gap-1.5 rounded-3xl bg-gradient-to-br ${round.demo.actor.color} border-4 border-white shadow-md p-3 sm:p-5`}
+                className={`flex flex-col items-center gap-1 rounded-3xl bg-gradient-to-br ${round.demo.actor.color} border-4 border-white shadow-md p-2.5 sm:p-4`}
               >
-                <span className="text-5xl sm:text-7xl drop-shadow animate-float-slow">
+                <span className="text-4xl sm:text-6xl drop-shadow animate-float-slow">
                   {round.demo.actor.emoji}
                 </span>
-                <span className="font-black text-sm sm:text-xl text-slate-900">
+                <span className="font-black text-sm sm:text-lg text-slate-900">
                   {lang === 'yue' ? round.demo.actor.labelYue : round.demo.actor.labelEn}
                 </span>
               </div>
 
               {/* Animated Object Transfer Lane */}
-              <div className="relative flex flex-col items-center justify-center h-28 sm:h-36">
+              <div className="relative flex flex-col items-center justify-center h-24 sm:h-32">
                 <div className="w-full border-t-4 border-dashed border-amber-300" />
                 <div
                   className={`absolute flex flex-col items-center transition-all duration-700 ease-in-out ${
@@ -660,23 +668,23 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
               </div>
 
               {/* Player "You" + Container */}
-              <div className="flex flex-col items-center gap-1.5 rounded-3xl bg-gradient-to-br from-sky-200 to-blue-300 border-4 border-sky-400 shadow-md p-3 sm:p-5">
+              <div className="flex flex-col items-center gap-1 rounded-3xl bg-gradient-to-br from-sky-200 to-blue-300 border-4 border-sky-400 shadow-md p-2.5 sm:p-4">
                 <div className="flex items-center gap-1.5">
                   {avatarDataUrl ? (
                     <img
                       src={avatarDataUrl}
                       alt="Player"
-                      className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-4 border-white shadow"
+                      className="w-11 h-11 sm:w-14 sm:h-14 rounded-full object-cover border-4 border-white shadow"
                     />
                   ) : (
-                    <MascotSvg id={mascot} mood={demoFlying ? 'cheer' : 'happy'} size={58} />
+                    <MascotSvg id={mascot} mood={demoFlying ? 'cheer' : 'happy'} size={52} />
                   )}
                 </div>
-                <span className="font-black text-sm sm:text-xl text-sky-950">
+                <span className="font-black text-sm sm:text-lg text-sky-950">
                   {lang === 'yue' ? '你' : 'You'}
                 </span>
                 <div
-                  className={`relative mt-0.5 flex items-center justify-center rounded-2xl bg-white/90 border-2 border-sky-300 px-3 py-1.5 min-w-[76px] min-h-[44px] transition-transform ${
+                  className={`relative mt-0.5 flex items-center justify-center rounded-2xl bg-white/90 border-2 border-sky-300 px-2.5 py-1 min-w-[70px] min-h-[40px] transition-transform ${
                     demoFlying ? 'scale-110 border-amber-400 bg-yellow-50' : ''
                   }`}
                 >
@@ -693,7 +701,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             <button
               type="button"
               onClick={handleSkipDemo}
-              className="kid-btn inline-flex items-center gap-1.5 rounded-2xl bg-white hover:bg-amber-100 text-amber-900 font-black text-xs sm:text-sm px-4 py-2 border-2 border-amber-300 cursor-pointer"
+              className="kid-btn inline-flex items-center gap-1.5 rounded-2xl bg-white hover:bg-amber-100 text-amber-900 font-black text-xs sm:text-sm px-4 py-1.5 border-2 border-amber-300 cursor-pointer"
             >
               <SkipForward className="w-4 h-4" />
               <span>{tUi('talkPlaceSkipDemoBtn', lang)}</span>
@@ -703,10 +711,10 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
           /* ================= PART 2: INTERACTIVE TASK STAGE ================= */
           <div
             data-testid="interactive-stage"
-            className="w-full flex flex-col items-center gap-3 sm:gap-4"
+            className="w-full flex flex-col items-center gap-1.5 sm:gap-2.5"
           >
             {/* Candidate Recipients + Containers */}
-            <div className={`grid ${gridColsClass} gap-2.5 sm:gap-4 w-full mx-auto`}>
+            <div className={`grid ${recipientGridClass} w-full mx-auto`}>
               {round.task.candidateRecipients.map((rec) => {
                 const isHovered = hoveredRecipientId === rec.id;
                 const isPlacedHere = placedPair?.recipientId === rec.id;
@@ -724,7 +732,11 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     type="button"
                     data-testid={`recipient-${rec.id}`}
                     onClick={() => handleRecipientTap(rec.id)}
-                    className={`kid-btn relative flex flex-col items-center justify-between gap-1.5 rounded-[2rem] bg-gradient-to-b ${rec.color} border-4 p-2.5 sm:p-4 cursor-pointer transition-all ${
+                    className={`kid-btn relative flex ${
+                      isFour
+                        ? 'flex-row sm:flex-col items-center justify-between gap-1.5 sm:gap-1 rounded-2xl sm:rounded-3xl border-[3px] sm:border-4 p-1.5 sm:p-2.5 [@media(max-height:500px)]:p-1 [@media(max-height:500px)]:gap-0.5'
+                        : 'flex-col items-center justify-between gap-1 rounded-[1.75rem] sm:rounded-[2rem] border-4 p-2 sm:p-3 [@media(max-height:500px)]:p-1.5'
+                    } bg-gradient-to-b ${rec.color} cursor-pointer transition-all ${
                       isPlacedHere
                         ? 'border-emerald-500 ring-4 ring-emerald-300 scale-105'
                         : isHovered
@@ -736,34 +748,58 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                               : 'border-white'
                     }`}
                   >
-                    <span
-                      className={`text-4xl sm:text-6xl drop-shadow ${
-                        isPlacedHere ? 'animate-cheer' : ''
+                    <div
+                      className={`flex flex-col items-center justify-center ${
+                        isFour ? 'shrink-0 min-w-[52px] sm:min-w-0' : ''
                       }`}
                     >
-                      {rec.emoji}
-                    </span>
-                    <span className="font-black text-sm sm:text-lg text-slate-900 leading-tight">
-                      {charName}
-                    </span>
+                      <span
+                        className={`leading-none drop-shadow ${
+                          isFour
+                            ? 'text-3xl sm:text-4xl lg:text-5xl [@media(max-height:500px)]:text-2xl'
+                            : 'text-4xl sm:text-5xl [@media(max-height:500px)]:text-3xl'
+                        } ${isPlacedHere ? 'animate-cheer' : ''}`}
+                      >
+                        {rec.emoji}
+                      </span>
+                      <span
+                        className={`font-black text-slate-900 leading-tight mt-0.5 ${
+                          isFour ? 'text-xs sm:text-sm lg:text-base' : 'text-sm sm:text-base'
+                        }`}
+                      >
+                        {charName}
+                      </span>
+                    </div>
 
                     {/* Container Drop Zone */}
                     <div
-                      className={`w-full flex flex-col items-center justify-center rounded-2xl bg-white/90 border-2 px-2 py-2 min-h-[62px] sm:min-h-[76px] transition-colors ${
+                      className={`${
+                        isFour
+                          ? 'flex-1 sm:flex-none sm:w-full rounded-xl sm:rounded-2xl px-1.5 py-1 min-h-[44px] sm:min-h-[52px] [@media(max-height:500px)]:min-h-[34px] [@media(max-height:500px)]:py-0.5'
+                          : 'w-full rounded-2xl px-2 py-1.5 min-h-[50px] sm:min-h-[62px] [@media(max-height:500px)]:min-h-[38px] [@media(max-height:500px)]:py-1'
+                      } flex flex-col items-center justify-center bg-white/90 border-2 transition-colors ${
                         isHovered || isPlacedHere
                           ? 'border-emerald-400 bg-emerald-50'
                           : 'border-slate-200'
                       }`}
                     >
                       <div className="flex items-center justify-center gap-1">
-                        <span className="text-2xl sm:text-4xl">{round.container.emoji}</span>
+                        <span
+                          className={`leading-none ${
+                            isFour
+                              ? 'text-xl sm:text-3xl [@media(max-height:500px)]:text-lg'
+                              : 'text-2xl sm:text-3xl [@media(max-height:500px)]:text-xl'
+                          }`}
+                        >
+                          {round.container.emoji}
+                        </span>
                         {isPlacedHere && (
-                          <span className="text-3xl sm:text-5xl animate-pop-in">
+                          <span className="text-2xl sm:text-3xl leading-none animate-pop-in">
                             {round.task.targetObject.emoji}
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] sm:text-xs font-extrabold text-slate-500">
+                      <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 leading-tight truncate max-w-full">
                         {lang === 'yue'
                           ? `${charName}${tUi('talkPlaceContainerOf', lang)}${contName}`
                           : `${charName}${tUi('talkPlaceContainerOf', lang)} ${contName}`}
@@ -775,14 +811,14 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             </div>
 
             {/* Instruction helper line */}
-            <p className="text-xs sm:text-sm font-black text-sky-800 text-center px-2">
+            <p className="text-[11px] sm:text-xs font-black text-sky-800 text-center leading-tight px-2 [@media(max-height:500px)]:hidden">
               {selectedObjectId
                 ? tUi('talkPlaceSelectedHint', lang)
                 : tUi('talkPlaceTapPrompt', lang)}
             </p>
 
             {/* Candidate Draggable / Tappable Objects */}
-            <div className={`grid ${gridColsClass} gap-2.5 sm:gap-4 w-full mx-auto`}>
+            <div className={`grid ${objectGridClass} w-full mx-auto`}>
               {round.task.candidateObjects.map((obj) => {
                 const isSelected = selectedObjectId === obj.id;
                 const isDraggingThis = dragState?.obj.id === obj.id;
@@ -795,7 +831,11 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     type="button"
                     data-testid={`object-${obj.id}`}
                     onPointerDown={(e) => handleObjectPointerDown(e, obj)}
-                    className={`kid-btn touch-none select-none flex flex-col items-center justify-center gap-1 rounded-[1.75rem] bg-white border-4 py-3 sm:py-4 px-2 cursor-grab active:cursor-grabbing transition-all ${
+                    className={`kid-btn touch-none select-none flex flex-col items-center justify-center bg-white ${
+                      isFour
+                        ? 'gap-0.5 rounded-2xl sm:rounded-[1.5rem] border-[3px] sm:border-4 py-1.5 sm:py-2.5 px-1 sm:px-2 [@media(max-height:500px)]:py-1'
+                        : 'gap-1 rounded-[1.5rem] sm:rounded-[1.75rem] border-4 py-2 sm:py-3 px-2 [@media(max-height:500px)]:py-1.5'
+                    } cursor-grab active:cursor-grabbing transition-all ${
                       isDraggingThis || isPlacedThis
                         ? 'opacity-35 scale-95 border-slate-200'
                         : isSelected
@@ -805,10 +845,20 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                             : 'border-sky-300 hover:border-sky-400'
                     }`}
                   >
-                    <span className="text-4xl sm:text-6xl drop-shadow pointer-events-none">
+                    <span
+                      className={`leading-none drop-shadow pointer-events-none ${
+                        isFour
+                          ? 'text-3xl sm:text-4xl lg:text-5xl [@media(max-height:500px)]:text-2xl'
+                          : 'text-4xl sm:text-5xl [@media(max-height:500px)]:text-3xl'
+                      }`}
+                    >
                       {obj.emoji}
                     </span>
-                    <span className="font-black text-sm sm:text-lg text-slate-800 pointer-events-none">
+                    <span
+                      className={`font-black leading-tight text-slate-800 pointer-events-none text-center truncate max-w-full ${
+                        isFour ? 'text-[11px] sm:text-sm lg:text-base' : 'text-xs sm:text-base'
+                      }`}
+                    >
                       {lang === 'yue' ? obj.labelYue : obj.labelEn}
                     </span>
                   </button>
@@ -820,24 +870,24 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="w-full flex flex-wrap items-center justify-center gap-2.5 pb-1 shrink-0">
+      <div className="w-full flex flex-wrap items-center justify-center gap-2 pb-0.5 shrink-0">
         {!isDemoPhase && (
           <>
             <button
               type="button"
               onClick={handleReplayTask}
-              className="kid-btn inline-flex items-center gap-2 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-sm sm:text-lg px-5 py-2.5 border-4 border-sky-600 cursor-pointer"
+              className="kid-btn inline-flex items-center gap-1.5 rounded-xl sm:rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-xs sm:text-sm px-3.5 sm:px-4 py-1.5 sm:py-2 [@media(max-height:500px)]:py-1 border-2 sm:border-[3px] border-sky-600 cursor-pointer"
             >
-              <Volume2 className="w-5 h-5" />
+              <Volume2 className="w-4 h-4" />
               <span>{tUi('talkPlaceReplayBtn', lang)}</span>
             </button>
 
             <button
               type="button"
               onClick={handleWatchDemo}
-              className="kid-btn inline-flex items-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm sm:text-lg px-4 py-2.5 border-4 border-amber-500 cursor-pointer"
+              className="kid-btn inline-flex items-center gap-1.5 rounded-xl sm:rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm px-3.5 sm:px-4 py-1.5 sm:py-2 [@media(max-height:500px)]:py-1 border-2 sm:border-[3px] border-amber-500 cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-4 h-4 fill-current" />
               <span>{tUi('talkPlaceWatchDemoBtn', lang)}</span>
             </button>
           </>

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Lock, Mic, Play, RotateCcw, Square, Trash2, Volume2, X } from 'lucide-react';
 import {
-  ALL_SPEECH_TOKENS,
+  DEFAULT_PUT_TEMPLATE,
   SpeechTokenGroup,
   getSpeechToken,
+  getSpeechTokensForLanguage,
 } from '../data/speechGameData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Language, UiTextKey, tUi } from '../i18n/translations';
@@ -151,10 +152,17 @@ export const SpeechVoiceRecorderModal: React.FC<SpeechVoiceRecorderModalProps> =
 
   if (!open) return null;
 
-  const sampleIds =
-    editLang === 'en'
-      ? ['chick', 'put', 'apple', 'to', 'you', 'plate']
-      : ['chick', 'put', 'apple', 'to', 'you', 'plate', 'on_top'];
+  const langTokens = getSpeechTokensForLanguage(editLang);
+  const recordedCount = langTokens.filter((t) => customIds.has(t.id)).length;
+  const sampleIds = DEFAULT_PUT_TEMPLATE.buildTokens(
+    {
+      actorId: 'chick',
+      objectId: 'apple',
+      recipientId: 'you',
+      containerId: 'plate',
+    },
+    editLang,
+  );
 
   const handleToggleRecord = async (tokenId: string) => {
     if (recordingTokenId === tokenId) {
@@ -299,7 +307,7 @@ export const SpeechVoiceRecorderModal: React.FC<SpeechVoiceRecorderModalProps> =
     playPop(1);
   };
 
-  const visibleTokens = ALL_SPEECH_TOKENS.filter((t) => t.group === group);
+  const visibleTokens = langTokens.filter((t) => t.group === group);
 
   return (
     <div
@@ -362,7 +370,7 @@ export const SpeechVoiceRecorderModal: React.FC<SpeechVoiceRecorderModalProps> =
         <div className="bg-teal-50/70 border-b border-teal-100 px-4 py-2.5 flex flex-col gap-2 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-full bg-white border border-teal-300 px-3 py-0.5 text-xs font-black text-teal-900">
-              ✨ {tUi('voiceStudioRecordedCount', lang)}: {customIds.size} / {ALL_SPEECH_TOKENS.length}
+              ✨ {tUi('voiceStudioRecordedCount', lang)}: {recordedCount} / {langTokens.length}
             </span>
             <button
               type="button"
@@ -390,7 +398,9 @@ export const SpeechVoiceRecorderModal: React.FC<SpeechVoiceRecorderModalProps> =
                         : 'bg-white border-slate-200 text-slate-700'
                   }`}
                 >
-                  <span>（{editLang === 'yue' ? tok.labelYue : tok.labelEn}）</span>
+                  <span>
+                    {editLang === 'yue' ? `（${tok.labelYue}）` : `(${tok.labelEn})`}
+                  </span>
                 </span>
               );
             })}
@@ -407,7 +417,7 @@ export const SpeechVoiceRecorderModal: React.FC<SpeechVoiceRecorderModalProps> =
         {/* Group Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2.5 border-b border-slate-100 shrink-0">
           {GROUPS.map((g) => {
-            const count = ALL_SPEECH_TOKENS.filter((t) => t.group === g.id).length;
+            const count = langTokens.filter((t) => t.group === g.id).length;
             const active = group === g.id;
             return (
               <button

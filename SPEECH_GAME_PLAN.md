@@ -10,13 +10,14 @@
   1. **示範階段（Model Demo）**：播放示範指令，例如 `（小雞）（擺）（蘋果）（去）（你）（碟）（上面）`，動畫展示小雞將蘋果放到玩家的碟上（玩家「你」會顯示自拍頭像或吉祥物）。
   2. **任務階段（Interactive Turn）**：播放任務指令，例如 `（你）（擺）（橙）（去）（小狗）（碟）（上面）`，下方展示候選物件（預設 3 款）、上方展示候選角色及容器（預設 3 位），玩家可透過**手指拖放（Drag & Drop）**或**兩下點選（先點物件 → 再點角色容器）**完成答案。
 - **積木式語音拼接 + 自訂真人錄音**：
-  - 每個詞彙為獨立語音 Token（共 44 個：13 位角色 + 24 款物件 + 4 款容器 + 3 個動作／連接／方位詞）。
+  - 每個詞彙為獨立語音 Token（共 46 個，按語言各自精選 45 個詞彙：角色包含 `you`/`your` + 12 位動物／童趣角色、24 款物件、4 款容器及 `put`/`to`/`on_top`/`inside` 語法詞彙）。
+  - 支援英語所有格與容器自然介詞配對：`plate`/`box` 配 `on`（粵語「上面」），`bowl`/`basket` 配 `in`（粵語「入面」）；英語示範自動用 `(your)`（如 `(Chick) (put) (apple) (on) (your) (plate)` / `(in) (your) (bowl)`），任務則用 `(You)` 作主語。
   - 預設使用模擬人聲 MP3（`zh-HK-HiuMaanNeural` / `en-US-AnaNeural`），並使用 Web Audio API 自動裁剪頭尾靜音及低延遲排程拼接。
   - 可於設定或遊戲內錄音室隨時錄製真人聲覆蓋任何詞彙，儲存在本機 `IndexedDB`（重開保留、永不上傳），未錄製的詞彙自動沿用預設模擬人聲。
 - **多元化主題與角色**：
   - **12 位角色 + 「你」**：小雞 🐥、小狗 🐶、小貓 🐱、兔仔 🐰、熊仔 🐻、熊貓 🐼、小鴨 🦆、馬騮仔 🐒、青蛙 🐸、大象 🐘、恐龍 🦕、機械人 🤖。
   - **4 大主題 × 6 款物件（共 24 款）**：生果（蘋果、橙、士多啤梨、香蕉、西瓜、提子）、茶點（蛋糕、曲奇、麵包、雪糕、牛奶、糖果）、玩具（波波、車仔、熊啤啤、積木、氣球、星星）、日常用品（水杯、匙羹、圖書、蠟筆、牙刷、帽仔）。
-  - **4 款容器**：碟 🍽️、碗 🥣、籃 🧺、盒 📦。
+  - **4 款容器**：碟 🍽️（上面/`on`）、碗 🥣（入面/`in`）、籃 🧺（入面/`in`）、盒 📦（上面/`on`）。
 - **新遊戲類別**：於主頁新增 **`🗣️ 言語學習` (`speech`)** 分類分頁。
 
 ---
@@ -25,26 +26,26 @@
 
 ### Phase 1：可擴展資料模型與句式引擎 (`src/data/speechGameData.ts`)
 - [x] 定義 `SpeechToken`、`SpeechCharacter`、`SpeechObject`、`SpeechContainer`、`SpeechSentenceTemplate` 與 `SpeechRound` 介面
-- [x] 建立 13 個角色（`you` + 12 位動物／童趣角色）、4 大主題共 24 款物件、4 款容器與 3 個語法詞彙（共 44 個語音 Token）
-- [x] 建立可擴展句式模板 `DEFAULT_PUT_TEMPLATE` 與 `buildDemoTokens` / `buildTaskTokens`
+- [x] 建立角色（`you`、`your` + 12 位動物／童趣角色）、4 大主題共 24 款物件、4 款容器（連 `on`/`in` 介詞屬性）與語法詞彙（共 46 個語音 Token，粵英各 45 個）
+- [x] 建立可擴展句式模板 `DEFAULT_PUT_TEMPLATE` 與 `buildDemoTokens` / `buildTaskTokens`（支援英語 `(your)` 及容器對應介詞 `on`/`in` 與粵語 `上面`/`入面`）
 - [x] 實作 `generateSpeechRound`（支援主題篩選、2/3/4 選項難度、確保候選無重複且任務與示範目標錯開）
 
 ### Phase 2：積木式語音拼接引擎與預設模擬人聲
 - [x] 建立 `scripts/generate-speech-tokens.mjs` 並在 `package.json` 加入 `generate-speech-tokens` 指令
-- [x] 生成 44 個粵語 + 44 個英語預設語音 MP3 至 `public/audio/speech-tokens/{yue,en}/`
+- [x] 生成 46 個粵語 + 46 個英語預設語音 MP3（共 92 個）至 `public/audio/speech-tokens/{yue,en}/`
 - [x] 建立 `src/storage/speechVoiceDb.ts`（`IndexedDB` 本機儲存自訂錄音 `Blob` 與清除支援）
 - [x] 建立 `src/audio/speechTokenPlayer.ts`（頭尾靜音裁剪 `trimSilenceSamples`、Web Audio 低延遲連續排程、正常/慢速語速、`onTokenIndex` 高亮同步及降級播放保障）
 
 ### Phase 3：自訂語音錄音室 (`src/components/SpeechVoiceRecorderModal.tsx`)
-- [x] 建立獨立錄音室彈窗（支援廣東話／英文切換、分類分頁瀏覽 44 個詞彙）
+- [x] 建立獨立錄音室彈窗（支援廣東話／英文切換、按語言顯示對應詞彙分頁）
 - [x] 支援每個詞彙即時錄音（`MediaRecorder` 跨瀏覽器格式自動適配、3.5 秒自動停止保護）、試聽及單詞還原預設
 - [x] 提供「🔊 試聽組合例句」即時試聽自訂錄音與模擬人聲混搭效果，以及「還原全部預設語音」確認重設
 
 ### Phase 4：新遊戲主介面 (`src/games/TalkPlaceGame.tsx`)
 - [x] 頂部控制列：主題切換（生果／茶點／玩具／日常／混合）、難度（2/3/4 選 1）、語速（正常／慢速）、詞彙顯示開關與錄音室快捷鍵
 - [x] 第一階段（示範階段）：逐詞高亮播放示範指令，觸發角色將物件搬到玩家容器的動畫
-- [x] 第二階段（互動階段）：播放任務指令，支援手指拖放（Drag & Drop）與兩下點選（Two-Tap）雙重觸控操作
-- [x] 答錯溫和提示與 2 次失誤引導發光，答對慶祝動畫與 5 題完成獎勵（`RoundCompleteOverlay`）
+- [x] 第二階段（互動階段）：播放任務指令，支援手指拖放（Drag & Drop）與兩下點選（Two-Tap）雙重觸控操作；優化 Level 4（4 選項）響應式排版，確保手機直向／橫向、平板及桌面螢幕皆可同屏完整顯示所有角色容器與物件
+- [x] 答錯溫和提示（懸浮不移位）與 2 次失誤引導發光，答對慶祝動畫與 5 題完成獎勵（`RoundCompleteOverlay`）
 
 ### Phase 5：新增遊戲類別與主程式整合
 - [x] 更新 `src/storage/progressStore.ts`（新增 `'talkplace'` 至 `GameId`）
@@ -53,10 +54,10 @@
 - [x] 更新 `src/components/ParentSettingsModal.tsx` 與 `src/App.tsx`（接入錄音室入口、遊戲路由、離開停播與重設清除）
 
 ### Phase 6：生成語音、全面驗證與完成檢查
-- [x] 驗證全部 88 個語音 Token MP3 及 `talkplace_intro` MP3 完整存在
+- [x] 驗證全部 92 個語音 Token MP3（46 粵 + 46 英）及 `talkplace_intro` MP3 完整存在
 - [x] 執行 `npm run build` (`tsc -b && vite build`) 通過編譯檢查
-- [x] 執行自動化單元測試驗證 `generateSpeechRound`、`ALL_SPEECH_TOKENS` 與 `trimSilenceSamples`
-- [x] 啟動本地伺服器進行瀏覽器端到端介面與互動測試
+- [x] 執行自動化單元測試驗證 `generateSpeechRound`、`getSpeechTokensForLanguage`、`on`/`in` 與 `(your)` 規則及 `trimSilenceSamples`
+- [x] 啟動本地伺服器進行多解析度（`1280x720`、`1024x600`、`390x844`）瀏覽器端到端介面與互動測試
 
 ---
 
@@ -77,13 +78,13 @@
 
 ## 驗證記錄 (Verification Log)
 
-- **語音檔完整性檢查（Node.js）**：已確認 `public/audio/speech-tokens/yue/`（44 個 `.mp3`）與 `public/audio/speech-tokens/en/`（44 個 `.mp3`）全部存在且檔案大於 500 bytes（`smallTokens: []`）；`public/audio/yue/talkplace_intro.mp3`（34,992 bytes）及 `public/audio/en/talkplace_intro.mp3`（28,656 bytes）亦已完整生成。
-- **編譯與打包檢查（`npm run build`）**：執行 `tsc -b && vite build` 通過，退出碼 `0`（轉換 1,715 個模組，產出 `dist/assets/index-CTWmHd6v.js`，耗時 20.29 秒）。
-- **自動化單元測試（`scratch/verify_speech_game.mjs`）**：退出碼 `0`，驗證全部 44 個 `ALL_SPEECH_TOKENS` 與雙語 MP3、跨 5 種主題及 2/3/4 選項的 50 回合 `generateSpeechRound`（`buildDemoTokens` 粵語 7 詞 / 英語 6 詞、`buildTaskTokens`、目標與選項唯一性），以及 `trimSilenceSamples`（前後靜音裁切、保留緩衝突邊、全零與空緩衝處理）全部通過。
-- **瀏覽器端到端測試（`vite preview` 於 `http://127.0.0.1:4173`）**：
-  - 主頁顯示 `⭐ 全部 32` 及新分類分頁 `🗣️ 言語學習 1`，點擊進入 `聽指令擺一擺`。
-  - 驗證第一階段 `demo-stage` 與 7 個粵語括號詞彙條、按「跳過示範」進入第二階段 `interactive-stage`、四種主題切換（茶點／玩具／日常／生果）與 2/4/3 選項數量切換、中英文切換（英語 6 詞條 ↔ 粵語 7 詞條）。
-  - 完成兩回 Two-Tap 互動配對並驗證慶祝橫幅與回合進度星星推進（`⭐ · ⭐ · 3 · 4 · 5`）。
-  - 於遊戲內及家長設定頁（顯示建置版本 `7a0f0ba`、`voice-studio-settings-card`、`open-voice-studio-btn`）均成功開啟錄音室 `🎤 錄製自訂語音`，四個分類分頁（角色 13／物件 24／容器 4／動詞與方位 3）與「試聽組合例句」正常顯示。
-  - 全程 `0` 個未捕獲 JS / React 執行時錯誤（註：沙盒瀏覽器環境對部分靜態 `.svg` / `.mp3` 資源請求回傳 HTTP 403 屬測試沙盒限制）。
+- **語音檔完整性檢查（`npm run generate-speech-tokens` + Node.js）**：已確認 `public/audio/speech-tokens/yue/`（46 個 `.mp3`）與 `public/audio/speech-tokens/en/`（46 個 `.mp3`，含新生成的 `your.mp3`、`inside.mp3` 及重新生成的 `on_top.mp3`、`to.mp3`）全部存在且檔案大於 500 bytes（`small: []`）；`public/audio/yue/talkplace_intro.mp3` 與 `public/audio/en/talkplace_intro.mp3` 亦完整存在。
+- **編譯與打包檢查（`npm run build`）**：執行 `tsc -b && vite build` 通過，退出碼 `0`（轉換 1,715 個模組，產出 `dist/assets/index-DpmkMczE.js`，耗時 15.45 秒）。
+- **自動化單元測試（`scratch/verify_speech_game.mjs`）**：退出碼 `0`，驗證全部 46 個 `ALL_SPEECH_TOKENS`（粵語 45 個／英語 45 個）及 92+2 個 MP3、跨 5 種主題、2/3/4 選項數及 4 種容器（`plate`/`box` 配 `on_top`；`bowl`/`basket` 配 `inside`）的 60 回合測試（含 EN Demo 用 `(your)`、Task 用 `(You)`、粵語用 `（你）`）及 `trimSilenceSamples` 邊界處理全部通過。
+- **瀏覽器端到端多解析度測試（`vite preview` 於 `http://127.0.0.1:4173`）**：
+  - **Level 4 全螢幕相容性驗證**：於 `1280x720`（`maxBottom=581`）、`1024x600`（`maxBottom=521`）及 `390x844`（`maxBottom=637.5`）三個視窗下，4 個角色容器與 4 個物件卡片全部位於視窗可視範圍內（`overlaps=0`、`overflows=0`，無需捲動）。
+  - **英語所有格與容器介詞實測**：Round 1 Demo 顯示 `(Dino)(put)(watermelon)(on)(your)(plate)`、Task 顯示 `(You)(put)(banana)(on)(Robot)(plate)`；Round 2 顯示 `(Bear)(put)(orange)(on)(your)(box)`；Round 4 顯示 `(Elephant)(put)(strawberry)(in)(your)(basket)` 與 `(You)(put)(watermelon)(in)(Chick)(basket)`（切換廣東話為 `（你）（擺）（西瓜）（去）（小雞）（籃）（入面）`）。
+  - **錄音室驗證**：英語顯示 `0 / 45`（`Characters` 14、`Objects` 24、`Containers` 4、`Action & Place` 3）及例句 `(Chick) (put) (apple) (on) (your) (plate)`；廣東話顯示 `0 / 45`（角色 13、物件 24、容器 4、動詞與方位 4）及例句 `（小雞）（擺）（蘋果）（去）（你）（碟）（上面）`。
+  - 全程 `0` 個未捕獲 JS / React 執行時錯誤（註：沙盒瀏覽器環境對靜態 `.mp3` 資源請求回傳 HTTP 403 屬測試沙盒限制）。
+
 

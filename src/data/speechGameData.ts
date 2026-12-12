@@ -2,6 +2,7 @@ import { Language } from '../i18n/translations';
 
 export type SpeechTokenGroup = 'actor' | 'object' | 'container' | 'grammar';
 export type ObjectThemeId = 'fruits' | 'snacks' | 'toys' | 'everyday';
+export type ContainerPreposition = 'on' | 'in';
 
 export interface SpeechToken {
   id: string;
@@ -12,6 +13,7 @@ export interface SpeechToken {
   ttsEn: string;
   emoji?: string;
   theme?: ObjectThemeId;
+  languages?: Language[];
 }
 
 export interface SpeechCharacter {
@@ -36,6 +38,7 @@ export interface SpeechContainer {
   labelYue: string;
   labelEn: string;
   emoji: string;
+  preposition: ContainerPreposition;
 }
 
 export interface SpeechSentenceTemplate {
@@ -142,10 +145,10 @@ export const SPEECH_OBJECTS: SpeechObject[] = [
 ];
 
 export const SPEECH_CONTAINERS: SpeechContainer[] = [
-  { id: 'plate', labelYue: '碟', labelEn: 'plate', emoji: '🍽️' },
-  { id: 'bowl', labelYue: '碗', labelEn: 'bowl', emoji: '🥣' },
-  { id: 'basket', labelYue: '籃', labelEn: 'basket', emoji: '🧺' },
-  { id: 'box', labelYue: '盒', labelEn: 'box', emoji: '📦' },
+  { id: 'plate', labelYue: '碟', labelEn: 'plate', emoji: '🍽️', preposition: 'on' },
+  { id: 'bowl', labelYue: '碗', labelEn: 'bowl', emoji: '🥣', preposition: 'in' },
+  { id: 'basket', labelYue: '籃', labelEn: 'basket', emoji: '🧺', preposition: 'in' },
+  { id: 'box', labelYue: '盒', labelEn: 'box', emoji: '📦', preposition: 'on' },
 ];
 
 export const GRAMMAR_TOKENS: SpeechToken[] = [
@@ -162,24 +165,34 @@ export const GRAMMAR_TOKENS: SpeechToken[] = [
     id: 'to',
     group: 'grammar',
     labelYue: '去',
-    labelEn: 'on',
+    labelEn: 'to',
     ttsYue: '去',
-    ttsEn: 'on',
+    ttsEn: 'to',
     emoji: '➡️',
+    languages: ['yue'],
   },
   {
     id: 'on_top',
     group: 'grammar',
     labelYue: '上面',
-    labelEn: 'top',
+    labelEn: 'on',
     ttsYue: '上面',
-    ttsEn: 'on top',
+    ttsEn: 'on',
     emoji: '⬆️',
+  },
+  {
+    id: 'inside',
+    group: 'grammar',
+    labelYue: '入面',
+    labelEn: 'in',
+    ttsYue: '入面',
+    ttsEn: 'in',
+    emoji: '📥',
   },
 ];
 
 export const ALL_SPEECH_TOKENS: SpeechToken[] = [
-  // 13 Actors (you + 12 characters)
+  // 14 Actors (you + your + 12 characters)
   {
     id: PLAYER_CHARACTER.id,
     group: 'actor',
@@ -188,6 +201,16 @@ export const ALL_SPEECH_TOKENS: SpeechToken[] = [
     ttsYue: '你',
     ttsEn: 'you',
     emoji: PLAYER_CHARACTER.emoji,
+  },
+  {
+    id: 'your',
+    group: 'actor',
+    labelYue: '你的',
+    labelEn: 'your',
+    ttsYue: '你的',
+    ttsEn: 'your',
+    emoji: '🫵',
+    languages: ['en'],
   },
   ...SPEECH_CHARACTERS.map((ch) => ({
     id: ch.id,
@@ -219,9 +242,13 @@ export const ALL_SPEECH_TOKENS: SpeechToken[] = [
     ttsEn: c.labelEn,
     emoji: c.emoji,
   })),
-  // 3 Grammar tokens
+  // 4 Grammar tokens
   ...GRAMMAR_TOKENS,
 ];
+
+export function getSpeechTokensForLanguage(lang: Language): SpeechToken[] {
+  return ALL_SPEECH_TOKENS.filter((t) => !t.languages || t.languages.includes(lang));
+}
 
 export const SPEECH_TOKEN_MAP: Record<string, SpeechToken> = Object.fromEntries(
   ALL_SPEECH_TOKENS.map((t) => [t.id, t]),
@@ -240,10 +267,13 @@ export const DEFAULT_PUT_TEMPLATE: SpeechSentenceTemplate = {
   actionTokenId: 'put',
   positionTokenId: 'on_top',
   buildTokens: ({ actorId, objectId, recipientId, containerId }, lang) => {
+    const container = SPEECH_CONTAINERS.find((c) => c.id === containerId);
+    const prepTokenId = container?.preposition === 'in' ? 'inside' : 'on_top';
     if (lang === 'en') {
-      return [actorId, 'put', objectId, 'to', recipientId, containerId];
+      const enRecipientId = recipientId === 'you' ? 'your' : recipientId;
+      return [actorId, 'put', objectId, prepTokenId, enRecipientId, containerId];
     }
-    return [actorId, 'put', objectId, 'to', recipientId, containerId, 'on_top'];
+    return [actorId, 'put', objectId, 'to', recipientId, containerId, prepTokenId];
   },
 };
 
