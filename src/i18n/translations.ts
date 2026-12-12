@@ -481,6 +481,38 @@ export const VOICE_CLIPS = {
     yue: '一齊跟住音樂唱啦！',
     en: 'Sing together with the music!',
   },
+  bubblewash_reveal_elephant: {
+    yue: '嘩！搵到大象喇！大象噗噗叫呀！',
+    en: 'Yay! You found the elephant! Toot toot!',
+  },
+  bubblewash_reveal_lion: {
+    yue: '嘩！搵到獅子喇！獅子吼吼叫呀！',
+    en: 'Yay! You found the lion! Roar!',
+  },
+  bubblewash_reveal_panda: {
+    yue: '嘩！搵到熊貓喇！熊貓最鍾意食竹葉！',
+    en: 'Yay! You found the panda! Yum yum bamboo!',
+  },
+  bubblewash_reveal_tiger: {
+    yue: '嘩！搵到老虎喇！老虎仔好威風！',
+    en: 'Yay! You found the tiger! Grrr!',
+  },
+  bubblewash_reveal_giraffe: {
+    yue: '嘩！搵到長頸鹿喇！頸仔好長呀！',
+    en: 'Yay! You found the giraffe! So tall!',
+  },
+  bubblewash_reveal_dolphin: {
+    yue: '嘩！搵到海豚喇！海豚喺海面跳高高！',
+    en: 'Yay! You found the dolphin! Splash splash!',
+  },
+  bubblewash_reveal_firetruck: {
+    yue: '嘩！搵到消防車喇！咇咇咇咇！',
+    en: 'Yay! You found the fire truck! Wee-woo!',
+  },
+  bubblewash_reveal_unicorn: {
+    yue: '嘩！搵到獨角獸喇！彩虹魔法閃令令！',
+    en: 'Yay! You found the unicorn! Sparkle magic!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -805,9 +837,11 @@ export const UI_TEXT = {
   singPartsUnit: { yue: '句', en: 'parts' },
   singBackToSongs: { yue: '揀其他歌', en: 'Songs' },
   singReadLyrics: { yue: '先讀歌詞', en: 'Read Lyrics' },
+  singVoiceGuide: { yue: '人聲伴唱', en: 'Voice Guide' },
+  singMelodyOnly: { yue: '純音樂', en: 'Melody Only' },
   singSlowTempo: { yue: '慢速', en: 'Slow' },
   singNormalTempo: { yue: '正常', en: 'Normal' },
-  singPhaseDemo: { yue: '聽吓先⋯ 🎵', en: 'Listen first... 🎵' },
+  singPhaseDemo: { yue: '聽住一齊學⋯ 🎵', en: 'Listen & learn... 🎵' },
   singPhaseListen: { yue: '到你唱喇！🎤', en: 'Your turn! Sing! 🎤' },
   singPhaseTogether: { yue: '一齊跟住唱！🎶', en: 'Sing together! 🎶' },
   singPhaseSuccess: { yue: '唱得好啱呀！好叻！🌟', en: 'Awesome singing! 🌟' },

@@ -395,3 +395,175 @@ export function playBalloonBoing(pitchStep = 0) {
   overtone.start(now);
   overtone.stop(now + 0.1);
 }
+
+export type BubbleRevealObjectId =
+  | 'elephant'
+  | 'lion'
+  | 'panda'
+  | 'tiger'
+  | 'giraffe'
+  | 'dolphin'
+  | 'firetruck'
+  | 'unicorn';
+
+function playToneBurst(
+  ctx: AudioContext,
+  freqStart: number,
+  freqEnd: number,
+  startAt: number,
+  duration: number,
+  type: OscillatorType = 'triangle',
+  volume = 0.2,
+) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, startAt);
+  if (freqEnd !== freqStart) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startAt + duration);
+  }
+  gain.gain.setValueAtTime(0.001, startAt);
+  gain.gain.linearRampToValueAtTime(volume, startAt + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0008, startAt + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(startAt);
+  osc.stop(startAt + duration + 0.02);
+}
+
+export function playBubbleRevealJingle(objectId: BubbleRevealObjectId) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  switch (objectId) {
+    case 'panda': {
+      // Playful pentatonic bamboo marimba motif
+      const notes = [523.25, 659.25, 783.99, 880.0, 783.99, 1046.5];
+      const times = [0, 0.13, 0.26, 0.4, 0.56, 0.72];
+      const durs = [0.16, 0.16, 0.16, 0.18, 0.16, 0.42];
+      notes.forEach((f, i) => {
+        playToneBurst(ctx, f, f, now + times[i], durs[i], 'triangle', 0.2);
+        playToneBurst(ctx, f * 2, f * 2, now + times[i], durs[i] * 0.6, 'sine', 0.05);
+      });
+      break;
+    }
+
+    case 'tiger': {
+      // Playful soft growl sweep + 3-note upbeat fanfare
+      const growl = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const growlGain = ctx.createGain();
+      growl.type = 'sawtooth';
+      growl.frequency.setValueAtTime(185, now);
+      growl.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      growlGain.gain.setValueAtTime(0.001, now);
+      growlGain.gain.linearRampToValueAtTime(0.16, now + 0.04);
+      growlGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      growl.connect(filter);
+      filter.connect(growlGain);
+      growlGain.connect(ctx.destination);
+      growl.start(now);
+      growl.stop(now + 0.32);
+
+      const fanfare = [392.0, 493.88, 587.33];
+      fanfare.forEach((f, i) => {
+        playToneBurst(ctx, f, f, now + 0.24 + i * 0.14, i === 2 ? 0.38 : 0.18, 'triangle', 0.2);
+      });
+      break;
+    }
+
+    case 'giraffe': {
+      // Ascending tall-neck xylophone scale (C5 -> C6)
+      const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
+      scale.forEach((f, i) => {
+        playToneBurst(ctx, f, f, now + i * 0.1, i === scale.length - 1 ? 0.42 : 0.16, 'sine', 0.2);
+      });
+      break;
+    }
+
+    case 'dolphin': {
+      // Bubbly water splash shimmer + two playful dolphin chirps
+      const splashLen = Math.max(1, Math.floor(ctx.sampleRate * 0.22));
+      const splashBuf = ctx.createBuffer(1, splashLen, ctx.sampleRate);
+      const ch = splashBuf.getChannelData(0);
+      for (let i = 0; i < splashLen; i++) {
+        ch[i] = (Math.random() * 2 - 1) * (1 - i / splashLen);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = splashBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(900, now);
+      bp.frequency.exponentialRampToValueAtTime(1800, now + 0.2);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.14, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.22);
+
+      [0.08, 0.34].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1350, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(2150, now + offset + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(1550, now + offset + 0.2);
+        g.gain.setValueAtTime(0.001, now + offset);
+        g.gain.linearRampToValueAtTime(0.16, now + offset + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.22);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.24);
+      });
+      break;
+    }
+
+    case 'firetruck': {
+      // Kid-friendly cheerful "wee-woo" fire truck siren
+      const steps = [660, 880, 660, 880];
+      steps.forEach((f, i) => {
+        const startAt = now + i * 0.24;
+        const nextF = i % 2 === 0 ? 840 : 680;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, startAt);
+        osc.frequency.linearRampToValueAtTime(nextF, startAt + 0.21);
+        g.gain.setValueAtTime(0.001, startAt);
+        g.gain.linearRampToValueAtTime(0.18, startAt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, startAt + 0.23);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + 0.24);
+      });
+      break;
+    }
+
+    case 'unicorn': {
+      // Sparkling magic harp arpeggio
+      const arp = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
+      arp.forEach((f, i) => {
+        playToneBurst(ctx, f, f, now + i * 0.09, 0.36, 'sine', 0.16);
+      });
+      break;
+    }
+
+    case 'elephant':
+    case 'lion':
+    default: {
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((f, i) => {
+        playToneBurst(ctx, f, f, now + i * 0.09, 0.32, 'triangle', 0.18);
+      });
+      break;
+    }
+  }
+}

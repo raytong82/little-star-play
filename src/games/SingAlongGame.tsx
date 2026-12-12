@@ -21,8 +21,7 @@ import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise, stopVoice } from '../audio/audioManager';
 import {
-  playPhraseMelody,
-  speakPhraseLyrics,
+  playMergedPhraseGuide,
   stopAllMelody,
   unlockMelodyAudio,
 } from '../audio/melodyPlayer';
@@ -67,7 +66,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const [phase, setPhase] = useState<StagePhase>('demo');
   const [difficulty, setDifficulty] = useState<SingDifficulty>('easy');
   const [tempoScale, setTempoScale] = useState<0.85 | 1.0>(0.85);
-  const [readLyricsFirst, setReadLyricsFirst] = useState(true);
+  const [voiceGuide, setVoiceGuide] = useState(true);
   const [activeSyllable, setActiveSyllable] = useState(-1);
   const [retryCount, setRetryCount] = useState(0);
   const [feedbackHint, setFeedbackHint] = useState<SingingScoreResult['feedbackHint']>(null);
@@ -93,8 +92,8 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   difficultyRef.current = difficulty;
   const tempoScaleRef = useRef(tempoScale);
   tempoScaleRef.current = tempoScale;
-  const readLyricsRef = useRef(readLyricsFirst);
-  readLyricsRef.current = readLyricsFirst;
+  const voiceGuideRef = useRef(voiceGuide);
+  voiceGuideRef.current = voiceGuide;
   const selectedSongRef = useRef<KidsSong | null>(selectedSong);
   selectedSongRef.current = selectedSong;
   const phraseIndexRef = useRef(phraseIndex);
@@ -364,9 +363,12 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       // If sing-together mode, play soft guide melody while listening
       let togetherMelodyDoneAt = 0;
       if (togetherMode) {
-        const { promise } = playPhraseMelody(phrase, song.bpm, {
+        const { promise } = playMergedPhraseGuide(phrase, song.bpm, {
+          lang: langRef.current,
+          bilingualSingable: song.bilingualSingable,
           tempoScale: tempoScaleRef.current,
-          volume: 0.32,
+          volume: 0.34,
+          withVoiceGuide: false,
           onSyllable: (idx) => {
             if (runTokenRef.current === token) {
               setActiveSyllable(idx);
@@ -569,17 +571,12 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       setLiveVoicedPct(0);
       setLiveTranscript('');
 
-      if (readLyricsRef.current) {
-        const useEnglishSpeech = langRef.current === 'en' && Boolean(song.bilingualSingable);
-        const textToSpeak = useEnglishSpeech ? phrase.lyricsEn : phrase.lyricsYue;
-        const speechLang = useEnglishSpeech ? 'en' : 'yue';
-        await speakPhraseLyrics(textToSpeak, speechLang);
-        if (!mountedRef.current || runTokenRef.current !== token || pausedRef.current) return;
-      }
-
-      const { promise } = playPhraseMelody(phrase, song.bpm, {
+      const { promise } = playMergedPhraseGuide(phrase, song.bpm, {
+        lang: langRef.current,
+        bilingualSingable: song.bilingualSingable,
         tempoScale: tempoScaleRef.current,
         volume: 1.0,
+        withVoiceGuide: voiceGuideRef.current,
         onSyllable: (idx) => {
           if (runTokenRef.current === token) {
             setActiveSyllable(idx);
@@ -870,15 +867,15 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             type="button"
             onClick={() => {
               playPop(1);
-              setReadLyricsFirst((prev) => !prev);
+              setVoiceGuide((prev) => !prev);
             }}
             className={`kid-btn rounded-xl px-2 py-1 text-xs font-black border-2 cursor-pointer ${
-              readLyricsFirst
+              voiceGuide
                 ? 'bg-violet-100 border-violet-400 text-violet-900'
-                : 'bg-slate-100 border-slate-300 text-slate-500'
+                : 'bg-slate-100 border-slate-300 text-slate-600'
             }`}
           >
-            🗣️ {tUi('singReadLyrics', lang)}
+            {voiceGuide ? `🎤 ${tUi('singVoiceGuide', lang)}` : `🎹 ${tUi('singMelodyOnly', lang)}`}
           </button>
 
           <button
