@@ -32,7 +32,8 @@ export type GameId =
   | 'butterflyland'
   | 'reachfireworks'
   | 'catchstars'
-  | 'singalong';
+  | 'singalong'
+  | 'talkplace';
 
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
@@ -130,6 +131,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     reachfireworks: 0,
     catchstars: 0,
     singalong: 0,
+    talkplace: 0,
   },
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,

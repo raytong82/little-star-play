@@ -6,6 +6,7 @@ import {
   Hammer,
   ImagePlus,
   LayoutGrid,
+  Mic,
   Minus,
   Music,
   Play,
@@ -59,6 +60,7 @@ interface ParentSettingsModalProps {
   onChangeSpotDiffSeconds: (seconds: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
+  onOpenVoiceStudio: () => void;
   onResetProgress: () => void;
   onClose: () => void;
 }
@@ -86,6 +88,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeSpotDiffSeconds,
   onAddSoundCard,
   onDeleteSoundCard,
+  onOpenVoiceStudio,
   onResetProgress,
   onClose,
 }) => {
@@ -785,7 +788,33 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           </p>
         </div>
 
-        {/* 5. Custom Sound Cards (Session Only, Private) */}
+        {/* 5. Speech Game Custom Voice Studio */}
+        <div
+          data-testid="voice-studio-settings-card"
+          className="mb-4 rounded-2xl bg-teal-50 border-2 border-teal-200 p-4 text-left"
+        >
+          <div className="flex items-center gap-2 text-teal-900 font-black text-sm sm:text-base mb-1.5">
+            <Mic className="w-5 h-5 text-teal-600 shrink-0" />
+            <span>{tUi('voiceStudioSettingsTitle', lang)}</span>
+          </div>
+          <p className="text-xs text-teal-800/90 font-semibold mb-3">
+            {tUi('voiceStudioSettingsDesc', lang)}
+          </p>
+          <button
+            type="button"
+            data-testid="open-voice-studio-btn"
+            onClick={() => {
+              playPop(2);
+              onOpenVoiceStudio();
+            }}
+            className="kid-btn w-full flex items-center justify-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-white font-black text-sm py-2.5 border-2 border-teal-600 cursor-pointer"
+          >
+            <Mic className="w-4 h-4" />
+            <span>{tUi('voiceStudioOpenBtn', lang)}</span>
+          </button>
+        </div>
+
+        {/* 6. Custom Sound Cards (Session Only, Private) */}
         <div className="mb-5 rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-left">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-2 text-rose-900 font-black text-sm sm:text-base">

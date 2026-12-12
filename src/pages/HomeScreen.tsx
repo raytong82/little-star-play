@@ -6,14 +6,14 @@ import { GameId, MascotId, ProgressState } from '../storage/progressStore';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playPop } from '../audio/sfx';
 
-type HomeCategory = 'all' | '2p' | '1p' | 'touch';
+type HomeCategory = 'all' | 'speech' | '2p' | '1p' | 'touch';
 const HOME_TAB_KEY = 'little_star_home_tab_v1';
 
 function loadHomeTab(): HomeCategory {
   if (typeof window === 'undefined') return 'all';
   try {
     const v = window.sessionStorage.getItem(HOME_TAB_KEY);
-    if (v === 'all' || v === '2p' || v === '1p' || v === 'touch') return v;
+    if (v === 'all' || v === 'speech' || v === '2p' || v === '1p' || v === 'touch') return v;
   } catch {
     // ignore storage errors
   }
@@ -38,9 +38,18 @@ const GAME_CARDS: {
   gradient: string;
   border: string;
   sensor?: string;
-  categories: ('2p' | '1p' | 'touch')[];
+  categories: ('speech' | '2p' | '1p' | 'touch')[];
   dual1p2p?: boolean;
 }[] = [
+  {
+    id: 'talkplace',
+    titleKey: 'talkplace',
+    emoji: '🗣️',
+    gradient: 'from-emerald-400 via-teal-400 to-cyan-500',
+    border: 'border-teal-600',
+    sensor: '🗣️',
+    categories: ['speech'],
+  },
   {
     id: 'numbers',
     titleKey: 'numbers',
@@ -318,6 +327,7 @@ const GAME_CARDS: {
 
 const CATEGORY_TABS: { id: HomeCategory; emoji: string; labelKey: UiTextKey }[] = [
   { id: 'all', emoji: '⭐', labelKey: 'tabAll' },
+  { id: 'speech', emoji: '🗣️', labelKey: 'tabSpeech' },
   { id: '2p', emoji: '👥', labelKey: 'tab2P' },
   { id: '1p', emoji: '📷', labelKey: 'tab1P' },
   { id: 'touch', emoji: '👆', labelKey: 'tabTouch' },
@@ -471,7 +481,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           const count =
             ct.id === 'all'
               ? GAME_CARDS.length
-              : GAME_CARDS.filter((c) => c.categories.includes(ct.id as '2p' | '1p' | 'touch')).length;
+              : GAME_CARDS.filter((c) =>
+                  c.categories.includes(ct.id as 'speech' | '2p' | '1p' | 'touch'),
+                ).length;
           const active = tab === ct.id;
           return (
             <button
