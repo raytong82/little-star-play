@@ -1,5 +1,6 @@
 import { SongPhrase, getPhraseDurationMs, noteNameToHz } from '../data/songs';
 import { Language } from '../i18n/translations';
+import { getCustomSongVoice, resolveSongVoiceLang } from '../storage/songVoiceDb';
 import { isAudioMuted } from './audioManager';
 
 let melodyCtx: AudioContext | null = null;
@@ -8,10 +9,12 @@ let melodyPlayToken = 0;
 interface ActivePlayback {
   token: number;
   timers: number[];
+  highlightTimers: number[];
   nodes: AudioScheduledSourceNode[];
   gains: GainNode[];
   filters: AudioNode[];
   audioEl: HTMLAudioElement | null;
+  objectUrls: string[];
   resolve: ((completed: boolean) => void) | null;
   settled: boolean;
 }
@@ -205,6 +208,11 @@ function finalizePlayback(pb: ActivePlayback, completed: boolean): void {
   }
   pb.timers = [];
 
+  for (const id of pb.highlightTimers) {
+    window.clearTimeout(id);
+  }
+  pb.highlightTimers = [];
+
   for (const g of pb.gains) {
     try {
       g.gain.cancelScheduledValues(0);
@@ -235,6 +243,7 @@ function finalizePlayback(pb: ActivePlayback, completed: boolean): void {
 
   if (pb.audioEl) {
     try {
+      pb.audioEl.onloadedmetadata = null;
       pb.audioEl.onended = null;
       pb.audioEl.onerror = null;
       pb.audioEl.pause();
@@ -244,6 +253,15 @@ function finalizePlayback(pb: ActivePlayback, completed: boolean): void {
     }
     pb.audioEl = null;
   }
+
+  for (const url of pb.objectUrls) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+  pb.objectUrls = [];
 
   if (activePlayback === pb) {
     activePlayback = null;
@@ -280,6 +298,7 @@ export interface MergedGuideOptions extends PlayPhraseOptions {
   lang: Language;
   bilingualSingable?: boolean;
   withVoiceGuide?: boolean;
+  preferCustom?: boolean;
 }
 
 /**
@@ -299,9 +318,9 @@ export function playPhraseMelody(
 }
 
 /**
- * Merged guided playback: plays the pre-generated warm neural voice clip simultaneously
- * with rich Web Audio piano/kalimba + chord pad accompaniment, synced to karaoke highlights.
- * Automatically honors `phrase.vocalUrl` when provided, and falls back gracefully on errors.
+ * Merged guided playback: prefers user-recorded/uploaded custom phrase audio when available;
+ * otherwise plays the pre-generated warm neural voice clip simultaneously with Web Audio
+ * piano/kalimba + chord pad accompaniment, synced to karaoke highlights.
  */
 export function playMergedPhraseGuide(
   phrase: SongPhrase,
@@ -316,6 +335,7 @@ export function playMergedPhraseGuide(
   const tempoScale = options.tempoScale ?? 1;
   const volume = options.volume ?? 1;
   const withVoiceGuide = options.withVoiceGuide !== false;
+  const preferCustom = options.preferCustom !== false;
   const safeBpm = Math.max(40, bpm * Math.max(0.4, tempoScale));
   const msPerBeat = 60000 / safeBpm;
   const muted = isAudioMuted();
@@ -323,10 +343,12 @@ export function playMergedPhraseGuide(
   const pb: ActivePlayback = {
     token,
     timers: [],
+    highlightTimers: [],
     nodes: [],
     gains: [],
     filters: [],
     audioEl: null,
+    objectUrls: [],
     resolve: null,
     settled: false,
   };
@@ -343,96 +365,204 @@ export function playMergedPhraseGuide(
     pb.resolve = resolve;
 
     const totalMs = getPhraseDurationMs(phrase, bpm, tempoScale);
-    let offsetMs = 0;
+    const totalBeats = Math.max(
+      0.01,
+      phrase.syllables.reduce((acc, s) => acc + s.beats, 0),
+    );
+    let highestTriggeredIdx = -1;
 
-    // Schedule syllable highlights cleanly on JS clock
-    phrase.syllables.forEach((syl, idx) => {
-      const sylMs = syl.beats * msPerBeat;
-      const tId = window.setTimeout(() => {
-        if (pb.settled || melodyPlayToken !== token) return;
-        options.onSyllable?.(idx);
-      }, Math.max(0, Math.round(offsetMs)));
-      pb.timers.push(tId);
-      offsetMs += sylMs;
-    });
+    const clearHighlightTimers = () => {
+      for (const id of pb.highlightTimers) {
+        window.clearTimeout(id);
+      }
+      pb.highlightTimers = [];
+    };
 
-    // Optional real human-sung vocal track per phrase
-    if (phrase.vocalUrl && !muted) {
-      const audio = new Audio(phrase.vocalUrl);
+    const scheduleSyllableHighlights = (durationMs: number, elapsedMs = 0) => {
+      clearHighlightTimers();
+      let beatCursor = 0;
+
+      phrase.syllables.forEach((syl, idx) => {
+        const triggerAtMs = (beatCursor / totalBeats) * durationMs;
+        beatCursor += syl.beats;
+        if (idx <= highestTriggeredIdx) return;
+
+        const delayMs = triggerAtMs - elapsedMs;
+        if (delayMs <= 8) {
+          if (pb.settled || melodyPlayToken !== token) return;
+          highestTriggeredIdx = idx;
+          options.onSyllable?.(idx);
+        } else {
+          const tId = window.setTimeout(() => {
+            if (pb.settled || melodyPlayToken !== token) return;
+            if (idx > highestTriggeredIdx) {
+              highestTriggeredIdx = idx;
+              options.onSyllable?.(idx);
+            }
+          }, Math.round(delayMs));
+          pb.highlightTimers.push(tId);
+        }
+      });
+    };
+
+    const voiceLang = resolveSongVoiceLang(options.lang, options.bilingualSingable);
+
+    const runDefaultGuide = () => {
+      if (pb.settled || melodyPlayToken !== token) return;
+
+      highestTriggeredIdx = -1;
+      scheduleSyllableHighlights(totalMs, 0);
+
+      // Optional bundled human-sung vocal track per phrase
+      if (phrase.vocalUrl && !muted) {
+        const audio = new Audio(phrase.vocalUrl);
+        audio.volume = Math.min(1, Math.max(0.1, volume));
+        pb.audioEl = audio;
+        audio.onended = () => finalizePlayback(pb, true);
+        audio.onerror = () => finalizePlayback(pb, true);
+        const safetyId = window.setTimeout(
+          () => finalizePlayback(pb, true),
+          Math.max(1500, totalMs + 1500),
+        );
+        pb.timers.push(safetyId);
+        audio.play().catch(() => {
+          // Fallback: finish on visual timer
+        });
+        return;
+      }
+
+      let melodyDone = false;
+      let voiceDone = muted || !withVoiceGuide;
+
+      const tryFinishBoth = () => {
+        if (melodyDone && voiceDone) {
+          finalizePlayback(pb, true);
+        }
+      };
+
+      if (!muted) {
+        // 1. Warm musical accompaniment (slightly softer when neural voice guide is active)
+        const ctx = getMelodyCtx();
+        if (ctx) {
+          const accompVol = withVoiceGuide ? volume * 0.52 : volume;
+          scheduleAccompaniment(ctx, phrase, msPerBeat, accompVol, pb);
+        }
+
+        // 2. Simultaneous neural voice guide MP3 (if enabled)
+        if (withVoiceGuide) {
+          const useEn = voiceLang === 'en';
+          const src = `/audio/songs/${voiceLang}/${phrase.id}.mp3`;
+          const audio = new Audio(src);
+          audio.playbackRate = tempoScale <= 0.9 ? 0.92 : 1.02;
+          audio.volume = Math.min(1, Math.max(0.1, volume));
+          pb.audioEl = audio;
+
+          const markVoiceFinished = () => {
+            if (pb.settled || melodyPlayToken !== token) return;
+            voiceDone = true;
+            tryFinishBoth();
+          };
+
+          audio.onended = markVoiceFinished;
+          audio.onerror = () => {
+            if (pb.settled || melodyPlayToken !== token) return;
+            // Graceful Web Speech fallback if static MP3 is unavailable
+            const fallbackText = useEn ? phrase.lyricsEn : phrase.lyricsYue;
+            speakPhraseLyrics(fallbackText, voiceLang).then(markVoiceFinished);
+          };
+          audio.play().catch(() => {
+            if (pb.settled || melodyPlayToken !== token) return;
+            const fallbackText = useEn ? phrase.lyricsEn : phrase.lyricsYue;
+            speakPhraseLyrics(fallbackText, voiceLang).then(markVoiceFinished);
+          });
+        }
+      }
+
+      const endTimer = window.setTimeout(() => {
+        melodyDone = true;
+        tryFinishBoth();
+      }, Math.round(totalMs + 90));
+      pb.timers.push(endTimer);
+
+      // Hard safety timeout so a stalled audio element can never hang the flow
+      const safetyTimer = window.setTimeout(() => {
+        finalizePlayback(pb, true);
+      }, Math.round(totalMs + 2200));
+      pb.timers.push(safetyTimer);
+    };
+
+    const runCustomGuide = (blob: Blob) => {
+      if (pb.settled || melodyPlayToken !== token) return;
+
+      const url = URL.createObjectURL(blob);
+      pb.objectUrls.push(url);
+
+      const audio = new Audio(url);
+      audio.playbackRate = 1.0;
       audio.volume = Math.min(1, Math.max(0.1, volume));
       pb.audioEl = audio;
-      audio.onended = () => finalizePlayback(pb, true);
-      audio.onerror = () => finalizePlayback(pb, true);
-      const safetyId = window.setTimeout(
+
+      const playStartedAt = performance.now();
+      scheduleSyllableHighlights(totalMs, 0);
+
+      let safetyTimer = window.setTimeout(
         () => finalizePlayback(pb, true),
-        Math.max(1500, totalMs + 1500),
+        Math.max(2500, Math.round(totalMs + 2200)),
       );
-      pb.timers.push(safetyId);
-      audio.play().catch(() => {
-        // Fallback: finish on visual timer
-      });
+      pb.timers.push(safetyTimer);
+
+      const fallbackToDefault = () => {
+        if (pb.settled || melodyPlayToken !== token) return;
+        for (const id of pb.timers) window.clearTimeout(id);
+        pb.timers = [];
+        clearHighlightTimers();
+        if (pb.audioEl === audio) {
+          audio.onloadedmetadata = null;
+          audio.onended = null;
+          audio.onerror = null;
+          pb.audioEl = null;
+        }
+        runDefaultGuide();
+      };
+
+      audio.onloadedmetadata = () => {
+        if (pb.settled || melodyPlayToken !== token) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0.3 && audio.duration < 30) {
+          const actualMs = audio.duration * 1000;
+          const elapsed = Math.max(0, performance.now() - playStartedAt);
+          scheduleSyllableHighlights(actualMs, elapsed);
+
+          window.clearTimeout(safetyTimer);
+          safetyTimer = window.setTimeout(
+            () => finalizePlayback(pb, true),
+            Math.min(18000, Math.round(actualMs + 1800)),
+          );
+          pb.timers.push(safetyTimer);
+        }
+      };
+
+      audio.onended = () => finalizePlayback(pb, true);
+      audio.onerror = fallbackToDefault;
+      audio.play().catch(fallbackToDefault);
+    };
+
+    if (withVoiceGuide && !muted && preferCustom) {
+      getCustomSongVoice(voiceLang, phrase.id)
+        .then((custom) => {
+          if (pb.settled || melodyPlayToken !== token) return;
+          if (custom && custom.blob && custom.blob.size > 0) {
+            runCustomGuide(custom.blob);
+          } else {
+            runDefaultGuide();
+          }
+        })
+        .catch(() => {
+          runDefaultGuide();
+        });
       return;
     }
 
-    let melodyDone = false;
-    let voiceDone = muted || !withVoiceGuide;
-
-    const tryFinishBoth = () => {
-      if (melodyDone && voiceDone) {
-        finalizePlayback(pb, true);
-      }
-    };
-
-    if (!muted) {
-      // 1. Warm musical accompaniment (slightly softer when neural voice guide is active)
-      const ctx = getMelodyCtx();
-      if (ctx) {
-        const accompVol = withVoiceGuide ? volume * 0.52 : volume;
-        scheduleAccompaniment(ctx, phrase, msPerBeat, accompVol, pb);
-      }
-
-      // 2. Simultaneous neural voice guide MP3 (if enabled)
-      if (withVoiceGuide) {
-        const useEn = options.lang === 'en' && Boolean(options.bilingualSingable);
-        const voiceLang = useEn ? 'en' : 'yue';
-        const src = `/audio/songs/${voiceLang}/${phrase.id}.mp3`;
-        const audio = new Audio(src);
-        audio.playbackRate = tempoScale <= 0.9 ? 0.92 : 1.02;
-        audio.volume = Math.min(1, Math.max(0.1, volume));
-        pb.audioEl = audio;
-
-        const markVoiceFinished = () => {
-          if (pb.settled || melodyPlayToken !== token) return;
-          voiceDone = true;
-          tryFinishBoth();
-        };
-
-        audio.onended = markVoiceFinished;
-        audio.onerror = () => {
-          if (pb.settled || melodyPlayToken !== token) return;
-          // Graceful Web Speech fallback if static MP3 is unavailable
-          const fallbackText = useEn ? phrase.lyricsEn : phrase.lyricsYue;
-          speakPhraseLyrics(fallbackText, voiceLang).then(markVoiceFinished);
-        };
-        audio.play().catch(() => {
-          if (pb.settled || melodyPlayToken !== token) return;
-          const fallbackText = useEn ? phrase.lyricsEn : phrase.lyricsYue;
-          speakPhraseLyrics(fallbackText, voiceLang).then(markVoiceFinished);
-        });
-      }
-    }
-
-    const endTimer = window.setTimeout(() => {
-      melodyDone = true;
-      tryFinishBoth();
-    }, Math.round(totalMs + 90));
-    pb.timers.push(endTimer);
-
-    // Hard safety timeout so a stalled audio element can never hang the flow
-    const safetyTimer = window.setTimeout(() => {
-      finalizePlayback(pb, true);
-    }, Math.round(totalMs + 2200));
-    pb.timers.push(safetyTimer);
+    runDefaultGuide();
   });
 
   return { promise, stop };

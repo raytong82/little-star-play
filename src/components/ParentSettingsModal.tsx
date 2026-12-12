@@ -61,6 +61,7 @@ interface ParentSettingsModalProps {
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onOpenVoiceStudio: () => void;
+  onOpenSingVoiceStudio?: () => void;
   onResetProgress: () => void;
   onClose: () => void;
 }
@@ -89,6 +90,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onAddSoundCard,
   onDeleteSoundCard,
   onOpenVoiceStudio,
+  onOpenSingVoiceStudio,
   onResetProgress,
   onClose,
 }) => {
@@ -813,6 +815,34 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
             <span>{tUi('voiceStudioOpenBtn', lang)}</span>
           </button>
         </div>
+
+        {/* 5b. Sing-Along Custom Voice Studio */}
+        {onOpenSingVoiceStudio && (
+          <div
+            data-testid="sing-voice-studio-settings-card"
+            className="mb-4 rounded-2xl bg-pink-50 border-2 border-pink-200 p-4 text-left"
+          >
+            <div className="flex items-center gap-2 text-pink-900 font-black text-sm sm:text-base mb-1.5">
+              <Music className="w-5 h-5 text-pink-600 shrink-0" />
+              <span>{tUi('singVoiceStudioSettingsTitle', lang)}</span>
+            </div>
+            <p className="text-xs text-pink-800/90 font-semibold mb-3">
+              {tUi('singVoiceStudioSettingsDesc', lang)}
+            </p>
+            <button
+              type="button"
+              data-testid="open-sing-voice-studio-btn"
+              onClick={() => {
+                playPop(2);
+                onOpenSingVoiceStudio();
+              }}
+              className="kid-btn w-full flex items-center justify-center gap-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm py-2.5 border-2 border-pink-600 cursor-pointer"
+            >
+              <Mic className="w-4 h-4" />
+              <span>{tUi('singVoiceStudioOpenBtn', lang)}</span>
+            </button>
+          </div>
+        )}
 
         {/* 6. Custom Sound Cards (Session Only, Private) */}
         <div className="mb-5 rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-left">

@@ -27,6 +27,7 @@ import {
 } from './storage/sessionSoundCards';
 import { clearAllPhotos } from './storage/photoDb';
 import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
+import { clearAllCustomSongVoices } from './storage/songVoiceDb';
 import { TopBar } from './components/TopBar';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { MultiTouchLayer } from './components/MultiTouchLayer';
@@ -34,6 +35,7 @@ import { AvatarCameraModal } from './components/AvatarCameraModal';
 import { PhotoBoothModal } from './components/PhotoBoothModal';
 import { ParentSettingsModal } from './components/ParentSettingsModal';
 import { SpeechVoiceRecorderModal } from './components/SpeechVoiceRecorderModal';
+import { SingVoiceRecorderModal } from './components/SingVoiceRecorderModal';
 import { PhotoAlbumModal } from './pages/PhotoAlbumModal';
 import { HomeScreen } from './pages/HomeScreen';
 import { NumbersGame } from './games/NumbersGame';
@@ -202,6 +204,7 @@ const AppShell: React.FC = () => {
   const [photoAlbumOpen, setPhotoAlbumOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [voiceStudioOpen, setVoiceStudioOpen] = useState(false);
+  const [singVoiceStudioOpen, setSingVoiceStudioOpen] = useState(false);
   const [albumRefreshKey, setAlbumRefreshKey] = useState(0);
 
   const { arOpacityPct, setArOpacityPct, resetArOpacityPct } = useArOpacity();
@@ -288,6 +291,7 @@ const AppShell: React.FC = () => {
   const handleResetProgress = async () => {
     await clearAllPhotos();
     await clearAllCustomTokenVoices();
+    await clearAllCustomSongVoices();
     clearSpeechTokenCache();
     setProgress(resetProgress());
     setBubbleDurationSeconds(resetSessionBubbleDuration());
@@ -466,7 +470,7 @@ const AppShell: React.FC = () => {
         {activeGame === 'singalong' && (
           <SingAlongGame
             mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen || singVoiceStudioOpen}
             onEarnStar={() => handleEarnStar('singalong')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -477,7 +481,7 @@ const AppShell: React.FC = () => {
           <TalkPlaceGame
             mascot={progress.mascot}
             avatarDataUrl={progress.avatarDataUrl}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen || singVoiceStudioOpen}
             onEarnStar={() => handleEarnStar('talkplace')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -822,6 +826,7 @@ const AppShell: React.FC = () => {
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
         onOpenVoiceStudio={() => setVoiceStudioOpen(true)}
+        onOpenSingVoiceStudio={() => setSingVoiceStudioOpen(true)}
         onResetProgress={handleResetProgress}
         onClose={() => setSettingsModalOpen(false)}
       />
@@ -829,6 +834,11 @@ const AppShell: React.FC = () => {
       <SpeechVoiceRecorderModal
         open={voiceStudioOpen}
         onClose={() => setVoiceStudioOpen(false)}
+      />
+
+      <SingVoiceRecorderModal
+        open={singVoiceStudioOpen}
+        onClose={() => setSingVoiceStudioOpen(false)}
       />
     </div>
   );

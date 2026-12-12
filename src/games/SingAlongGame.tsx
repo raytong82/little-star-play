@@ -18,6 +18,7 @@ import { UiTextKey, tUi } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { MascotSvg, MascotMood } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { SingVoiceRecorderModal } from '../components/SingVoiceRecorderModal';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise, stopVoice } from '../audio/audioManager';
 import {
@@ -33,6 +34,7 @@ import {
   isSpeechRecognitionSupported,
   startCantoneseSpeechCapture,
 } from '../audio/singingVerifier';
+import { listAllCustomSongKeys, resolveSongVoiceLang } from '../storage/songVoiceDb';
 
 interface SingAlongGameProps {
   mascot: MascotId;
@@ -67,6 +69,8 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const [difficulty, setDifficulty] = useState<SingDifficulty>('easy');
   const [tempoScale, setTempoScale] = useState<0.85 | 1.0>(0.85);
   const [voiceGuide, setVoiceGuide] = useState(true);
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const [customKeys, setCustomKeys] = useState<Set<string>>(() => new Set());
   const [activeSyllable, setActiveSyllable] = useState(-1);
   const [retryCount, setRetryCount] = useState(0);
   const [feedbackHint, setFeedbackHint] = useState<SingingScoreResult['feedbackHint']>(null);
@@ -86,8 +90,9 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
   langRef.current = lang;
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
+  const effectivePaused = paused || recorderOpen;
+  const pausedRef = useRef(effectivePaused);
+  pausedRef.current = effectivePaused;
   const difficultyRef = useRef(difficulty);
   difficultyRef.current = difficulty;
   const tempoScaleRef = useRef(tempoScale);
@@ -115,6 +120,13 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didScrollRef = useRef(false);
 
+  const refreshCustomKeys = useCallback(async () => {
+    const keys = await listAllCustomSongKeys();
+    if (mountedRef.current) {
+      setCustomKeys(new Set(keys));
+    }
+  }, []);
+
   const stopActivePhase = useCallback(() => {
     runTokenRef.current++;
     stopAllMelody();
@@ -134,9 +146,10 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
     manualEvaluateRef.current = null;
   }, []);
 
-  // Intro prompt when on song picker
+  // Intro prompt & load custom phrase key badges
   useEffect(() => {
     mountedRef.current = true;
+    refreshCustomKeys();
     if (!selectedSong) {
       speak('singalong_intro', true);
     }
@@ -148,7 +161,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Acquire microphone once on mount (100% local analysis, never recorded or uploaded)
+  // Acquire microphone when modal is closed (100% local analysis, never uploaded)
   useEffect(() => {
     let cancelled = false;
 
@@ -169,6 +182,10 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
     setMicError(false);
     setMicSuspended(false);
     setMicNeedsHttps(false);
+
+    if (recorderOpen) {
+      return;
+    }
 
     if (typeof window !== 'undefined' && !window.isSecureContext) {
       setMicNeedsHttps(true);
@@ -263,7 +280,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       cancelled = true;
       cleanupMic();
     };
-  }, [micRetryKey]);
+  }, [micRetryKey, recorderOpen]);
 
   // Wake suspended AudioContext on any pointer gesture
   useEffect(() => {
@@ -605,7 +622,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
 
   // Handle pause/resume cleanly
   useEffect(() => {
-    if (paused) {
+    if (effectivePaused) {
       wasPausedRef.current = true;
       stopActivePhase();
     } else if (wasPausedRef.current) {
@@ -615,7 +632,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
         startPhrase(song, phraseIndexRef.current, false);
       }
     }
-  }, [paused, phase, startPhrase, stopActivePhase]);
+  }, [effectivePaused, phase, startPhrase, stopActivePhase]);
 
   const handleSelectSong = (song: KidsSong) => {
     if (didScrollRef.current) return;
@@ -703,30 +720,46 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             </div>
           </div>
 
-          {/* Difficulty Pill Selector */}
-          <div className="flex items-center gap-1 rounded-2xl bg-sky-100 p-1 border-2 border-sky-300">
-            {DIFFICULTIES.map((d) => {
-              const active = difficulty === d.id;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => {
-                    if (didScrollRef.current) return;
-                    playPop(2);
-                    setDifficulty(d.id);
-                  }}
-                  className={`rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-1 ${
-                    active
-                      ? 'bg-sky-500 text-white shadow'
-                      : 'text-sky-800 hover:bg-sky-200/70'
-                  }`}
-                >
-                  <span>{d.emoji}</span>
-                  <span>{tUi(d.labelKey, lang)}</span>
-                </button>
-              );
-            })}
+          {/* Difficulty Pill Selector & Voice Studio Button */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-2xl bg-sky-100 p-1 border-2 border-sky-300">
+              {DIFFICULTIES.map((d) => {
+                const active = difficulty === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      if (didScrollRef.current) return;
+                      playPop(2);
+                      setDifficulty(d.id);
+                    }}
+                    className={`rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-1 ${
+                      active
+                        ? 'bg-sky-500 text-white shadow'
+                        : 'text-sky-800 hover:bg-sky-200/70'
+                    }`}
+                  >
+                    <span>{d.emoji}</span>
+                    <span>{tUi(d.labelKey, lang)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              data-testid="sing-open-voice-studio-btn"
+              onClick={() => {
+                if (didScrollRef.current) return;
+                playPop(2);
+                setRecorderOpen(true);
+              }}
+              className="kid-btn inline-flex items-center gap-1.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs sm:text-sm px-3.5 py-2 border-2 border-rose-600 cursor-pointer"
+            >
+              <Mic className="w-4 h-4" />
+              <span>{tUi('singVoiceStudioBtn', lang)}</span>
+            </button>
           </div>
         </div>
 
@@ -734,6 +767,10 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 w-full pb-6">
           {KIDS_SONGS.map((song) => {
             const isDone = Boolean(completedSongs[song.id]);
+            const vLang = resolveSongVoiceLang(lang, song.bilingualSingable);
+            const customCount = song.phrases.filter((p) =>
+              customKeys.has(`${vLang}:${p.id}`),
+            ).length;
             return (
               <button
                 key={song.id}
@@ -741,6 +778,12 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
                 onClick={() => handleSelectSong(song)}
                 className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${song.gradient} border-4 ${song.border} py-4 sm:py-5 px-3 text-white cursor-pointer touch-pan-y`}
               >
+                {customCount > 0 && (
+                  <span className="absolute top-2 left-2 flex items-center gap-0.5 rounded-full bg-white/95 text-pink-600 font-black text-xs px-2 py-0.5 shadow">
+                    <Mic className="w-3 h-3" />
+                    {customCount}/{song.phrases.length}
+                  </span>
+                )}
                 <span className="text-4xl sm:text-5xl drop-shadow">{song.emoji}</span>
                 <span className="font-black text-base sm:text-xl drop-shadow-sm text-center leading-tight">
                   {lang === 'yue' ? song.titleYue : song.titleEn}
@@ -763,6 +806,12 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             );
           })}
         </div>
+
+        <SingVoiceRecorderModal
+          open={recorderOpen}
+          onClose={() => setRecorderOpen(false)}
+          onVoicesChanged={refreshCustomKeys}
+        />
       </div>
     );
   }
@@ -771,6 +820,8 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const phrase = selectedSong.phrases[phraseIndex] ?? selectedSong.phrases[0];
   const isListeningPhase = phase === 'listening' || phase === 'sing_together';
   const showEnglishPrimary = lang === 'en' && Boolean(selectedSong.bilingualSingable);
+  const activeVoiceLang = resolveSongVoiceLang(lang, selectedSong.bilingualSingable);
+  const hasCustomPhrase = customKeys.has(`${activeVoiceLang}:${phrase.id}`);
 
   const mascotMood: MascotMood =
     phase === 'success' || phase === 'complete'
@@ -846,7 +897,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
           })}
         </div>
 
-        {/* Speed, Read Lyrics & Difficulty Toggles */}
+        {/* Speed, Read Lyrics, Difficulty & Voice Studio Toggles */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -891,6 +942,19 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             {DIFFICULTIES.find((d) => d.id === difficulty)?.emoji}{' '}
             {tUi(DIFFICULTIES.find((d) => d.id === difficulty)!.labelKey, lang)}
           </button>
+
+          <button
+            type="button"
+            data-testid="sing-stage-voice-studio-btn"
+            onClick={() => {
+              playPop(2);
+              setRecorderOpen(true);
+            }}
+            className="kid-btn inline-flex items-center gap-1 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs px-2.5 py-1 border-2 border-rose-600 cursor-pointer"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>{tUi('singVoiceStudioBtn', lang)}</span>
+          </button>
         </div>
       </div>
 
@@ -927,6 +991,15 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
                 )}
                 <span>{phaseBannerText}</span>
               </div>
+
+              {hasCustomPhrase && voiceGuide && (
+                <div
+                  data-testid="sing-phrase-custom-badge"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-emerald-800"
+                >
+                  <span>✨ {tUi('singVoiceStudioCustomSongBadge', lang)}</span>
+                </div>
+              )}
 
               {hintText && (
                 <div className="rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-xs sm:text-sm font-extrabold text-amber-900">
@@ -1144,6 +1217,13 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
           onGoHome={onGoHome}
         />
       )}
+
+      <SingVoiceRecorderModal
+        open={recorderOpen}
+        initialSongId={selectedSong.id}
+        onClose={() => setRecorderOpen(false)}
+        onVoicesChanged={refreshCustomKeys}
+      />
     </div>
   );
 };

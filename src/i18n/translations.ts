@@ -927,6 +927,40 @@ export const UI_TEXT = {
   },
   voiceStudioOpenBtn: { yue: '打開錄音室', en: 'Open Voice Studio' },
   voiceStudioRecordedCount: { yue: '已自訂詞彙', en: 'Custom words' },
+  singVoiceStudioBtn: { yue: '自訂錄音', en: 'Voice Studio' },
+  singVoiceStudioTitle: { yue: '錄製兒歌自訂語音', en: 'Sing-Along Voice Studio' },
+  singVoiceStudioSettingsTitle: {
+    yue: '齊齊唱兒歌 · 自訂錄音室',
+    en: 'Sing Along · Custom Voice Studio',
+  },
+  singVoiceStudioSettingsDesc: {
+    yue: '家長可逐句錄製真人歌聲或上載音檔，取代預設兒歌導唱。',
+    en: 'Record your own singing or upload audio clips per phrase to replace the default song guide.',
+  },
+  singVoiceStudioOpenBtn: { yue: '打開兒歌錄音室', en: 'Open Sing-Along Studio' },
+  singVoiceStudioTestSong: { yue: '試聽整首歌', en: 'Play Full Song' },
+  singVoiceStudioStopPreview: { yue: '停止試聽', en: 'Stop Preview' },
+  singVoiceStudioMelodyCue: { yue: '聽伴奏', en: 'Melody' },
+  singVoiceStudioUploadAudio: { yue: '上載音檔', en: 'Upload' },
+  singVoiceStudioCustomSongBadge: { yue: '自訂語音', en: 'Custom Voice' },
+  singVoiceStudioCantoneseOnlyNote: {
+    yue: '此為傳統廣東話兒歌，錄音會套用於廣東話導唱。',
+    en: 'Traditional Cantonese rhyme — recordings apply to the Cantonese vocal guide.',
+  },
+  singVoiceStudioRecordedCount: { yue: '已自訂樂句', en: 'Custom phrases' },
+  singVoiceStudioResetAll: { yue: '還原全部預設歌聲', en: 'Reset All Song Voices' },
+  singVoiceStudioResetConfirmTitle: {
+    yue: '確定還原全部預設兒歌語音？',
+    en: 'Reset All Custom Song Voices?',
+  },
+  singVoiceStudioResetConfirmMsg: {
+    yue: '將會清除所有兒歌自訂錄音，並恢復使用預設模擬導唱。',
+    en: 'All custom song recordings will be deleted and default vocal guides restored.',
+  },
+  singVoiceStudioUploadError: {
+    yue: '只支援音訊檔案（15MB 以內）。',
+    en: 'Please choose an audio file under 15 MB.',
+  },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;
