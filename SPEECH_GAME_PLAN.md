@@ -79,12 +79,16 @@
 ## 驗證記錄 (Verification Log)
 
 - **語音檔完整性檢查（`npm run generate-speech-tokens` + Node.js）**：已確認 `public/audio/speech-tokens/yue/`（46 個 `.mp3`）與 `public/audio/speech-tokens/en/`（46 個 `.mp3`，含新生成的 `your.mp3`、`inside.mp3` 及重新生成的 `on_top.mp3`、`to.mp3`）全部存在且檔案大於 500 bytes（`small: []`）；`public/audio/yue/talkplace_intro.mp3` 與 `public/audio/en/talkplace_intro.mp3` 亦完整存在。
-- **編譯與打包檢查（`npm run build`）**：執行 `tsc -b && vite build` 通過，退出碼 `0`（轉換 1,715 個模組，產出 `dist/assets/index-DpmkMczE.js`，耗時 15.45 秒）。
-- **自動化單元測試（`scratch/verify_speech_game.mjs`）**：退出碼 `0`，驗證全部 46 個 `ALL_SPEECH_TOKENS`（粵語 45 個／英語 45 個）及 92+2 個 MP3、跨 5 種主題、2/3/4 選項數及 4 種容器（`plate`/`box` 配 `on_top`；`bowl`/`basket` 配 `inside`）的 60 回合測試（含 EN Demo 用 `(your)`、Task 用 `(You)`、粵語用 `（你）`）及 `trimSilenceSamples` 邊界處理全部通過。
-- **瀏覽器端到端多解析度測試（`vite preview` 於 `http://127.0.0.1:4173`）**：
-  - **Level 4 全螢幕相容性驗證**：於 `1280x720`（`maxBottom=581`）、`1024x600`（`maxBottom=521`）及 `390x844`（`maxBottom=637.5`）三個視窗下，4 個角色容器與 4 個物件卡片全部位於視窗可視範圍內（`overlaps=0`、`overflows=0`，無需捲動）。
-  - **英語所有格與容器介詞實測**：Round 1 Demo 顯示 `(Dino)(put)(watermelon)(on)(your)(plate)`、Task 顯示 `(You)(put)(banana)(on)(Robot)(plate)`；Round 2 顯示 `(Bear)(put)(orange)(on)(your)(box)`；Round 4 顯示 `(Elephant)(put)(strawberry)(in)(your)(basket)` 與 `(You)(put)(watermelon)(in)(Chick)(basket)`（切換廣東話為 `（你）（擺）（西瓜）（去）（小雞）（籃）（入面）`）。
-  - **錄音室驗證**：英語顯示 `0 / 45`（`Characters` 14、`Objects` 24、`Containers` 4、`Action & Place` 3）及例句 `(Chick) (put) (apple) (on) (your) (plate)`；廣東話顯示 `0 / 45`（角色 13、物件 24、容器 4、動詞與方位 4）及例句 `（小雞）（擺）（蘋果）（去）（你）（碟）（上面）`。
-  - 全程 `0` 個未捕獲 JS / React 執行時錯誤（註：沙盒瀏覽器環境對靜態 `.mp3` 資源請求回傳 HTTP 403 屬測試沙盒限制）。
+- **編譯與打包檢查（`npm run build`）**：執行 `tsc -b && vite build` 通過，退出碼 `0`（轉換 1,716 個模組，產出 `dist/assets/index-Bz8_naNN.js`，耗時 14.58 秒）。
+- **自動化單元測試（`scratch/verify_speech_game.mjs`）**：退出碼 `0`，驗證全部 46 個 `ALL_SPEECH_TOKENS`（粵語 45 個／英語 45 個）及 92+2 個 MP3、跨 5 種主題、2/3/4 選項數及 4 種容器（`plate`/`box` 配 `on_top`；`bowl`/`basket` 配 `inside`）的 60 回合測試（含 EN Demo 用 `(your)`、Task 用 `(You)`、粵語用 `（你）`）、`trimSilenceSamples` 邊界處理，以及 [`computeTalkPlaceStageLayout`](file:///home/antigravity/raytong82/little-star-play/src/games/talkPlaceLayout.ts) 於 7 種解析度（`1920x1080` 到 `375x667` / `844x390`）零溢出計算全部通過。
+- **瀏覽器端到端多解析度與拖放測試（`vite preview` 於 `http://127.0.0.1:4173`）**：
+  - **動態螢幕自適應實測（Level 4）**：
+    - `1280x720`（`4×1`）：角色容器卡片 `303.75 × 236px`、物件卡片 `303.75 × 179px`，`overlaps=0`、`overflows=0`。
+    - `1024x600`（`4×1`）：角色容器卡片 `242 × 171px`、物件卡片 `242 × 130px`，`overlaps=0`、`overflows=0`。
+    - `768x1024`（`2×2` 直向平板）：角色容器卡片 `359 × 182px`、物件卡片 `359 × 137px`，`overlaps=0`、`overflows=0`。
+    - `390x844`（`2×2` 直向手機）：角色容器卡片 `182.5 × 133px`、物件卡片 `182.5 × 101px`，`overlaps=0`、`overflows=0`。
+  - **真實拖放操作（Drag & Drop）**：於 `1280x720` 實測拖曳 `橙` 至 `恐龍` 容器，成功觸發慶祝橫幅（`好叻呀！擺得啱晒！🎉`）並進入第 2 回合；全程 `0` 個未捕獲 JS / React 執行時錯誤及 `0` 失敗請求。
+  - **英語所有格、容器介詞與錄音室驗證**：Round 1 Demo 顯示 `(Dino)(put)(watermelon)(on)(your)(plate)`、Task 顯示 `(You)(put)(banana)(on)(Robot)(plate)`；Round 2 顯示 `(Bear)(put)(orange)(on)(your)(box)`；Round 4 顯示 `(Elephant)(put)(strawberry)(in)(your)(basket)` 與 `(You)(put)(watermelon)(in)(Chick)(basket)`；錄音室粵英雙語均正確過濾至 `45` 個詞彙。
+
 
 

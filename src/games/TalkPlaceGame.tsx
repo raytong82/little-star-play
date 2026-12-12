@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Eye, EyeOff, Mic, Play, SkipForward, Volume2 } from 'lucide-react';
 import {
@@ -11,6 +11,7 @@ import {
   generateSpeechRound,
   getSpeechToken,
 } from '../data/speechGameData';
+import { computeTalkPlaceStageLayout } from './talkPlaceLayout';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
@@ -58,6 +59,7 @@ interface DragState {
   obj: SpeechObject;
   x: number;
   y: number;
+  isTouch: boolean;
 }
 
 export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
@@ -91,6 +93,13 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [hoveredRecipientId, setHoveredRecipientId] = useState<string | null>(null);
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>(() => {
+    if (typeof window === 'undefined') return { width: 960, height: 480 };
+    return {
+      width: Math.min(1320, Math.max(280, window.innerWidth - 32)),
+      height: Math.max(220, window.innerHeight - 210),
+    };
+  });
 
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
@@ -114,8 +123,38 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
 
   const runTokenRef = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const recipientRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const wasPausedRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const nextW = el.clientWidth;
+      const nextH = el.clientHeight;
+      if (nextW > 0 && nextH > 0) {
+        setStageSize((prev) =>
+          prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH },
+        );
+      }
+    };
+
+    measure();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', measure);
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   const clearPhaseRun = useCallback(() => {
     runTokenRef.current++;
@@ -320,7 +359,10 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
   );
 
   const findRecipientUnderPoint = (x: number, y: number): string | null => {
-    const pad = 14;
+    const pad = 24;
+    let bestId: string | null = null;
+    let bestDistSq = Infinity;
+
     for (const rec of roundRef.current.task.candidateRecipients) {
       const el = recipientRefs.current[rec.id];
       if (!el) continue;
@@ -331,29 +373,48 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
         y >= rect.top - pad &&
         y <= rect.bottom + pad
       ) {
-        return rec.id;
+        const cx = (rect.left + rect.right) / 2;
+        const cy = (rect.top + rect.bottom) / 2;
+        const distSq = (x - cx) ** 2 + (y - cy) ** 2;
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestId = rec.id;
+        }
       }
     }
-    return null;
+    return bestId;
   };
 
-  const handleObjectPointerDown = (e: React.PointerEvent, obj: SpeechObject) => {
+  const handleObjectPointerDown = (e: React.PointerEvent<HTMLButtonElement>, obj: SpeechObject) => {
     if (phase !== 'task_speak' && phase !== 'task_play') return;
     e.preventDefault();
     unlockSpeechAudio();
+
+    const pointerId = e.pointerId;
+    const isTouch = e.pointerType === 'touch';
+    const captureTarget = e.currentTarget;
+    try {
+      captureTarget.setPointerCapture(pointerId);
+    } catch {
+      // Ignore synthetic events without active pointer capture support
+    }
 
     const startX = e.clientX;
     const startY = e.clientY;
     let dragging = false;
 
+    const findHit = (x: number, y: number) =>
+      findRecipientUnderPoint(x, y) ?? (isTouch ? findRecipientUnderPoint(x, y - 28) : null);
+
     const handleMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
       const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
-      if (!dragging && dist > 10) {
+      if (!dragging && dist > 6) {
         dragging = true;
       }
       if (dragging) {
-        setDragState({ obj, x: ev.clientX, y: ev.clientY });
-        setHoveredRecipientId(findRecipientUnderPoint(ev.clientX, ev.clientY));
+        setDragState({ obj, x: ev.clientX, y: ev.clientY, isTouch });
+        setHoveredRecipientId(findHit(ev.clientX, ev.clientY));
       }
     };
 
@@ -361,12 +422,20 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleCancel);
+      try {
+        if (captureTarget.hasPointerCapture?.(pointerId)) {
+          captureTarget.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore if capture already released
+      }
     };
 
     const handleUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
       cleanupListeners();
       if (dragging) {
-        const hitId = findRecipientUnderPoint(ev.clientX, ev.clientY);
+        const hitId = findHit(ev.clientX, ev.clientY);
         setDragState(null);
         setHoveredRecipientId(null);
         if (hitId) {
@@ -386,7 +455,8 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       });
     };
 
-    const handleCancel = () => {
+    const handleCancel = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
       cleanupListeners();
       setDragState(null);
       setHoveredRecipientId(null);
@@ -427,24 +497,18 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
 
   const isDemoPhase = phase === 'demo_speak' || phase === 'demo_animate';
   const activeTokens = isDemoPhase ? buildDemoTokens(round, lang) : buildTaskTokens(round, lang);
-  const isFour = choiceCount === 4;
-  const recipientGridClass =
-    choiceCount === 2
-      ? 'grid-cols-2 max-w-xl gap-2.5 sm:gap-4'
-      : isFour
-        ? 'grid-cols-2 sm:grid-cols-4 max-w-5xl gap-1.5 sm:gap-2.5'
-        : 'grid-cols-3 max-w-3xl gap-2 sm:gap-3';
-  const objectGridClass =
-    choiceCount === 2
-      ? 'grid-cols-2 max-w-xl gap-2.5 sm:gap-4'
-      : isFour
-        ? 'grid-cols-4 max-w-5xl gap-1.5 sm:gap-2.5'
-        : 'grid-cols-3 max-w-3xl gap-2 sm:gap-3';
+  const stageLayout = computeTalkPlaceStageLayout(stageSize.width, stageSize.height, choiceCount);
 
   const showScaffoldGlow = wrongAttempts >= 2 && (phase === 'task_speak' || phase === 'task_play');
 
   return (
-    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2 sm:px-4 py-1 sm:py-1.5 gap-1 overflow-x-hidden overflow-y-auto touch-pan-y">
+    <div
+      className={`relative flex flex-col items-center justify-between h-full w-full max-w-7xl mx-auto px-2 sm:px-4 py-1 sm:py-1.5 gap-1 ${
+        !isDemoPhase && stageSize.height >= 210
+          ? 'overflow-hidden touch-none'
+          : 'overflow-x-hidden overflow-y-auto touch-pan-y'
+      }`}
+    >
       {/* Top Control Bar: Theme, Difficulty, Pace, Word Strip, Voice Studio */}
       <div className="w-full flex flex-wrap items-center justify-between gap-1.5 bg-white/90 rounded-2xl border-2 border-teal-200 shadow-sm px-2 py-1 shrink-0">
         {/* Theme Selector Pills */}
@@ -631,7 +695,10 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       )}
 
       {/* Main Stage Area */}
-      <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2 my-0.5">
+      <div
+        ref={stageRef}
+        className="w-full flex-1 min-h-0 flex flex-col items-center justify-center my-0.5"
+      >
         {isDemoPhase ? (
           /* ================= PART 1: ANIMATED MODEL DEMO ================= */
           <div
@@ -711,10 +778,18 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
           /* ================= PART 2: INTERACTIVE TASK STAGE ================= */
           <div
             data-testid="interactive-stage"
-            className="w-full flex flex-col items-center gap-1.5 sm:gap-2.5"
+            className="w-full flex flex-col items-center"
+            style={{ gap: stageLayout.sectionGap }}
           >
             {/* Candidate Recipients + Containers */}
-            <div className={`grid ${recipientGridClass} w-full mx-auto`}>
+            <div
+              className="grid w-full mx-auto"
+              style={{
+                maxWidth: stageLayout.maxStageWidth,
+                gridTemplateColumns: `repeat(${stageLayout.recipientCols}, minmax(0, 1fr))`,
+                gap: stageLayout.gap,
+              }}
+            >
               {round.task.candidateRecipients.map((rec) => {
                 const isHovered = hoveredRecipientId === rec.id;
                 const isPlacedHere = placedPair?.recipientId === rec.id;
@@ -732,11 +807,12 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     type="button"
                     data-testid={`recipient-${rec.id}`}
                     onClick={() => handleRecipientTap(rec.id)}
+                    style={{ height: stageLayout.recipientCardHeight }}
                     className={`kid-btn relative flex ${
-                      isFour
-                        ? 'flex-row sm:flex-col items-center justify-between gap-1.5 sm:gap-1 rounded-2xl sm:rounded-3xl border-[3px] sm:border-4 p-1.5 sm:p-2.5 [@media(max-height:500px)]:p-1 [@media(max-height:500px)]:gap-0.5'
-                        : 'flex-col items-center justify-between gap-1 rounded-[1.75rem] sm:rounded-[2rem] border-4 p-2 sm:p-3 [@media(max-height:500px)]:p-1.5'
-                    } bg-gradient-to-b ${rec.color} cursor-pointer transition-all ${
+                      stageLayout.recipientHorizontal
+                        ? 'flex-row items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl'
+                        : 'flex-col items-center justify-between gap-1 p-2 sm:p-2.5 rounded-[1.5rem] sm:rounded-3xl'
+                    } border-[3px] sm:border-4 bg-gradient-to-b ${rec.color} cursor-pointer transition-all ${
                       isPlacedHere
                         ? 'border-emerald-500 ring-4 ring-emerald-300 scale-105'
                         : isHovered
@@ -750,22 +826,18 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                   >
                     <div
                       className={`flex flex-col items-center justify-center ${
-                        isFour ? 'shrink-0 min-w-[52px] sm:min-w-0' : ''
+                        stageLayout.recipientHorizontal ? 'shrink-0 min-w-[60px]' : ''
                       }`}
                     >
                       <span
-                        className={`leading-none drop-shadow ${
-                          isFour
-                            ? 'text-3xl sm:text-4xl lg:text-5xl [@media(max-height:500px)]:text-2xl'
-                            : 'text-4xl sm:text-5xl [@media(max-height:500px)]:text-3xl'
-                        } ${isPlacedHere ? 'animate-cheer' : ''}`}
+                        style={{ fontSize: stageLayout.recipientEmojiPx }}
+                        className={`leading-none drop-shadow ${isPlacedHere ? 'animate-cheer' : ''}`}
                       >
                         {rec.emoji}
                       </span>
                       <span
-                        className={`font-black text-slate-900 leading-tight mt-0.5 ${
-                          isFour ? 'text-xs sm:text-sm lg:text-base' : 'text-sm sm:text-base'
-                        }`}
+                        style={{ fontSize: stageLayout.recipientLabelPx }}
+                        className="font-black text-slate-900 leading-tight mt-0.5 truncate max-w-full"
                       >
                         {charName}
                       </span>
@@ -773,11 +845,10 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
 
                     {/* Container Drop Zone */}
                     <div
+                      style={{ minHeight: stageLayout.containerMinHeight }}
                       className={`${
-                        isFour
-                          ? 'flex-1 sm:flex-none sm:w-full rounded-xl sm:rounded-2xl px-1.5 py-1 min-h-[44px] sm:min-h-[52px] [@media(max-height:500px)]:min-h-[34px] [@media(max-height:500px)]:py-0.5'
-                          : 'w-full rounded-2xl px-2 py-1.5 min-h-[50px] sm:min-h-[62px] [@media(max-height:500px)]:min-h-[38px] [@media(max-height:500px)]:py-1'
-                      } flex flex-col items-center justify-center bg-white/90 border-2 transition-colors ${
+                        stageLayout.recipientHorizontal ? 'flex-1' : 'w-full'
+                      } rounded-xl sm:rounded-2xl px-2 py-1 flex flex-col items-center justify-center bg-white/90 border-2 transition-colors ${
                         isHovered || isPlacedHere
                           ? 'border-emerald-400 bg-emerald-50'
                           : 'border-slate-200'
@@ -785,21 +856,24 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span
-                          className={`leading-none ${
-                            isFour
-                              ? 'text-xl sm:text-3xl [@media(max-height:500px)]:text-lg'
-                              : 'text-2xl sm:text-3xl [@media(max-height:500px)]:text-xl'
-                          }`}
+                          style={{ fontSize: stageLayout.containerEmojiPx }}
+                          className="leading-none"
                         >
                           {round.container.emoji}
                         </span>
                         {isPlacedHere && (
-                          <span className="text-2xl sm:text-3xl leading-none animate-pop-in">
+                          <span
+                            style={{ fontSize: Math.round(stageLayout.containerEmojiPx * 1.1) }}
+                            className="leading-none animate-pop-in"
+                          >
                             {round.task.targetObject.emoji}
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 leading-tight truncate max-w-full">
+                      <span
+                        style={{ fontSize: stageLayout.containerLabelPx }}
+                        className="font-extrabold text-slate-500 leading-tight truncate max-w-full"
+                      >
                         {lang === 'yue'
                           ? `${charName}${tUi('talkPlaceContainerOf', lang)}${contName}`
                           : `${charName}${tUi('talkPlaceContainerOf', lang)} ${contName}`}
@@ -811,14 +885,23 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             </div>
 
             {/* Instruction helper line */}
-            <p className="text-[11px] sm:text-xs font-black text-sky-800 text-center leading-tight px-2 [@media(max-height:500px)]:hidden">
-              {selectedObjectId
-                ? tUi('talkPlaceSelectedHint', lang)
-                : tUi('talkPlaceTapPrompt', lang)}
-            </p>
+            {stageLayout.showHelperLine && (
+              <p className="text-xs sm:text-sm font-black text-sky-800 text-center leading-tight px-2">
+                {selectedObjectId
+                  ? tUi('talkPlaceSelectedHint', lang)
+                  : tUi('talkPlaceTapPrompt', lang)}
+              </p>
+            )}
 
             {/* Candidate Draggable / Tappable Objects */}
-            <div className={`grid ${objectGridClass} w-full mx-auto`}>
+            <div
+              className="grid w-full mx-auto"
+              style={{
+                maxWidth: stageLayout.maxStageWidth,
+                gridTemplateColumns: `repeat(${stageLayout.objectCols}, minmax(0, 1fr))`,
+                gap: stageLayout.gap,
+              }}
+            >
               {round.task.candidateObjects.map((obj) => {
                 const isSelected = selectedObjectId === obj.id;
                 const isDraggingThis = dragState?.obj.id === obj.id;
@@ -831,11 +914,8 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     type="button"
                     data-testid={`object-${obj.id}`}
                     onPointerDown={(e) => handleObjectPointerDown(e, obj)}
-                    className={`kid-btn touch-none select-none flex flex-col items-center justify-center bg-white ${
-                      isFour
-                        ? 'gap-0.5 rounded-2xl sm:rounded-[1.5rem] border-[3px] sm:border-4 py-1.5 sm:py-2.5 px-1 sm:px-2 [@media(max-height:500px)]:py-1'
-                        : 'gap-1 rounded-[1.5rem] sm:rounded-[1.75rem] border-4 py-2 sm:py-3 px-2 [@media(max-height:500px)]:py-1.5'
-                    } cursor-grab active:cursor-grabbing transition-all ${
+                    style={{ height: stageLayout.objectCardHeight }}
+                    className={`kid-btn touch-none select-none flex flex-col items-center justify-center gap-1 bg-white rounded-[1.5rem] sm:rounded-[1.75rem] border-[3px] sm:border-4 px-2 py-1 cursor-grab active:cursor-grabbing transition-all ${
                       isDraggingThis || isPlacedThis
                         ? 'opacity-35 scale-95 border-slate-200'
                         : isSelected
@@ -846,18 +926,14 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                     }`}
                   >
                     <span
-                      className={`leading-none drop-shadow pointer-events-none ${
-                        isFour
-                          ? 'text-3xl sm:text-4xl lg:text-5xl [@media(max-height:500px)]:text-2xl'
-                          : 'text-4xl sm:text-5xl [@media(max-height:500px)]:text-3xl'
-                      }`}
+                      style={{ fontSize: stageLayout.objectEmojiPx }}
+                      className="leading-none drop-shadow pointer-events-none"
                     >
                       {obj.emoji}
                     </span>
                     <span
-                      className={`font-black leading-tight text-slate-800 pointer-events-none text-center truncate max-w-full ${
-                        isFour ? 'text-[11px] sm:text-sm lg:text-base' : 'text-xs sm:text-base'
-                      }`}
+                      style={{ fontSize: stageLayout.objectLabelPx }}
+                      className="font-black leading-tight text-slate-800 pointer-events-none text-center truncate max-w-full"
                     >
                       {lang === 'yue' ? obj.labelYue : obj.labelEn}
                     </span>
@@ -899,13 +975,18 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
         <div
           style={{
             left: dragState.x,
-            top: dragState.y,
-            transform: 'translate(-50%, -50%) scale(1.18)',
+            top: dragState.isTouch ? dragState.y - 36 : dragState.y,
+            transform: 'translate(-50%, -50%) scale(1.12)',
           }}
-          className="fixed pointer-events-none z-50 flex flex-col items-center justify-center rounded-3xl bg-white/95 border-4 border-pink-400 shadow-2xl px-4 py-3"
+          className="fixed pointer-events-none z-50 flex flex-col items-center justify-center rounded-3xl bg-white/95 border-4 border-pink-400 shadow-2xl px-4 py-2.5"
         >
-          <span className="text-5xl sm:text-6xl drop-shadow">{dragState.obj.emoji}</span>
-          <span className="font-black text-sm text-slate-800">
+          <span
+            style={{ fontSize: stageLayout.dragGhostEmojiPx }}
+            className="leading-none drop-shadow"
+          >
+            {dragState.obj.emoji}
+          </span>
+          <span className="font-black text-sm sm:text-base text-slate-800 mt-1">
             {lang === 'yue' ? dragState.obj.labelYue : dragState.obj.labelEn}
           </span>
         </div>
