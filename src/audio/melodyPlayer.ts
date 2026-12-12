@@ -1,6 +1,11 @@
 import { SongPhrase, getPhraseDurationMs, noteNameToHz } from '../data/songs';
 import { Language } from '../i18n/translations';
-import { getCustomSongVoice, resolveSongVoiceLang } from '../storage/songVoiceDb';
+import {
+  getCachedCustomSongVoiceSync,
+  getCustomSongVoice,
+  preloadCustomSongVoices,
+  resolveSongVoiceLang,
+} from '../storage/songVoiceDb';
 import { isAudioMuted } from './audioManager';
 
 let melodyCtx: AudioContext | null = null;
@@ -39,7 +44,17 @@ function getMelodyCtx(): AudioContext | null {
 }
 
 export function unlockMelodyAudio(): void {
-  getMelodyCtx();
+  const ctx = getMelodyCtx();
+  if (!ctx) return;
+  try {
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // ignore unlock helper failures
+  }
 }
 
 /**
@@ -547,7 +562,18 @@ export function playMergedPhraseGuide(
     };
 
     if (withVoiceGuide && !muted && preferCustom) {
-      getCustomSongVoice(voiceLang, phrase.id)
+      const cachedCustom = getCachedCustomSongVoiceSync('yue', phrase.id);
+      if (cachedCustom !== undefined) {
+        if (cachedCustom && cachedCustom.size > 0) {
+          runCustomGuide(cachedCustom);
+        } else {
+          runDefaultGuide();
+        }
+        return;
+      }
+
+      preloadCustomSongVoices()
+        .then(() => getCustomSongVoice('yue', phrase.id))
         .then((custom) => {
           if (pb.settled || melodyPlayToken !== token) return;
           if (custom && custom.blob && custom.blob.size > 0) {

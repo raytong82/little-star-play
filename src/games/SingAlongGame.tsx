@@ -34,7 +34,7 @@ import {
   isSpeechRecognitionSupported,
   startCantoneseSpeechCapture,
 } from '../audio/singingVerifier';
-import { listAllCustomSongKeys, resolveSongVoiceLang } from '../storage/songVoiceDb';
+import { listAllCustomSongKeys, preloadCustomSongVoices } from '../storage/songVoiceDb';
 
 interface SingAlongGameProps {
   mascot: MascotId;
@@ -121,6 +121,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const didScrollRef = useRef(false);
 
   const refreshCustomKeys = useCallback(async () => {
+    await preloadCustomSongVoices();
     const keys = await listAllCustomSongKeys();
     if (mountedRef.current) {
       setCustomKeys(new Set(keys));
@@ -767,9 +768,8 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 w-full pb-6">
           {KIDS_SONGS.map((song) => {
             const isDone = Boolean(completedSongs[song.id]);
-            const vLang = resolveSongVoiceLang(lang, song.bilingualSingable);
             const customCount = song.phrases.filter((p) =>
-              customKeys.has(`${vLang}:${p.id}`),
+              customKeys.has(`yue:${p.id}`),
             ).length;
             return (
               <button
@@ -807,11 +807,13 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
           })}
         </div>
 
-        <SingVoiceRecorderModal
-          open={recorderOpen}
-          onClose={() => setRecorderOpen(false)}
-          onVoicesChanged={refreshCustomKeys}
-        />
+        {recorderOpen && (
+          <SingVoiceRecorderModal
+            open={recorderOpen}
+            onClose={() => setRecorderOpen(false)}
+            onVoicesChanged={refreshCustomKeys}
+          />
+        )}
       </div>
     );
   }
@@ -820,8 +822,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const phrase = selectedSong.phrases[phraseIndex] ?? selectedSong.phrases[0];
   const isListeningPhase = phase === 'listening' || phase === 'sing_together';
   const showEnglishPrimary = lang === 'en' && Boolean(selectedSong.bilingualSingable);
-  const activeVoiceLang = resolveSongVoiceLang(lang, selectedSong.bilingualSingable);
-  const hasCustomPhrase = customKeys.has(`${activeVoiceLang}:${phrase.id}`);
+  const hasCustomPhrase = customKeys.has(`yue:${phrase.id}`);
 
   const mascotMood: MascotMood =
     phase === 'success' || phase === 'complete'
@@ -1218,12 +1219,14 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
         />
       )}
 
-      <SingVoiceRecorderModal
-        open={recorderOpen}
-        initialSongId={selectedSong.id}
-        onClose={() => setRecorderOpen(false)}
-        onVoicesChanged={refreshCustomKeys}
-      />
+      {recorderOpen && (
+        <SingVoiceRecorderModal
+          open={recorderOpen}
+          initialSongId={selectedSong.id}
+          onClose={() => setRecorderOpen(false)}
+          onVoicesChanged={refreshCustomKeys}
+        />
+      )}
     </div>
   );
 };
