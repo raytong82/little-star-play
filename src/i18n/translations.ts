@@ -947,6 +947,18 @@ export const UI_TEXT = {
   },
   voiceStudioOpenBtn: { yue: '打開錄音室', en: 'Open Voice Studio' },
   voiceStudioRecordedCount: { yue: '已自訂詞彙', en: 'Custom words' },
+  talkPlaceSkipIntroSetting: {
+    yue: '跳過第 1 步示範（直接答題）',
+    en: 'Skip Stage 1 Intro Demo',
+  },
+  talkPlaceSkipIntroDesc: {
+    yue: '小朋友熟習玩法後可開啟，每題直接進入語音指令答題（遊戲中仍可隨時按「再睇示範」）。',
+    en: 'Turn on once your child knows how to play to go straight to interactive tasks (Watch Demo stays available).',
+  },
+  talkPlaceSkipIntroOn: { yue: '跳過示範', en: 'Skip Intro' },
+  talkPlaceSkipIntroOff: { yue: '先播示範', en: 'Show Intro' },
+  settingOn: { yue: '開啟', en: 'On' },
+  settingOff: { yue: '關閉', en: 'Off' },
   singVoiceStudioBtn: { yue: '自訂錄音', en: 'Voice Studio' },
   singVoiceStudioTitle: { yue: '錄製兒歌自訂語音', en: 'Sing-Along Voice Studio' },
   singVoiceStudioSettingsTitle: {

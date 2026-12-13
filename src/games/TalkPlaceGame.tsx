@@ -32,6 +32,8 @@ interface TalkPlaceGameProps {
   mascot: MascotId;
   avatarDataUrl: string | null;
   paused: boolean;
+  skipDemo: boolean;
+  onChangeSkipDemo: (skip: boolean) => void;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -66,6 +68,8 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
   mascot,
   avatarDataUrl,
   paused,
+  skipDemo,
+  onChangeSkipDemo,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
@@ -82,7 +86,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
   const [round, setRound] = useState<SpeechRound>(() =>
     generateSpeechRound({ theme: 'fruits', choiceCount: 3, containerId: 'plate' }),
   );
-  const [phase, setPhase] = useState<GamePhase>('demo_speak');
+  const [phase, setPhase] = useState<GamePhase>(() => (skipDemo ? 'task_speak' : 'demo_speak'));
   const [activeTokenIdx, setActiveTokenIdx] = useState(-1);
   const [demoFlying, setDemoFlying] = useState(false);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
@@ -108,6 +112,8 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
   paceRef.current = pace;
   const pausedRef = useRef(paused || recorderOpen);
   pausedRef.current = paused || recorderOpen;
+  const skipDemoRef = useRef(skipDemo);
+  skipDemoRef.current = skipDemo;
 
   const roundRef = useRef(round);
   roundRef.current = round;
@@ -242,7 +248,11 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
     mountedRef.current = true;
     setCurrentPrompt(null);
     unlockSpeechAudio();
-    startDemoPhase(roundRef.current);
+    if (skipDemoRef.current) {
+      startTaskPhase(roundRef.current);
+    } else {
+      startDemoPhase(roundRef.current);
+    }
 
     return () => {
       mountedRef.current = false;
@@ -262,7 +272,11 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
       wasPausedRef.current = false;
       const currPhase = phaseRef.current;
       if (currPhase === 'demo_speak' || currPhase === 'demo_animate') {
-        startDemoPhase(roundRef.current);
+        if (skipDemoRef.current) {
+          startTaskPhase(roundRef.current);
+        } else {
+          startDemoPhase(roundRef.current);
+        }
       } else if (currPhase === 'task_speak' || currPhase === 'task_play') {
         startTaskPhase(roundRef.current);
       }
@@ -279,11 +293,16 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
         previousTargetKey: prevTargetKeyRef.current,
       });
       prevTargetKeyRef.current = `${nextRound.task.targetObject.id}:${nextRound.task.targetRecipient.id}`;
+      setWrongAttempts(0);
       setRoundNum(nextNum);
       setRound(nextRound);
-      startDemoPhase(nextRound);
+      if (skipDemoRef.current) {
+        startTaskPhase(nextRound);
+      } else {
+        startDemoPhase(nextRound);
+      }
     },
-    [clearPhaseRun, startDemoPhase],
+    [clearPhaseRun, startDemoPhase, startTaskPhase],
   );
 
   const submitPlacement = useCallback(
@@ -495,6 +514,18 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
     startTaskPhase(round);
   };
 
+  const handleToggleSkipDemo = () => {
+    const next = !skipDemo;
+    skipDemoRef.current = next;
+    playPop(next ? 2 : 1);
+    onChangeSkipDemo(next);
+    if (next && (phase === 'demo_speak' || phase === 'demo_animate')) {
+      unlockSpeechAudio();
+      clearPhaseRun();
+      startTaskPhase(round);
+    }
+  };
+
   const isDemoPhase = phase === 'demo_speak' || phase === 'demo_animate';
   const activeTokens = isDemoPhase ? buildDemoTokens(round, lang) : buildTaskTokens(round, lang);
   const stageLayout = computeTalkPlaceStageLayout(stageSize.width, stageSize.height, choiceCount);
@@ -618,6 +649,21 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             <span>
               {showTokenStrip ? tUi('talkPlaceShowWords', lang) : tUi('talkPlaceHideWords', lang)}
             </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="talkplace-toggle-skip-demo"
+            aria-pressed={skipDemo}
+            onClick={handleToggleSkipDemo}
+            className={`kid-btn inline-flex items-center gap-1 rounded-xl px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer ${
+              skipDemo
+                ? 'bg-amber-200 border-amber-400 text-amber-950'
+                : 'bg-slate-100 border-slate-300 text-slate-700'
+            }`}
+          >
+            <span>{skipDemo ? '⏭️' : '🎬'}</span>
+            <span>{tUi(skipDemo ? 'talkPlaceSkipIntroOn' : 'talkPlaceSkipIntroOff', lang)}</span>
           </button>
 
           <button

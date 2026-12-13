@@ -45,6 +45,7 @@ interface ParentSettingsModalProps {
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
   spotDiffSeconds: number;
+  talkPlaceSkipDemo: boolean;
   soundCards: SessionSoundCard[];
   onChangeArOpacityPct: (pct: number) => void;
   onChangeBubbleDuration: (seconds: number) => void;
@@ -52,6 +53,7 @@ interface ParentSettingsModalProps {
   onChangeMemoryPreviewSeconds: (seconds: number) => void;
   onChangeWhackShowSeconds: (seconds: number) => void;
   onChangeSpotDiffSeconds: (seconds: number) => void;
+  onChangeTalkPlaceSkipDemo: (skip: boolean) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onOpenVoiceStudio: () => void;
@@ -74,6 +76,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   memoryPreviewSeconds,
   whackShowSeconds,
   spotDiffSeconds,
+  talkPlaceSkipDemo,
   soundCards,
   onChangeArOpacityPct,
   onChangeBubbleDuration,
@@ -81,6 +84,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeMemoryPreviewSeconds,
   onChangeWhackShowSeconds,
   onChangeSpotDiffSeconds,
+  onChangeTalkPlaceSkipDemo,
   onAddSoundCard,
   onDeleteSoundCard,
   onOpenVoiceStudio,
@@ -579,6 +583,41 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           <p className="text-xs text-teal-800/90 font-semibold mb-3">
             {tUi('voiceStudioSettingsDesc', lang)}
           </p>
+
+          {/* Skip Stage 1 Intro Demo Switch */}
+          <div className="mb-3 rounded-xl bg-white/90 border border-teal-200 p-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-teal-950">
+                {tUi('talkPlaceSkipIntroSetting', lang)}
+              </div>
+              <p className="text-[11px] font-semibold text-teal-800/80 mt-0.5 leading-snug">
+                {tUi('talkPlaceSkipIntroDesc', lang)}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={talkPlaceSkipDemo}
+              data-testid="toggle-talkplace-skip-demo"
+              onClick={() => {
+                playPop(talkPlaceSkipDemo ? 1 : 3);
+                onChangeTalkPlaceSkipDemo(!talkPlaceSkipDemo);
+              }}
+              className={`shrink-0 flex items-center gap-2 rounded-full px-2.5 py-1.5 font-black text-xs border-2 transition-colors cursor-pointer ${
+                talkPlaceSkipDemo
+                  ? 'bg-teal-500 border-teal-600 text-white'
+                  : 'bg-slate-200 border-slate-300 text-slate-700'
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                  talkPlaceSkipDemo ? 'translate-x-0.5' : ''
+                }`}
+              />
+              <span>{tUi(talkPlaceSkipDemo ? 'settingOn' : 'settingOff', lang)}</span>
+            </button>
+          </div>
+
           <button
             type="button"
             data-testid="open-voice-studio-btn"

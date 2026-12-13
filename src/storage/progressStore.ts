@@ -70,6 +70,8 @@ export const DEFAULT_SPOT_DIFF_SECONDS = 30;
 export const MIN_SPOT_DIFF_SECONDS = 15;
 export const MAX_SPOT_DIFF_SECONDS = 120;
 
+export const DEFAULT_TALK_PLACE_SKIP_DEMO = false;
+
 export function clampSpotDiffSeconds(seconds: number): number {
   if (!Number.isFinite(seconds)) return DEFAULT_SPOT_DIFF_SECONDS;
   return Math.min(
@@ -89,6 +91,7 @@ export interface ProgressState {
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
   spotDiffSeconds: number;
+  talkPlaceSkipDemo: boolean;
   lastPlayed: number;
 }
 
@@ -138,6 +141,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
   whackShowSeconds: DEFAULT_WHACK_SHOW_SECONDS,
   spotDiffSeconds: DEFAULT_SPOT_DIFF_SECONDS,
+  talkPlaceSkipDemo: DEFAULT_TALK_PLACE_SKIP_DEMO,
   lastPlayed: Date.now(),
 };
 
@@ -187,6 +191,7 @@ export function loadProgress(): ProgressState {
       spotDiffSeconds: clampSpotDiffSeconds(
         parsed.spotDiffSeconds ?? DEFAULT_SPOT_DIFF_SECONDS,
       ),
+      talkPlaceSkipDemo: Boolean(parsed.talkPlaceSkipDemo ?? DEFAULT_TALK_PLACE_SKIP_DEMO),
       starsByGame: mergedStars,
     };
     if (migrated) {
@@ -225,6 +230,7 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
     spotDiffSeconds: clampSpotDiffSeconds(
       patch.spotDiffSeconds ?? current.spotDiffSeconds,
     ),
+    talkPlaceSkipDemo: patch.talkPlaceSkipDemo ?? current.talkPlaceSkipDemo,
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }
       : current.starsByGame,

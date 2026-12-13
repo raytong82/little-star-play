@@ -272,6 +272,10 @@ const AppShell: React.FC = () => {
     setProgress(updateProgress({ spotDiffSeconds: clampSpotDiffSeconds(seconds) }));
   };
 
+  const handleChangeTalkPlaceSkipDemo = (skip: boolean) => {
+    setProgress(updateProgress({ talkPlaceSkipDemo: skip }));
+  };
+
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
     const newCard = await createSessionSoundCard(imageFile, audioFile, label);
     setSoundCards((prev) => [...prev, newCard]);
@@ -484,6 +488,8 @@ const AppShell: React.FC = () => {
             mascot={progress.mascot}
             avatarDataUrl={progress.avatarDataUrl}
             paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen || singVoiceStudioOpen}
+            skipDemo={progress.talkPlaceSkipDemo}
+            onChangeSkipDemo={handleChangeTalkPlaceSkipDemo}
             onEarnStar={() => handleEarnStar('talkplace')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onGoHome={handleConfirmGoHome}
@@ -817,6 +823,7 @@ const AppShell: React.FC = () => {
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
         whackShowSeconds={progress.whackShowSeconds}
         spotDiffSeconds={progress.spotDiffSeconds}
+        talkPlaceSkipDemo={progress.talkPlaceSkipDemo}
         arOpacityPct={arOpacityPct}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
@@ -824,6 +831,7 @@ const AppShell: React.FC = () => {
         onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
         onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
         onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
+        onChangeTalkPlaceSkipDemo={handleChangeTalkPlaceSkipDemo}
         onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}
