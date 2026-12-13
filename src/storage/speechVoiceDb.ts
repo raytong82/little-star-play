@@ -38,12 +38,14 @@ export async function saveCustomTokenVoice(
   tokenId: string,
   blob: Blob,
 ): Promise<void> {
+  const bytes = await blob.arrayBuffer();
+  const safeBlob = new Blob([bytes], { type: blob.type || 'audio/webm' });
   const db = await openDb();
   const entry: CustomSpeechVoice = {
     key: makeKey(lang, tokenId),
     lang,
     tokenId,
-    blob,
+    blob: safeBlob,
     updatedAt: Date.now(),
   };
   return new Promise((resolve, reject) => {

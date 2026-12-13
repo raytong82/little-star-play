@@ -14,7 +14,12 @@ import {
 import { computeTalkPlaceStageLayout } from './talkPlaceLayout';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
-import { MascotId } from '../storage/progressStore';
+import {
+  MascotId,
+  ProgressState,
+  loadProgress,
+  updateProgress,
+} from '../storage/progressStore';
 import { MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { SpeechVoiceRecorderModal } from '../components/SpeechVoiceRecorderModal';
@@ -76,15 +81,25 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
 }) => {
   const { lang, setCurrentPrompt } = useLanguage();
 
-  const [theme, setTheme] = useState<ObjectThemeId | 'mixed'>('fruits');
-  const [choiceCount, setChoiceCount] = useState<2 | 3 | 4>(3);
-  const [pace, setPace] = useState<SpeechPace>('normal');
-  const [showTokenStrip, setShowTokenStrip] = useState(true);
+  const initialPrefsRef = useRef<ProgressState | null>(null);
+  if (!initialPrefsRef.current) {
+    initialPrefsRef.current = loadProgress();
+  }
+  const initialPrefs = initialPrefsRef.current;
+
+  const [theme, setTheme] = useState<ObjectThemeId | 'mixed'>(initialPrefs.talkPlaceTheme);
+  const [choiceCount, setChoiceCount] = useState<2 | 3 | 4>(initialPrefs.talkPlaceChoiceCount);
+  const [pace, setPace] = useState<SpeechPace>(initialPrefs.talkPlacePace);
+  const [showTokenStrip, setShowTokenStrip] = useState<boolean>(initialPrefs.talkPlaceShowWords);
   const [recorderOpen, setRecorderOpen] = useState(false);
 
   const [roundNum, setRoundNum] = useState(1);
   const [round, setRound] = useState<SpeechRound>(() =>
-    generateSpeechRound({ theme: 'fruits', choiceCount: 3, containerId: 'plate' }),
+    generateSpeechRound({
+      theme: initialPrefs.talkPlaceTheme,
+      choiceCount: initialPrefs.talkPlaceChoiceCount,
+      containerId: 'plate',
+    }),
   );
   const [phase, setPhase] = useState<GamePhase>(() => (skipDemo ? 'task_speak' : 'demo_speak'));
   const [activeTokenIdx, setActiveTokenIdx] = useState(-1);
@@ -554,6 +569,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                   if (theme === th.id) return;
                   playPop(2);
                   setTheme(th.id);
+                  updateProgress({ talkPlaceTheme: th.id });
                   startFreshRound(1, th.id, choiceCount);
                 }}
                 className={`kid-btn inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer shrink-0 ${
@@ -603,6 +619,7 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
                   if (choiceCount === n) return;
                   playPop(1);
                   setChoiceCount(n);
+                  updateProgress({ talkPlaceChoiceCount: n });
                   startFreshRound(roundNum, theme, n);
                 }}
                 className={`rounded-lg px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black cursor-pointer ${
@@ -620,7 +637,9 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             type="button"
             onClick={() => {
               playPop(1);
-              setPace((prev) => (prev === 'normal' ? 'slow' : 'normal'));
+              const next = pace === 'normal' ? 'slow' : 'normal';
+              setPace(next);
+              updateProgress({ talkPlacePace: next });
             }}
             className={`kid-btn rounded-xl px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer ${
               pace === 'slow'
@@ -637,7 +656,9 @@ export const TalkPlaceGame: React.FC<TalkPlaceGameProps> = ({
             type="button"
             onClick={() => {
               playPop(1);
-              setShowTokenStrip((prev) => !prev);
+              const next = !showTokenStrip;
+              setShowTokenStrip(next);
+              updateProgress({ talkPlaceShowWords: next });
             }}
             className={`kid-btn inline-flex items-center gap-1 rounded-xl px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-black border-2 cursor-pointer ${
               showTokenStrip

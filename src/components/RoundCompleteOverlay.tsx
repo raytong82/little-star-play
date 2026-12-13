@@ -19,12 +19,20 @@ interface RoundCompleteOverlayProps {
   onGoHome: () => void;
 }
 
-const AUTO_REPLAY_KEY = 'little_star_auto_replay_v1';
+export const AUTO_REPLAY_KEY = 'little_star_auto_replay_v1';
 
 function loadAutoReplayPref(): boolean {
   if (typeof window === 'undefined') return true;
   try {
-    return window.sessionStorage.getItem(AUTO_REPLAY_KEY) !== 'false';
+    const localVal = window.localStorage.getItem(AUTO_REPLAY_KEY);
+    if (localVal !== null) return localVal !== 'false';
+    const legacyVal = window.sessionStorage.getItem(AUTO_REPLAY_KEY);
+    if (legacyVal !== null) {
+      window.localStorage.setItem(AUTO_REPLAY_KEY, legacyVal);
+      window.sessionStorage.removeItem(AUTO_REPLAY_KEY);
+      return legacyVal !== 'false';
+    }
+    return true;
   } catch {
     return true;
   }
@@ -94,7 +102,8 @@ export const RoundCompleteOverlay: React.FC<RoundCompleteOverlayProps> = ({
     const next = !autoEnabled;
     setAutoEnabled(next);
     try {
-      window.sessionStorage.setItem(AUTO_REPLAY_KEY, String(next));
+      window.localStorage.setItem(AUTO_REPLAY_KEY, String(next));
+      window.sessionStorage.removeItem(AUTO_REPLAY_KEY);
     } catch {
       // ignore storage errors
     }

@@ -7,13 +7,23 @@ import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playPop } from '../audio/sfx';
 
 type HomeCategory = 'all' | 'speech' | '2p' | '1p' | 'touch';
-const HOME_TAB_KEY = 'little_star_home_tab_v1';
+export const HOME_TAB_KEY = 'little_star_home_tab_v1';
+
+function isValidHomeCategory(v: string | null): v is HomeCategory {
+  return v === 'all' || v === 'speech' || v === '2p' || v === '1p' || v === 'touch';
+}
 
 function loadHomeTab(): HomeCategory {
   if (typeof window === 'undefined') return 'all';
   try {
-    const v = window.sessionStorage.getItem(HOME_TAB_KEY);
-    if (v === 'all' || v === 'speech' || v === '2p' || v === '1p' || v === 'touch') return v;
+    const localVal = window.localStorage.getItem(HOME_TAB_KEY);
+    if (isValidHomeCategory(localVal)) return localVal;
+    const legacyVal = window.sessionStorage.getItem(HOME_TAB_KEY);
+    if (isValidHomeCategory(legacyVal)) {
+      window.localStorage.setItem(HOME_TAB_KEY, legacyVal);
+      window.sessionStorage.removeItem(HOME_TAB_KEY);
+      return legacyVal;
+    }
   } catch {
     // ignore storage errors
   }
@@ -380,7 +390,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     playPop(2);
     setTab(next);
     try {
-      window.sessionStorage.setItem(HOME_TAB_KEY, next);
+      window.localStorage.setItem(HOME_TAB_KEY, next);
+      window.sessionStorage.removeItem(HOME_TAB_KEY);
     } catch {
       // ignore storage errors
     }

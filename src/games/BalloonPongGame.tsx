@@ -3,7 +3,12 @@ import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import { RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi, UiTextKey } from '../i18n/translations';
-import { MascotId } from '../storage/progressStore';
+import {
+  MascotId,
+  ProgressState,
+  loadProgress,
+  updateProgress,
+} from '../storage/progressStore';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { FrameMapper } from '../components/CameraMatchStage';
 import { FullCameraCanvasStage } from '../components/FullCameraCanvasStage';
@@ -197,8 +202,15 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   onGoHome,
 }) => {
   const { lang, speak } = useLanguage();
-  const [selectedObject, setSelectedObject] = useState<PongObjectId>('balloon');
-  const [speedLevel, setSpeedLevel] = useState<SpeedLevel>(2);
+
+  const initialPrefsRef = useRef<ProgressState | null>(null);
+  if (!initialPrefsRef.current) {
+    initialPrefsRef.current = loadProgress();
+  }
+  const initialPrefs = initialPrefsRef.current;
+
+  const [selectedObject, setSelectedObject] = useState<PongObjectId>(initialPrefs.pongObject);
+  const [speedLevel, setSpeedLevel] = useState<SpeedLevel>(initialPrefs.pongSpeedLevel);
   const [isLandscape, setIsLandscape] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= window.innerHeight : true,
   );
@@ -211,7 +223,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
   const [modelRetryKey, setModelRetryKey] = useState(0);
   const [winner, setWinner] = useState<'blue' | 'pink' | null>(null);
   const [finalBestRally, setFinalBestRally] = useState(0);
-  const [autoBounce, setAutoBounce] = useState(false);
+  const [autoBounce, setAutoBounce] = useState<boolean>(initialPrefs.pongAutoBounce);
   const { seatFit, setSeatFit, applyPreset, resetSeatFit, isCustom } = useSeatFit();
   const [seatFitOpen, setSeatFitOpen] = useState(false);
 
@@ -1159,6 +1171,7 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
             onClick={() => {
               playPop(2);
               setSelectedObject(obj.id);
+              updateProgress({ pongObject: obj.id });
             }}
             aria-label={tUi(obj.labelKey, lang)}
             title={tUi(obj.labelKey, lang)}
@@ -1187,7 +1200,9 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           disabled={speedLevel <= 1}
           onClick={() => {
             playPop(1);
-            setSpeedLevel((prev) => Math.max(1, prev - 1) as SpeedLevel);
+            const next = Math.max(1, speedLevel - 1) as SpeedLevel;
+            setSpeedLevel(next);
+            updateProgress({ pongSpeedLevel: next });
           }}
           aria-label="Slower"
           className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
@@ -1206,7 +1221,9 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
           disabled={speedLevel >= 5}
           onClick={() => {
             playPop(3);
-            setSpeedLevel((prev) => Math.min(5, prev + 1) as SpeedLevel);
+            const next = Math.min(5, speedLevel + 1) as SpeedLevel;
+            setSpeedLevel(next);
+            updateProgress({ pongSpeedLevel: next });
           }}
           aria-label="Faster"
           className="kid-btn flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-950 font-black text-base cursor-pointer shrink-0"
@@ -1221,8 +1238,10 @@ export const BalloonPongGame: React.FC<BalloonPongGameProps> = ({
         aria-label={tUi('pongAutoBounceTitle', lang)}
         title={tUi('pongAutoBounceTitle', lang)}
         onClick={() => {
+          const next = !autoBounce;
           playPop(autoBounce ? 1 : 3);
-          setAutoBounce((v) => !v);
+          setAutoBounce(next);
+          updateProgress({ pongAutoBounce: next });
         }}
         className={`kid-btn flex items-center justify-center gap-1 h-8 sm:h-9 px-2 sm:px-2.5 rounded-2xl border-2 font-black text-xs cursor-pointer shrink-0 transition-all ${
           autoBounce

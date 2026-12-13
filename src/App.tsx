@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { UiTextKey, tUi } from './i18n/translations';
 import {
@@ -6,30 +6,30 @@ import {
   MascotId,
   ProgressState,
   addStars,
+  clampBubbleDuration,
   clampMemoryPairs,
   clampMemoryPreviewSeconds,
   clampSpotDiffSeconds,
   clampWhackShowSeconds,
   loadProgress,
-  loadSessionBubbleDuration,
   resetProgress,
-  resetSessionBubbleDuration,
-  saveSessionBubbleDuration,
   updateProgress,
 } from './storage/progressStore';
 import {
   SessionSoundCard,
   clearPersistedSessionSoundCards,
   createSessionSoundCard,
-  loadSessionSoundCards,
+  loadPersistedSoundCards,
   removePersistedSessionSoundCard,
   revokeSessionSoundCardUrls,
 } from './storage/sessionSoundCards';
 import { clearAllPhotos } from './storage/photoDb';
 import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
 import { clearAllCustomSongVoices } from './storage/songVoiceDb';
+import { resetSeatFit } from './storage/seatFitStore';
 import { TopBar } from './components/TopBar';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
+import { AUTO_REPLAY_KEY } from './components/RoundCompleteOverlay';
 import { MultiTouchLayer } from './components/MultiTouchLayer';
 import { AvatarCameraModal } from './components/AvatarCameraModal';
 import { PhotoBoothModal } from './components/PhotoBoothModal';
@@ -37,7 +37,7 @@ import { ParentSettingsModal } from './components/ParentSettingsModal';
 import { SpeechVoiceRecorderModal } from './components/SpeechVoiceRecorderModal';
 import { SingVoiceRecorderModal } from './components/SingVoiceRecorderModal';
 import { PhotoAlbumModal } from './pages/PhotoAlbumModal';
-import { HomeScreen } from './pages/HomeScreen';
+import { HOME_TAB_KEY, HomeScreen } from './pages/HomeScreen';
 import { NumbersGame } from './games/NumbersGame';
 import { ColorsGame } from './games/ColorsGame';
 import { ShapesGame } from './games/ShapesGame';
@@ -190,12 +190,9 @@ const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
 const AppShell: React.FC = () => {
   const { lang, setCurrentPrompt } = useLanguage();
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
-  const [bubbleDurationSeconds, setBubbleDurationSeconds] = useState<number>(() =>
-    loadSessionBubbleDuration(),
-  );
-  const [soundCards, setSoundCards] = useState<SessionSoundCard[]>(() =>
-    loadSessionSoundCards(),
-  );
+  const [soundCards, setSoundCards] = useState<SessionSoundCard[]>([]);
+  const deletedSoundCardIdsRef = useRef<Set<string>>(new Set());
+  const resetEpochRef = useRef(0);
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [gameMode, setGameMode] = useState<string>('');
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -210,6 +207,41 @@ const AppShell: React.FC = () => {
   const { arOpacityPct, setArOpacityPct, resetArOpacityPct } = useArOpacity();
   const compactLandscape = useIsCompactLandscape();
   useWakeLock(activeGame !== null);
+
+  // Hydrate persisted IndexedDB custom sound cards safely across StrictMode double-mounts
+  useEffect(() => {
+    let cancelled = false;
+    const startEpoch = resetEpochRef.current;
+
+    loadPersistedSoundCards().then((loaded) => {
+      if (cancelled || resetEpochRef.current !== startEpoch) {
+        loaded.forEach(revokeSessionSoundCardUrls);
+        return;
+      }
+      const filtered = loaded.filter((c) => !deletedSoundCardIdsRef.current.has(c.id));
+      loaded
+        .filter((c) => deletedSoundCardIdsRef.current.has(c.id))
+        .forEach(revokeSessionSoundCardUrls);
+      if (filtered.length === 0) return;
+
+      setSoundCards((prev) => {
+        const existingIds = new Set(prev.map((c) => c.id));
+        const toPrepend: SessionSoundCard[] = [];
+        for (const card of filtered) {
+          if (existingIds.has(card.id)) {
+            revokeSessionSoundCardUrls(card);
+          } else {
+            toPrepend.push(card);
+          }
+        }
+        return toPrepend.length > 0 ? [...toPrepend, ...prev] : prev;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Protect against accidental browser Back button or closing the tab
   useEffect(() => {
@@ -253,7 +285,7 @@ const AppShell: React.FC = () => {
   };
 
   const handleChangeBubbleDuration = (seconds: number) => {
-    setBubbleDurationSeconds(saveSessionBubbleDuration(seconds));
+    setProgress(updateProgress({ bubbleDurationSeconds: clampBubbleDuration(seconds) }));
   };
 
   const handleChangeMemoryPairs = (pairs: number) => {
@@ -282,6 +314,7 @@ const AppShell: React.FC = () => {
   };
 
   const handleDeleteSoundCard = (id: string) => {
+    deletedSoundCardIdsRef.current.add(id);
     setSoundCards((prev) => {
       const target = prev.find((c) => c.id === id);
       if (target) {
@@ -289,22 +322,32 @@ const AppShell: React.FC = () => {
       }
       return prev.filter((c) => c.id !== id);
     });
-    removePersistedSessionSoundCard(id);
+    void removePersistedSessionSoundCard(id);
   };
 
   const handleResetProgress = async () => {
+    resetEpochRef.current++;
+    deletedSoundCardIdsRef.current.clear();
     await clearAllPhotos();
     await clearAllCustomTokenVoices();
     await clearAllCustomSongVoices();
+    await clearPersistedSessionSoundCards();
     clearSpeechTokenCache();
+    try {
+      window.localStorage.removeItem(AUTO_REPLAY_KEY);
+      window.sessionStorage.removeItem(AUTO_REPLAY_KEY);
+      window.localStorage.removeItem(HOME_TAB_KEY);
+      window.sessionStorage.removeItem(HOME_TAB_KEY);
+    } catch {
+      // ignore storage errors
+    }
     setProgress(resetProgress());
-    setBubbleDurationSeconds(resetSessionBubbleDuration());
     resetArOpacityPct();
+    resetSeatFit();
     setSoundCards((prev) => {
       prev.forEach(revokeSessionSoundCardUrls);
       return [];
     });
-    clearPersistedSessionSoundCards();
     setAlbumRefreshKey((k) => k + 1);
   };
 
@@ -434,7 +477,7 @@ const AppShell: React.FC = () => {
         {activeGame === 'party' && (
           <MultiTouchParty
             mascot={progress.mascot}
-            durationSeconds={bubbleDurationSeconds}
+            durationSeconds={progress.bubbleDurationSeconds}
             paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
             onEarnStar={() => handleEarnStar('party')}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
@@ -818,7 +861,7 @@ const AppShell: React.FC = () => {
 
       <ParentSettingsModal
         open={settingsModalOpen}
-        bubbleDurationSeconds={bubbleDurationSeconds}
+        bubbleDurationSeconds={progress.bubbleDurationSeconds}
         memoryPairs={progress.memoryPairs}
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
         whackShowSeconds={progress.whackShowSeconds}

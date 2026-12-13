@@ -1,6 +1,7 @@
-// Strictly local, browser-session-only custom sound cards (photo + audio).
-// Uses sessionStorage as a best-effort tab-refresh cache and ObjectURLs for live playback.
-// Never uploaded to any server or shared across sessions.
+// Strictly local, browser-persisted custom sound cards (photo + audio).
+// Uses IndexedDB (raw binary blobs/ArrayBuffers) for reliable persistence across refreshes
+// and reopened tabs without sessionStorage quota limits, plus ObjectURLs for live playback.
+// Never uploaded to any server or shared outside this device.
 
 export interface SessionSoundCard {
   id: string;
@@ -11,38 +12,102 @@ export interface SessionSoundCard {
   createdAt: number;
 }
 
-interface PersistedSessionCard {
+interface PersistedSoundCardRecord {
   id: string;
   label: string;
-  imageDataUrl: string;
-  audioDataUrl: string;
+  imageBytes: ArrayBuffer;
+  imageMimeType: string;
+  audioBytes: ArrayBuffer;
   audioMimeType: string;
   audioFileName: string;
   createdAt: number;
 }
 
-const SESSION_KEY = 'little_star_play_session_sound_cards_v1';
-const MAX_PERSIST_AUDIO_BYTES = 3 * 1024 * 1024;
+interface LegacyPersistedSessionCard {
+  id: string;
+  label?: string;
+  imageDataUrl?: string;
+  audioDataUrl?: string;
+  audioMimeType?: string;
+  audioFileName?: string;
+  createdAt?: number;
+}
 
-const persistedEntries = new Map<string, PersistedSessionCard>();
+const DB_NAME = 'little_star_play_sound_cards_v1';
+const STORE_NAME = 'cards';
+const LEGACY_SESSION_KEY = 'little_star_play_session_sound_cards_v1';
 
-function fileToDataUrl(file: File): Promise<string> {
+function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
-        reject(new Error('Failed to read file as data URL'));
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB not supported'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
       }
     };
-    reader.onerror = () => reject(reader.error || new Error('FileReader error'));
-    reader.readAsDataURL(file);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
 }
 
-function resizeImageToDataUrl(file: File, maxDim = 640): Promise<string> {
+async function putSoundCardRecord(record: PersistedSoundCardRecord): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getAllSoundCardRecords(): Promise<PersistedSoundCardRecord[]> {
+  const db = await openDb();
   return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve((req.result as PersistedSoundCardRecord[]) || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dataUrlToParts(
+  dataUrl: string,
+  fallbackMime: string,
+): { bytes: ArrayBuffer; mimeType: string } | null {
+  try {
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) return null;
+    const header = dataUrl.slice(0, commaIdx);
+    const base64 = dataUrl.slice(commaIdx + 1);
+    const mimeMatch = header.match(/data:([^;]+)/);
+    const mimeType = mimeMatch ? mimeMatch[1] : fallbackMime;
+    const binary = window.atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return { bytes: bytes.buffer, mimeType };
+  } catch {
+    return null;
+  }
+}
+
+function resizeImageToJpegBytes(
+  file: File,
+  maxDim = 800,
+): Promise<{ bytes: ArrayBuffer; mimeType: string }> {
+  return new Promise((resolve, reject) => {
+    const fallbackRaw = () =>
+      file
+        .arrayBuffer()
+        .then((bytes) => resolve({ bytes, mimeType: file.type || 'image/jpeg' }))
+        .catch(reject);
+
     const tempUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -56,81 +121,102 @@ function resizeImageToDataUrl(file: File, maxDim = 640): Promise<string> {
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           URL.revokeObjectURL(tempUrl);
-          fileToDataUrl(file).then(resolve, reject);
+          fallbackRaw();
           return;
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        URL.revokeObjectURL(tempUrl);
-        resolve(dataUrl);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(tempUrl);
+            if (!blob) {
+              fallbackRaw();
+              return;
+            }
+            blob
+              .arrayBuffer()
+              .then((bytes) => resolve({ bytes, mimeType: 'image/jpeg' }))
+              .catch(fallbackRaw);
+          },
+          'image/jpeg',
+          0.85,
+        );
       } catch {
         URL.revokeObjectURL(tempUrl);
-        fileToDataUrl(file).then(resolve, reject);
+        fallbackRaw();
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(tempUrl);
-      fileToDataUrl(file).then(resolve, reject);
+      fallbackRaw();
     };
     img.src = tempUrl;
   });
 }
 
-function dataUrlToBlobUrl(dataUrl: string, fallbackMime = 'audio/mpeg'): string {
-  const commaIdx = dataUrl.indexOf(',');
-  if (commaIdx === -1) return dataUrl;
-  const header = dataUrl.slice(0, commaIdx);
-  const base64 = dataUrl.slice(commaIdx + 1);
-  const mimeMatch = header.match(/data:([^;]+)/);
-  const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
-  const binary = window.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  const blob = new Blob([bytes], { type: mime });
-  return URL.createObjectURL(blob);
+function recordToSoundCard(rec: PersistedSoundCardRecord): SessionSoundCard {
+  const imageBlob = new Blob([rec.imageBytes], { type: rec.imageMimeType || 'image/jpeg' });
+  const audioBlob = new Blob([rec.audioBytes], { type: rec.audioMimeType || 'audio/mpeg' });
+  return {
+    id: rec.id,
+    label: rec.label || '',
+    imageUrl: URL.createObjectURL(imageBlob),
+    audioUrl: URL.createObjectURL(audioBlob),
+    audioFileName: rec.audioFileName || '',
+    createdAt: rec.createdAt || Date.now(),
+  };
 }
 
-function syncSessionStorage(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const list = Array.from(persistedEntries.values());
-    if (list.length === 0) {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } else {
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(list));
-    }
-  } catch {
-    // Gracefully ignore sessionStorage QuotaExceededError so in-memory cards still work
-  }
-}
-
-export function loadSessionSoundCards(): SessionSoundCard[] {
+export async function loadPersistedSoundCards(): Promise<SessionSoundCard[]> {
   if (typeof window === 'undefined') return [];
+
+  let records: PersistedSoundCardRecord[] = [];
   try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as PersistedSessionCard[];
-    if (!Array.isArray(parsed)) return [];
-    persistedEntries.clear();
-    const cards: SessionSoundCard[] = [];
-    for (const entry of parsed) {
-      if (!entry || !entry.id || !entry.imageDataUrl || !entry.audioDataUrl) continue;
-      persistedEntries.set(entry.id, entry);
-      cards.push({
-        id: entry.id,
-        label: entry.label || '',
-        imageUrl: entry.imageDataUrl,
-        audioUrl: dataUrlToBlobUrl(entry.audioDataUrl, entry.audioMimeType || 'audio/mpeg'),
-        audioFileName: entry.audioFileName || '',
-        createdAt: entry.createdAt || Date.now(),
-      });
-    }
-    return cards;
+    records = await getAllSoundCardRecords();
   } catch {
-    return [];
+    records = [];
   }
+
+  // Migrate any legacy sessionStorage base64 cards into IndexedDB seamlessly
+  try {
+    const legacyRaw = window.sessionStorage.getItem(LEGACY_SESSION_KEY);
+    if (legacyRaw) {
+      const legacyList = JSON.parse(legacyRaw) as LegacyPersistedSessionCard[];
+      if (Array.isArray(legacyList)) {
+        const existingIds = new Set(records.map((r) => r.id));
+        for (const item of legacyList) {
+          if (!item || !item.id || existingIds.has(item.id)) continue;
+          if (!item.imageDataUrl || !item.audioDataUrl) continue;
+          const imgParts = dataUrlToParts(item.imageDataUrl, 'image/jpeg');
+          const audParts = dataUrlToParts(item.audioDataUrl, item.audioMimeType || 'audio/mpeg');
+          if (!imgParts || !audParts) continue;
+          const migrated: PersistedSoundCardRecord = {
+            id: item.id,
+            label: item.label || '',
+            imageBytes: imgParts.bytes,
+            imageMimeType: imgParts.mimeType,
+            audioBytes: audParts.bytes,
+            audioMimeType: item.audioMimeType || audParts.mimeType,
+            audioFileName: item.audioFileName || '',
+            createdAt: item.createdAt || Date.now(),
+          };
+          records.push(migrated);
+          try {
+            await putSoundCardRecord(migrated);
+          } catch {
+            // ignore IDB write error during best-effort migration
+          }
+        }
+      }
+      window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
+    }
+  } catch {
+    // ignore legacy sessionStorage read/parse issues
+  }
+
+  records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return records
+    .filter((r) => r && r.id && r.imageBytes && r.audioBytes)
+    .map(recordToSoundCard);
 }
 
 export async function createSessionSoundCard(
@@ -142,59 +228,64 @@ export async function createSessionSoundCard(
   const createdAt = Date.now();
   const trimmedLabel = customLabel.trim();
 
-  let imageUrl = '';
-  let imageDataUrl = '';
-  try {
-    imageDataUrl = await resizeImageToDataUrl(imageFile);
-    imageUrl = imageDataUrl;
-  } catch {
-    imageUrl = URL.createObjectURL(imageFile);
-  }
+  // Materialize binary bytes BEFORE starting IndexedDB transaction so mobile file handles stay readable
+  const [{ bytes: imageBytes, mimeType: imageMimeType }, audioBytes] = await Promise.all([
+    resizeImageToJpegBytes(imageFile),
+    audioFile.arrayBuffer(),
+  ]);
 
-  const audioUrl = URL.createObjectURL(audioFile);
-
-  if (imageDataUrl && audioFile.size <= MAX_PERSIST_AUDIO_BYTES) {
-    try {
-      const audioDataUrl = await fileToDataUrl(audioFile);
-      persistedEntries.set(id, {
-        id,
-        label: trimmedLabel,
-        imageDataUrl,
-        audioDataUrl,
-        audioMimeType: audioFile.type || 'audio/mpeg',
-        audioFileName: audioFile.name,
-        createdAt,
-      });
-      syncSessionStorage();
-    } catch {
-      // Ignore file-read or storage quota errors; card remains playable in-memory
-    }
-  }
-
-  return {
+  const record: PersistedSoundCardRecord = {
     id,
     label: trimmedLabel,
-    imageUrl,
-    audioUrl,
+    imageBytes,
+    imageMimeType,
+    audioBytes,
+    audioMimeType: audioFile.type || 'audio/mpeg',
     audioFileName: audioFile.name,
     createdAt,
   };
+
+  try {
+    await putSoundCardRecord(record);
+  } catch {
+    // Gracefully keep card playable in memory if IndexedDB is unavailable
+  }
+
+  return recordToSoundCard(record);
 }
 
-export function removePersistedSessionSoundCard(id: string): void {
-  if (persistedEntries.delete(id)) {
-    syncSessionStorage();
+export async function removePersistedSessionSoundCard(id: string): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
   }
 }
 
-export function clearPersistedSessionSoundCards(): void {
-  persistedEntries.clear();
+export async function clearPersistedSessionSoundCards(): Promise<void> {
   if (typeof window !== 'undefined') {
     try {
-      window.sessionStorage.removeItem(SESSION_KEY);
+      window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
     } catch {
       // ignore
     }
+  }
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
   }
 }
 

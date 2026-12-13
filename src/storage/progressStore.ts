@@ -35,6 +35,20 @@ export type GameId =
   | 'singalong'
   | 'talkplace';
 
+export type TalkPlaceThemePref = 'fruits' | 'snacks' | 'toys' | 'everyday' | 'mixed';
+export type TalkPlaceChoiceCount = 2 | 3 | 4;
+export type TalkPlacePacePref = 'normal' | 'slow';
+export type SingDifficultyPref = 'easy' | 'normal' | 'practice';
+export type SingTempoPref = 0.85 | 1.0;
+export type PongObjectPref =
+  | 'balloon'
+  | 'bubble'
+  | 'beachball'
+  | 'star'
+  | 'butterfly'
+  | 'donut';
+export type PongSpeedLevelPref = 1 | 2 | 3 | 4 | 5;
+
 export const DEFAULT_MEMORY_PAIRS = 3;
 export const MIN_MEMORY_PAIRS = 2;
 export const MAX_MEMORY_PAIRS = 8;
@@ -70,14 +84,72 @@ export const DEFAULT_SPOT_DIFF_SECONDS = 30;
 export const MIN_SPOT_DIFF_SECONDS = 15;
 export const MAX_SPOT_DIFF_SECONDS = 120;
 
-export const DEFAULT_TALK_PLACE_SKIP_DEMO = false;
-
 export function clampSpotDiffSeconds(seconds: number): number {
   if (!Number.isFinite(seconds)) return DEFAULT_SPOT_DIFF_SECONDS;
   return Math.min(
     MAX_SPOT_DIFF_SECONDS,
     Math.max(MIN_SPOT_DIFF_SECONDS, Math.round(seconds)),
   );
+}
+
+export const DEFAULT_BUBBLE_DURATION_SECONDS = 20;
+export const MIN_BUBBLE_DURATION_SECONDS = 5;
+export const MAX_BUBBLE_DURATION_SECONDS = 180;
+const BUBBLE_DURATION_LEGACY_SESSION_KEY = 'little_star_play_bubble_duration_sec';
+
+export function clampBubbleDuration(seconds: number): number {
+  if (!Number.isFinite(seconds)) return DEFAULT_BUBBLE_DURATION_SECONDS;
+  return Math.min(
+    MAX_BUBBLE_DURATION_SECONDS,
+    Math.max(MIN_BUBBLE_DURATION_SECONDS, Math.round(seconds)),
+  );
+}
+
+export const DEFAULT_TALK_PLACE_SKIP_DEMO = false;
+
+function normalizeTalkPlaceTheme(val: unknown): TalkPlaceThemePref {
+  if (val === 'fruits' || val === 'snacks' || val === 'toys' || val === 'everyday' || val === 'mixed') {
+    return val;
+  }
+  return 'fruits';
+}
+
+function normalizeTalkPlaceChoiceCount(val: unknown): TalkPlaceChoiceCount {
+  if (val === 2 || val === 3 || val === 4) return val;
+  return 3;
+}
+
+function normalizeTalkPlacePace(val: unknown): TalkPlacePacePref {
+  return val === 'slow' ? 'slow' : 'normal';
+}
+
+function normalizeSingDifficulty(val: unknown): SingDifficultyPref {
+  if (val === 'easy' || val === 'normal' || val === 'practice') return val;
+  return 'easy';
+}
+
+function normalizeSingTempo(val: unknown): SingTempoPref {
+  return val === 1.0 ? 1.0 : 0.85;
+}
+
+function normalizePongObject(val: unknown): PongObjectPref {
+  if (
+    val === 'balloon' ||
+    val === 'bubble' ||
+    val === 'beachball' ||
+    val === 'star' ||
+    val === 'butterfly' ||
+    val === 'donut'
+  ) {
+    return val;
+  }
+  return 'balloon';
+}
+
+function normalizePongSpeed(val: unknown): PongSpeedLevelPref {
+  const n = Math.round(Number(val));
+  if (n >= 1 && n <= 5) return n as PongSpeedLevelPref;
+  return 2;
 }
 
 export interface ProgressState {
@@ -91,7 +163,18 @@ export interface ProgressState {
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
   spotDiffSeconds: number;
+  bubbleDurationSeconds: number;
   talkPlaceSkipDemo: boolean;
+  talkPlaceTheme: TalkPlaceThemePref;
+  talkPlaceChoiceCount: TalkPlaceChoiceCount;
+  talkPlacePace: TalkPlacePacePref;
+  talkPlaceShowWords: boolean;
+  singDifficulty: SingDifficultyPref;
+  singTempoScale: SingTempoPref;
+  singVoiceGuide: boolean;
+  pongObject: PongObjectPref;
+  pongSpeedLevel: PongSpeedLevelPref;
+  pongAutoBounce: boolean;
   lastPlayed: number;
 }
 
@@ -141,7 +224,18 @@ export const DEFAULT_PROGRESS: ProgressState = {
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
   whackShowSeconds: DEFAULT_WHACK_SHOW_SECONDS,
   spotDiffSeconds: DEFAULT_SPOT_DIFF_SECONDS,
+  bubbleDurationSeconds: DEFAULT_BUBBLE_DURATION_SECONDS,
   talkPlaceSkipDemo: DEFAULT_TALK_PLACE_SKIP_DEMO,
+  talkPlaceTheme: 'fruits',
+  talkPlaceChoiceCount: 3,
+  talkPlacePace: 'normal',
+  talkPlaceShowWords: true,
+  singDifficulty: 'easy',
+  singTempoScale: 0.85,
+  singVoiceGuide: true,
+  pongObject: 'balloon',
+  pongSpeedLevel: 2,
+  pongAutoBounce: false,
   lastPlayed: Date.now(),
 };
 
@@ -160,8 +254,7 @@ export function loadProgress(): ProgressState {
   if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PROGRESS };
-    const parsed = JSON.parse(raw) as Partial<ProgressState>;
+    const parsed: Partial<ProgressState> = raw ? (JSON.parse(raw) as Partial<ProgressState>) : {};
     const rawStars = (parsed.starsByGame || {}) as Record<string, unknown>;
     const mergedStars: Record<GameId, number> = { ...DEFAULT_PROGRESS.starsByGame };
     for (const key of Object.keys(mergedStars) as GameId[]) {
@@ -178,6 +271,24 @@ export function loadProgress(): ProgressState {
         migrated = true;
       }
     }
+
+    let bubbleDurationSeconds = parsed.bubbleDurationSeconds;
+    if (bubbleDurationSeconds === undefined) {
+      try {
+        const legacyBubble = window.sessionStorage.getItem(BUBBLE_DURATION_LEGACY_SESSION_KEY);
+        if (legacyBubble !== null) {
+          const parsedBubble = Number(legacyBubble);
+          if (Number.isFinite(parsedBubble)) {
+            bubbleDurationSeconds = clampBubbleDuration(parsedBubble);
+            migrated = true;
+          }
+          window.sessionStorage.removeItem(BUBBLE_DURATION_LEGACY_SESSION_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     const result: ProgressState = {
       ...DEFAULT_PROGRESS,
       ...parsed,
@@ -191,7 +302,21 @@ export function loadProgress(): ProgressState {
       spotDiffSeconds: clampSpotDiffSeconds(
         parsed.spotDiffSeconds ?? DEFAULT_SPOT_DIFF_SECONDS,
       ),
+      bubbleDurationSeconds: clampBubbleDuration(
+        bubbleDurationSeconds ?? DEFAULT_BUBBLE_DURATION_SECONDS,
+      ),
       talkPlaceSkipDemo: Boolean(parsed.talkPlaceSkipDemo ?? DEFAULT_TALK_PLACE_SKIP_DEMO),
+      talkPlaceTheme: normalizeTalkPlaceTheme(parsed.talkPlaceTheme),
+      talkPlaceChoiceCount: normalizeTalkPlaceChoiceCount(parsed.talkPlaceChoiceCount),
+      talkPlacePace: normalizeTalkPlacePace(parsed.talkPlacePace),
+      talkPlaceShowWords:
+        parsed.talkPlaceShowWords === undefined ? true : Boolean(parsed.talkPlaceShowWords),
+      singDifficulty: normalizeSingDifficulty(parsed.singDifficulty),
+      singTempoScale: normalizeSingTempo(parsed.singTempoScale),
+      singVoiceGuide: parsed.singVoiceGuide === undefined ? true : Boolean(parsed.singVoiceGuide),
+      pongObject: normalizePongObject(parsed.pongObject),
+      pongSpeedLevel: normalizePongSpeed(parsed.pongSpeedLevel),
+      pongAutoBounce: Boolean(parsed.pongAutoBounce ?? false),
       starsByGame: mergedStars,
     };
     if (migrated) {
@@ -230,7 +355,39 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
     spotDiffSeconds: clampSpotDiffSeconds(
       patch.spotDiffSeconds ?? current.spotDiffSeconds,
     ),
+    bubbleDurationSeconds: clampBubbleDuration(
+      patch.bubbleDurationSeconds ?? current.bubbleDurationSeconds,
+    ),
     talkPlaceSkipDemo: patch.talkPlaceSkipDemo ?? current.talkPlaceSkipDemo,
+    talkPlaceTheme:
+      patch.talkPlaceTheme !== undefined
+        ? normalizeTalkPlaceTheme(patch.talkPlaceTheme)
+        : current.talkPlaceTheme,
+    talkPlaceChoiceCount:
+      patch.talkPlaceChoiceCount !== undefined
+        ? normalizeTalkPlaceChoiceCount(patch.talkPlaceChoiceCount)
+        : current.talkPlaceChoiceCount,
+    talkPlacePace:
+      patch.talkPlacePace !== undefined
+        ? normalizeTalkPlacePace(patch.talkPlacePace)
+        : current.talkPlacePace,
+    talkPlaceShowWords: patch.talkPlaceShowWords ?? current.talkPlaceShowWords,
+    singDifficulty:
+      patch.singDifficulty !== undefined
+        ? normalizeSingDifficulty(patch.singDifficulty)
+        : current.singDifficulty,
+    singTempoScale:
+      patch.singTempoScale !== undefined
+        ? normalizeSingTempo(patch.singTempoScale)
+        : current.singTempoScale,
+    singVoiceGuide: patch.singVoiceGuide ?? current.singVoiceGuide,
+    pongObject:
+      patch.pongObject !== undefined ? normalizePongObject(patch.pongObject) : current.pongObject,
+    pongSpeedLevel:
+      patch.pongSpeedLevel !== undefined
+        ? normalizePongSpeed(patch.pongSpeedLevel)
+        : current.pongSpeedLevel,
+    pongAutoBounce: patch.pongAutoBounce ?? current.pongAutoBounce,
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }
       : current.starsByGame,
@@ -254,6 +411,13 @@ export function addStars(game: GameId, amount = 1): ProgressState {
 }
 
 export function resetProgress(): ProgressState {
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.removeItem(BUBBLE_DURATION_LEGACY_SESSION_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
   const fresh: ProgressState = {
     ...DEFAULT_PROGRESS,
     language: loadProgress().language,
@@ -261,54 +425,4 @@ export function resetProgress(): ProgressState {
   };
   saveProgress(fresh);
   return fresh;
-}
-
-export const DEFAULT_BUBBLE_DURATION_SECONDS = 20;
-export const MIN_BUBBLE_DURATION_SECONDS = 5;
-export const MAX_BUBBLE_DURATION_SECONDS = 180;
-const BUBBLE_DURATION_SESSION_KEY = 'little_star_play_bubble_duration_sec';
-
-export function clampBubbleDuration(seconds: number): number {
-  if (!Number.isFinite(seconds)) return DEFAULT_BUBBLE_DURATION_SECONDS;
-  return Math.min(
-    MAX_BUBBLE_DURATION_SECONDS,
-    Math.max(MIN_BUBBLE_DURATION_SECONDS, Math.round(seconds)),
-  );
-}
-
-export function loadSessionBubbleDuration(): number {
-  if (typeof window === 'undefined') return DEFAULT_BUBBLE_DURATION_SECONDS;
-  try {
-    const raw = window.sessionStorage.getItem(BUBBLE_DURATION_SESSION_KEY);
-    if (!raw) return DEFAULT_BUBBLE_DURATION_SECONDS;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed)
-      ? clampBubbleDuration(parsed)
-      : DEFAULT_BUBBLE_DURATION_SECONDS;
-  } catch {
-    return DEFAULT_BUBBLE_DURATION_SECONDS;
-  }
-}
-
-export function saveSessionBubbleDuration(seconds: number): number {
-  const clamped = clampBubbleDuration(seconds);
-  if (typeof window !== 'undefined') {
-    try {
-      window.sessionStorage.setItem(BUBBLE_DURATION_SESSION_KEY, String(clamped));
-    } catch {
-      // Ignore storage errors gracefully
-    }
-  }
-  return clamped;
-}
-
-export function resetSessionBubbleDuration(): number {
-  if (typeof window !== 'undefined') {
-    try {
-      window.sessionStorage.removeItem(BUBBLE_DURATION_SESSION_KEY);
-    } catch {
-      // Ignore storage errors gracefully
-    }
-  }
-  return DEFAULT_BUBBLE_DURATION_SECONDS;
 }

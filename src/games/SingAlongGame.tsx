@@ -15,7 +15,12 @@ import {
 import { KIDS_SONGS, KidsSong, SongPhrase, getPhraseDurationMs } from '../data/songs';
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
-import { MascotId } from '../storage/progressStore';
+import {
+  MascotId,
+  ProgressState,
+  loadProgress,
+  updateProgress,
+} from '../storage/progressStore';
 import { MascotSvg, MascotMood } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { SingVoiceRecorderModal } from '../components/SingVoiceRecorderModal';
@@ -63,12 +68,18 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
 }) => {
   const { lang, speak, setCurrentPrompt } = useLanguage();
 
+  const initialPrefsRef = useRef<ProgressState | null>(null);
+  if (!initialPrefsRef.current) {
+    initialPrefsRef.current = loadProgress();
+  }
+  const initialPrefs = initialPrefsRef.current;
+
   const [selectedSong, setSelectedSong] = useState<KidsSong | null>(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [phase, setPhase] = useState<StagePhase>('demo');
-  const [difficulty, setDifficulty] = useState<SingDifficulty>('easy');
-  const [tempoScale, setTempoScale] = useState<0.85 | 1.0>(0.85);
-  const [voiceGuide, setVoiceGuide] = useState(true);
+  const [difficulty, setDifficulty] = useState<SingDifficulty>(initialPrefs.singDifficulty);
+  const [tempoScale, setTempoScale] = useState<0.85 | 1.0>(initialPrefs.singTempoScale);
+  const [voiceGuide, setVoiceGuide] = useState<boolean>(initialPrefs.singVoiceGuide);
   const [recorderOpen, setRecorderOpen] = useState(false);
   const [customKeys, setCustomKeys] = useState<Set<string>>(() => new Set());
   const [activeSyllable, setActiveSyllable] = useState(-1);
@@ -734,6 +745,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
                       if (didScrollRef.current) return;
                       playPop(2);
                       setDifficulty(d.id);
+                      updateProgress({ singDifficulty: d.id });
                     }}
                     className={`rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-1 ${
                       active
@@ -904,7 +916,9 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             type="button"
             onClick={() => {
               playPop(1);
-              setTempoScale((prev) => (prev === 0.85 ? 1.0 : 0.85));
+              const next: 0.85 | 1.0 = tempoScale === 0.85 ? 1.0 : 0.85;
+              setTempoScale(next);
+              updateProgress({ singTempoScale: next });
             }}
             className={`kid-btn rounded-xl px-2 py-1 text-xs font-black border-2 cursor-pointer ${
               tempoScale === 0.85
@@ -919,7 +933,9 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             type="button"
             onClick={() => {
               playPop(1);
-              setVoiceGuide((prev) => !prev);
+              const next = !voiceGuide;
+              setVoiceGuide(next);
+              updateProgress({ singVoiceGuide: next });
             }}
             className={`kid-btn rounded-xl px-2 py-1 text-xs font-black border-2 cursor-pointer ${
               voiceGuide
@@ -934,9 +950,10 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
             type="button"
             onClick={() => {
               playPop(2);
-              setDifficulty((prev) =>
-                prev === 'easy' ? 'normal' : prev === 'normal' ? 'practice' : 'easy',
-              );
+              const next: SingDifficulty =
+                difficulty === 'easy' ? 'normal' : difficulty === 'normal' ? 'practice' : 'easy';
+              setDifficulty(next);
+              updateProgress({ singDifficulty: next });
             }}
             className="kid-btn rounded-xl px-2 py-1 text-xs font-black border-2 bg-sky-100 border-sky-300 text-sky-900 cursor-pointer"
           >

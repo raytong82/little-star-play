@@ -87,16 +87,18 @@ export async function saveCustomSongVoice(
   phraseId: string,
   blob: Blob,
 ): Promise<void> {
+  const bytes = await blob.arrayBuffer();
+  const safeBlob = new Blob([bytes], { type: blob.type || 'audio/webm' });
   const key = makeKey(lang, phraseId);
   if (customVoiceCache) {
-    customVoiceCache.set(key, blob);
+    customVoiceCache.set(key, safeBlob);
   }
   const db = await openDb();
   const entry: CustomSongVoice = {
     key,
     lang,
     phraseId,
-    blob,
+    blob: safeBlob,
     updatedAt: Date.now(),
   };
   return new Promise((resolve, reject) => {
