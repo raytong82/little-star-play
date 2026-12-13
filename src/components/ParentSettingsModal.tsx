@@ -1,24 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Camera,
   Clock,
   Eye,
   Hammer,
-  ImagePlus,
   LayoutGrid,
   Mic,
   Minus,
   Music,
-  Play,
   Plus,
-  RefreshCw,
   Search,
   Sparkles,
-  Square,
   Timer,
   Trash2,
-  Upload,
-  X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
@@ -41,7 +34,8 @@ import {
 } from '../storage/arOpacityStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
 import { ConfirmDialog } from './ConfirmDialog';
-import { playPop, playShutter } from '../audio/sfx';
+import { SoundCardManagerPanel } from './SoundCardStudioModal';
+import { playPop } from '../audio/sfx';
 
 interface ParentSettingsModalProps {
   open: boolean;
@@ -97,231 +91,14 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   const { lang } = useLanguage();
   const [resetMessage, setResetMessage] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [pendingDeleteCardId, setPendingDeleteCardId] = useState<string | null>(null);
-
-  // Sound card upload form state
-  const [cardLabel, setCardLabel] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
-  const [audioFile, setAudioFile] = useState<File | null>(null);
-  const [uploadStatus, setUploadStatus] = useState<'idle' | 'saving' | 'added' | 'error'>('idle');
-  const [previewPlayingId, setPreviewPlayingId] = useState<string | null>(null);
-
-  // Inline camera state for capturing a sound card photo
-  const [cameraOpen, setCameraOpen] = useState(false);
-  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
-  const [cameraError, setCameraError] = useState(false);
-  const [cameraFlash, setCameraFlash] = useState(false);
-
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const deviceCameraInputRef = useRef<HTMLInputElement | null>(null);
-  const audioInputRef = useRef<HTMLInputElement | null>(null);
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-
-  const stopPreviewAudio = () => {
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current.currentTime = 0;
-      previewAudioRef.current = null;
-    }
-    setPreviewPlayingId(null);
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  };
-
-  useEffect(() => {
-    if (!imageFile) {
-      setImagePreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreviewUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [imageFile]);
 
   useEffect(() => {
     if (!open) {
-      stopPreviewAudio();
-      stopCamera();
-      setCameraOpen(false);
-      setUploadStatus('idle');
       setConfirmResetOpen(false);
-      setPendingDeleteCardId(null);
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open || !cameraOpen) {
-      stopCamera();
-      return;
-    }
-
-    setCameraError(false);
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError(true);
-      return;
-    }
-
-    let cancelled = false;
-    navigator.mediaDevices
-      .getUserMedia({
-        video: {
-          facingMode: { ideal: cameraFacing },
-          width: { ideal: 640 },
-          height: { ideal: 640 },
-        },
-        audio: false,
-      })
-      .then((stream) => {
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setCameraError(true);
-      });
-
-    return () => {
-      cancelled = true;
-      stopCamera();
-    };
-  }, [open, cameraOpen, cameraFacing]);
-
-  useEffect(() => {
-    return () => {
-      stopPreviewAudio();
-      stopCamera();
-    };
-  }, []);
-
   if (!open) return null;
-
-  const handleSnapCameraPhoto = () => {
-    const video = videoRef.current;
-    if (!video || video.videoWidth === 0) return;
-
-    playShutter();
-    setCameraFlash(true);
-    window.setTimeout(() => setCameraFlash(false), 180);
-
-    const size = 640;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const minDim = Math.min(video.videoWidth, video.videoHeight);
-    const sx = (video.videoWidth - minDim) / 2;
-    const sy = (video.videoHeight - minDim) / 2;
-
-    if (cameraFacing === 'user') {
-      ctx.translate(size, 0);
-      ctx.scale(-1, 1);
-    }
-    ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, size, size);
-
-    const finishWithFile = (file: File) => {
-      setImageFile(file);
-      if (imageInputRef.current) imageInputRef.current.value = '';
-      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
-      stopCamera();
-      setCameraOpen(false);
-      setUploadStatus('idle');
-    };
-
-    const fileName = `camera_${Date.now()}.jpg`;
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          finishWithFile(new File([blob], fileName, { type: 'image/jpeg' }));
-          return;
-        }
-        // Fallback if toBlob returns null
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const commaIdx = dataUrl.indexOf(',');
-        const binary = window.atob(dataUrl.slice(commaIdx + 1));
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        finishWithFile(new File([bytes], fileName, { type: 'image/jpeg' }));
-      },
-      'image/jpeg',
-      0.85,
-    );
-  };
-
-  const handleUploadSubmit = async () => {
-    if (!imageFile || !audioFile) {
-      setUploadStatus('error');
-      return;
-    }
-    setUploadStatus('saving');
-    try {
-      await onAddSoundCard(imageFile, audioFile, cardLabel);
-      playPop(3);
-      setCardLabel('');
-      setImageFile(null);
-      setAudioFile(null);
-      if (imageInputRef.current) imageInputRef.current.value = '';
-      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
-      if (audioInputRef.current) audioInputRef.current.value = '';
-      setUploadStatus('added');
-      window.setTimeout(() => {
-        setUploadStatus((curr) => (curr === 'added' ? 'idle' : curr));
-      }, 2000);
-    } catch {
-      setUploadStatus('error');
-    }
-  };
-
-  const handleTogglePreview = (card: SessionSoundCard) => {
-    if (previewPlayingId === card.id) {
-      stopPreviewAudio();
-      return;
-    }
-    stopPreviewAudio();
-    const audio = new Audio(card.audioUrl);
-    previewAudioRef.current = audio;
-    setPreviewPlayingId(card.id);
-    const done = () => {
-      if (previewAudioRef.current === audio) {
-        previewAudioRef.current = null;
-      }
-      setPreviewPlayingId((curr) => (curr === card.id ? null : curr));
-    };
-    audio.onended = done;
-    audio.onerror = done;
-    audio.play().catch(done);
-  };
-
-  const handleDeleteCard = (id: string) => {
-    if (previewPlayingId === id) {
-      stopPreviewAudio();
-    }
-    playPop(0);
-    onDeleteSoundCard(id);
-  };
 
   const buildDate = new Date(__APP_BUILD_TIME__);
   const formattedBuildTime = Number.isNaN(buildDate.getTime())
@@ -845,298 +622,13 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         )}
 
         {/* 6. Custom Sound Cards (Session Only, Private) */}
-        <div className="mb-5 rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-left">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-2 text-rose-900 font-black text-sm sm:text-base">
-              <Music className="w-5 h-5 text-rose-500 shrink-0" />
-              <span>{tUi('soundCardsSetting', lang)}</span>
-            </div>
-          </div>
-          <p className="text-xs text-rose-700/90 font-semibold mb-3">
-            🔒 {tUi('soundCardsPrivacyNote', lang)}
-          </p>
-
-          <input
-            type="text"
-            value={cardLabel}
-            onChange={(e) => setCardLabel(e.target.value)}
-            placeholder={tUi('soundCardNamePlaceholder', lang)}
-            maxLength={32}
-            className="w-full rounded-xl bg-white border-2 border-rose-200 px-3 py-2 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-rose-400 mb-2.5"
-          />
-
-          {/* Camera capture mode OR Photo + Sound pickers */}
-          {cameraOpen ? (
-            <div className="mb-2.5 rounded-2xl bg-white border-2 border-rose-300 p-3 text-center">
-              {!cameraError ? (
-                <>
-                  <div className="relative mx-auto w-full max-w-[240px] aspect-square rounded-2xl overflow-hidden bg-slate-900 border-4 border-rose-200 mb-3">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className={`w-full h-full object-cover ${
-                        cameraFacing === 'user' ? 'scale-x-[-1]' : ''
-                      }`}
-                    />
-                    {cameraFlash && <div className="absolute inset-0 bg-white/90" />}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPop(1);
-                        setCameraFacing((curr) =>
-                          curr === 'environment' ? 'user' : 'environment',
-                        );
-                      }}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-2 cursor-pointer"
-                    >
-                      <RefreshCw className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{tUi('switchCamera', lang)}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleSnapCameraPhoto}
-                      className="kid-btn flex items-center justify-center gap-1 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs sm:text-sm py-2.5 px-2 border-2 border-pink-600 cursor-pointer"
-                    >
-                      <Camera className="w-4 h-4 shrink-0" />
-                      <span>{tUi('takePhoto', lang)}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPop(0);
-                        stopCamera();
-                        setCameraOpen(false);
-                      }}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-2 cursor-pointer"
-                    >
-                      <X className="w-4 h-4 shrink-0" />
-                      <span>{tUi('cancel', lang)}</span>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center gap-2.5 py-2">
-                  <p className="text-xs font-bold text-slate-600">
-                    {tUi('cameraCardFallback', lang)}
-                  </p>
-                  <div className="flex items-center gap-2 w-full">
-                    <label className="kid-btn flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs py-2.5 px-3 border-2 border-pink-600 cursor-pointer">
-                      <Camera className="w-4 h-4 shrink-0" />
-                      <span>{tUi('useDeviceCamera', lang)}</span>
-                      <input
-                        ref={deviceCameraInputRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0] ?? null;
-                          if (file) {
-                            setImageFile(file);
-                            setCameraOpen(false);
-                            setUploadStatus('idle');
-                          }
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPop(0);
-                        setCameraOpen(false);
-                      }}
-                      className="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-2.5 px-3 cursor-pointer"
-                    >
-                      {tUi('cancel', lang)}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
-              {imagePreviewUrl && (
-                <div className="flex items-center justify-between gap-2 bg-white rounded-xl border-2 border-rose-200 p-2 mb-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={imagePreviewUrl}
-                      alt="Selected card preview"
-                      className="w-12 h-12 rounded-lg object-cover border border-rose-200 shrink-0"
-                    />
-                    <span className="text-xs font-black text-rose-950 truncate">
-                      {imageFile?.name.startsWith('camera_')
-                        ? tUi('cameraPhotoCaptured', lang)
-                        : imageFile?.name}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playPop(0);
-                      setImageFile(null);
-                      if (imageInputRef.current) imageInputRef.current.value = '';
-                      if (deviceCameraInputRef.current) deviceCameraInputRef.current.value = '';
-                    }}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer shrink-0"
-                    aria-label="Clear selected photo"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2 mb-2">
-                {/* Choose Photo from files */}
-                <label className="flex items-center justify-center gap-1.5 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2.5 py-2.5 text-center cursor-pointer">
-                  <ImagePlus className="w-5 h-5 text-rose-500 shrink-0" />
-                  <span className="text-xs font-black text-rose-900 truncate">
-                    {tUi('uploadPhoto', lang)}
-                  </span>
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] ?? null;
-                      setImageFile(file);
-                      setUploadStatus('idle');
-                    }}
-                  />
-                </label>
-
-                {/* Take Photo with Camera */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    playPop(2);
-                    setCameraOpen(true);
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-2.5 py-2.5 text-center cursor-pointer"
-                >
-                  <Camera className="w-5 h-5 text-rose-500 shrink-0" />
-                  <span className="text-xs font-black text-rose-900 truncate">
-                    {tUi('takeCardPhoto', lang)}
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Sound picker */}
-          <label className="flex items-center justify-center gap-2 rounded-xl bg-white border-2 border-dashed border-rose-300 hover:border-rose-400 px-3 py-2.5 text-center cursor-pointer mb-2.5">
-            <Music className="w-5 h-5 text-rose-500 shrink-0" />
-            <span className="text-xs font-black text-rose-900 truncate">
-              {audioFile ? audioFile.name : tUi('uploadSound', lang)}
-            </span>
-            <input
-              ref={audioInputRef}
-              type="file"
-              accept="audio/*"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0] ?? null;
-                setAudioFile(file);
-                setUploadStatus('idle');
-              }}
-            />
-          </label>
-
-          {uploadStatus === 'added' && (
-            <div className="mb-2.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-1.5 px-3 text-xs text-center">
-              {tUi('soundCardAdded', lang)}
-            </div>
-          )}
-          {uploadStatus === 'error' && (
-            <div className="mb-2.5 rounded-xl bg-amber-100 text-amber-900 font-bold py-1.5 px-3 text-xs text-center">
-              {tUi('soundCardUploadError', lang)}
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={uploadStatus === 'saving'}
-            onClick={handleUploadSubmit}
-            className="kid-btn w-full flex items-center justify-center gap-2 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-50 text-white font-black text-sm py-2.5 border-2 border-rose-600 cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>{tUi('addSoundCard', lang)}</span>
-          </button>
-
-          {soundCards.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-rose-200">
-              <div className="text-xs font-black text-rose-800 mb-2">
-                {tUi('uploadedCardsCount', lang)} ({soundCards.length})
-              </div>
-              <div className="flex flex-col gap-2 max-h-40 overflow-y-auto touch-pan-y">
-                {soundCards.map((card) => {
-                  const isPreviewing = previewPlayingId === card.id;
-                  return (
-                    <div
-                      key={card.id}
-                      className="flex items-center justify-between gap-2 bg-white rounded-xl border border-rose-200 p-1.5"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <img
-                          src={card.imageUrl}
-                          alt={card.label || 'Card thumbnail'}
-                          className="w-10 h-10 rounded-lg object-cover shrink-0 border border-rose-100"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-xs font-black text-slate-800 truncate">
-                            {card.label || card.audioFileName}
-                          </div>
-                          {card.label && card.audioFileName && (
-                            <div className="text-[11px] font-semibold text-slate-400 truncate">
-                              {card.audioFileName}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePreview(card)}
-                          className={`flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer ${
-                            isPreviewing
-                              ? 'bg-amber-400 text-amber-950'
-                              : 'bg-rose-100 text-rose-600 hover:bg-rose-200'
-                          }`}
-                          aria-label={isPreviewing ? 'Stop preview' : 'Play preview'}
-                        >
-                          {isPreviewing ? (
-                            <Square className="w-3.5 h-3.5 fill-current" />
-                          ) : (
-                            <Play className="w-3.5 h-3.5 fill-current" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playPop(0);
-                            setPendingDeleteCardId(card.id);
-                          }}
-                          className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer"
-                          aria-label="Delete sound card"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
+        <SoundCardManagerPanel
+          active={open}
+          soundCards={soundCards}
+          onAddSoundCard={onAddSoundCard}
+          onDeleteSoundCard={onDeleteSoundCard}
+          embedded={true}
+        />
 
         {resetMessage && (
           <div className="mb-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2 text-sm">
@@ -1159,9 +651,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         <button
           type="button"
           onClick={() => {
-            stopPreviewAudio();
-            stopCamera();
-            setCameraOpen(false);
+            playPop(0);
             onClose();
           }}
           className="w-full rounded-2xl bg-slate-100 text-slate-700 font-bold py-3 cursor-pointer"
@@ -1178,29 +668,11 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         cancelLabel={tUi('cancel', lang)}
         onConfirm={() => {
           setConfirmResetOpen(false);
-          stopPreviewAudio();
-          stopCamera();
-          setCameraOpen(false);
           onResetProgress();
           setResetMessage(true);
           window.setTimeout(() => setResetMessage(false), 2500);
         }}
         onCancel={() => setConfirmResetOpen(false)}
-      />
-
-      <ConfirmDialog
-        open={pendingDeleteCardId !== null}
-        title={tUi('confirmDeleteCardTitle', lang)}
-        message={tUi('confirmDeleteCardMessage', lang)}
-        confirmLabel={tUi('confirmDeleteBtn', lang)}
-        cancelLabel={tUi('cancel', lang)}
-        onConfirm={() => {
-          if (pendingDeleteCardId) {
-            handleDeleteCard(pendingDeleteCardId);
-          }
-          setPendingDeleteCardId(null);
-        }}
-        onCancel={() => setPendingDeleteCardId(null)}
       />
     </div>
   );

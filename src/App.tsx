@@ -462,7 +462,9 @@ const AppShell: React.FC = () => {
           <SoundCardsGame
             mascot={progress.mascot}
             cards={soundCards}
-            onOpenSettings={() => setSettingsModalOpen(true)}
+            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
+            onAddSoundCard={handleAddSoundCard}
+            onDeleteSoundCard={handleDeleteSoundCard}
             onGoHome={handleConfirmGoHome}
           />
         )}
