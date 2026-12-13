@@ -8,6 +8,7 @@ import { MascotSvg } from '../components/Mascots';
 import { SoundCardStudioModal } from '../components/SoundCardStudioModal';
 import { playPop, unlockSfx } from '../audio/sfx';
 import { stopAnimalAudio, stopVoice } from '../audio/audioManager';
+import { computeSoundCardsLayout } from './soundCardsLayout';
 
 interface SoundCardsGameProps {
   mascot: MascotId;
@@ -31,6 +32,20 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
   const [studioOpen, setStudioOpen] = useState(false);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => {
+    if (typeof window === 'undefined') return { width: 1024, height: 768 };
+    return { width: window.innerWidth, height: window.innerHeight };
+  });
+
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>(() => {
+    if (typeof window === 'undefined') return { width: 800, height: 500 };
+    return {
+      width: Math.max(280, window.innerWidth - 32),
+      height: Math.max(200, window.innerHeight - 170),
+    };
+  });
 
   const stopCardAudio = () => {
     if (pulseTimerRef.current !== null) {
@@ -64,6 +79,42 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
       setPlayingCardId(null);
     }
   }, [muted, paused, studioOpen]);
+
+  const hasCards = cards.length > 0;
+  useEffect(() => {
+    const updateSizes = () => {
+      setViewportSize((prev) =>
+        prev.width === window.innerWidth && prev.height === window.innerHeight
+          ? prev
+          : { width: window.innerWidth, height: window.innerHeight },
+      );
+      const el = stageRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setStageSize((prev) =>
+            Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1
+              ? prev
+              : { width: rect.width, height: rect.height },
+          );
+        }
+      }
+    };
+
+    updateSizes();
+    const el = stageRef.current;
+    const observer =
+      el && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSizes) : null;
+    if (el && observer) {
+      observer.observe(el);
+    }
+    window.addEventListener('resize', updateSizes);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateSizes);
+    };
+  }, [hasCards]);
 
   const handleOpenStudio = () => {
     playPop(2);
@@ -104,38 +155,38 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
     audio.play().catch(clearPlaying);
   };
 
-  const gridClass =
-    cards.length === 1
-      ? 'grid-cols-1 max-w-sm'
-      : cards.length === 2
-        ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl'
-        : cards.length <= 4
-          ? 'grid-cols-2 max-w-2xl'
-          : 'grid-cols-2 sm:grid-cols-3 max-w-4xl';
+  const compactBanner = viewportSize.height < 520 || viewportSize.width < 460;
+  const hasLabels = cards.some((c) => Boolean(c.label && c.label.trim()));
+  const layout = computeSoundCardsLayout(
+    stageSize.width,
+    stageSize.height,
+    cards.length,
+    hasLabels,
+  );
 
   return (
     <>
       {cards.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-full w-full max-w-xl mx-auto px-4 py-6 text-center">
-          <div className="animate-pop-in w-full rounded-[2.5rem] bg-white/95 border-4 border-rose-200 shadow-xl p-6 sm:p-8 flex flex-col items-center gap-4">
-            <MascotSvg id={mascot} mood="happy" size={110} />
+        <div className="flex flex-col items-center justify-center h-full w-full max-w-xl mx-auto px-4 py-3 sm:py-6 text-center overflow-hidden">
+          <div className="animate-pop-in w-full rounded-[2rem] sm:rounded-[2.5rem] bg-white/95 border-4 border-rose-200 shadow-xl p-4 sm:p-8 flex flex-col items-center gap-3 sm:gap-4">
+            <MascotSvg id={mascot} mood="happy" size={compactBanner ? 74 : 104} />
 
             <span className="inline-flex items-center rounded-full bg-rose-100 text-rose-700 font-black text-xs sm:text-sm px-3.5 py-1 border border-rose-200">
               🔒 {tUi('sessionOnlyBadge', lang)}
             </span>
 
-            <p className="text-lg sm:text-xl font-black text-slate-700 leading-relaxed">
+            <p className="text-base sm:text-xl font-black text-slate-700 leading-relaxed">
               {tUi('noSoundCardsYet', lang)}
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 w-full mt-1 sm:mt-2">
               <button
                 type="button"
                 data-testid="soundcards-open-settings-empty"
                 onClick={handleOpenStudio}
-                className="kid-btn flex items-center justify-center gap-2 rounded-3xl bg-pink-500 hover:bg-pink-400 text-white font-black text-lg py-4 px-5 border-4 border-pink-600 cursor-pointer"
+                className="kid-btn flex items-center justify-center gap-2 rounded-3xl bg-pink-500 hover:bg-pink-400 text-white font-black text-base sm:text-lg py-3 sm:py-4 px-5 border-4 border-pink-600 cursor-pointer"
               >
-                <Settings className="w-6 h-6" />
+                <Settings className="w-5 h-5 sm:w-6 sm:h-6" />
                 <span>{tUi('customizeSoundCards', lang)}</span>
               </button>
 
@@ -145,25 +196,32 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
                   playPop(1);
                   onGoHome();
                 }}
-                className="kid-btn flex items-center justify-center gap-2 rounded-3xl bg-sky-400 hover:bg-sky-300 text-white font-black text-lg py-4 px-5 border-4 border-sky-500 cursor-pointer"
+                className="kid-btn flex items-center justify-center gap-2 rounded-3xl bg-sky-400 hover:bg-sky-300 text-white font-black text-base sm:text-lg py-3 sm:py-4 px-5 border-4 border-sky-500 cursor-pointer"
               >
-                <Home className="w-6 h-6" />
+                <Home className="w-5 h-5 sm:w-6 sm:h-6" />
                 <span>{tUi('backToMain', lang)}</span>
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center h-full w-full max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-4 overflow-y-auto touch-pan-y">
-          {/* Top Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 w-full max-w-4xl bg-white/90 rounded-3xl px-4 sm:px-5 py-2.5 sm:py-3 shadow-md border-4 border-rose-200 mb-4 shrink-0">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <MascotSvg id={mascot} mood={playingCardId ? 'cheer' : 'happy'} size={70} />
-              <div className="flex flex-col items-start gap-1 min-w-0">
-                <span className="text-lg sm:text-2xl font-black text-rose-950">
+        <div className="flex flex-col items-center h-full w-full max-w-6xl mx-auto px-2 sm:px-5 pt-2 sm:pt-3 pb-2 overflow-hidden">
+          {/* Compact Top Banner */}
+          <div
+            data-testid="soundcards-banner"
+            className="flex items-center justify-between gap-2 sm:gap-3 w-full max-w-5xl bg-white/90 rounded-2xl sm:rounded-3xl px-3 sm:px-4 py-1.5 sm:py-2 shadow-md border-2 sm:border-4 border-rose-200 mb-2 shrink-0"
+          >
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <MascotSvg
+                id={mascot}
+                mood={playingCardId ? 'cheer' : 'happy'}
+                size={compactBanner ? 40 : 54}
+              />
+              <div className="flex flex-col items-start gap-0.5 min-w-0">
+                <span className="text-sm sm:text-xl font-black text-rose-950 leading-tight truncate max-w-full">
                   {tUi('tapCardToPlaySound', lang)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-rose-100 text-rose-700 font-black text-xs px-3 py-0.5 border border-rose-200">
+                <span className="inline-flex items-center rounded-full bg-rose-100 text-rose-700 font-black text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 border border-rose-200 truncate max-w-full">
                   🔒 {tUi('sessionOnlyBadge', lang)}
                 </span>
               </div>
@@ -173,61 +231,101 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
               type="button"
               data-testid="soundcards-open-settings"
               onClick={handleOpenStudio}
-              className="kid-btn ml-auto shrink-0 flex items-center justify-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm sm:text-base py-2.5 px-4 border-2 sm:border-4 border-pink-600 cursor-pointer"
+              className="kid-btn shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs sm:text-base py-1.5 sm:py-2 px-2.5 sm:px-4 border-2 sm:border-4 border-pink-600 cursor-pointer"
             >
-              <Settings className="w-5 h-5 shrink-0" />
+              <Settings className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
               <span>{tUi('customizeSoundCards', lang)}</span>
             </button>
           </div>
 
-          {/* Sound Cards Grid */}
-          <div className={`grid ${gridClass} gap-4 sm:gap-6 w-full my-auto pb-4`}>
-            {cards.map((card) => {
-              const isPlaying = playingCardId === card.id;
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => handlePlayCard(card)}
-                  className={`kid-btn relative flex flex-col overflow-hidden rounded-[2rem] bg-white border-4 transition-all cursor-pointer ${
-                    isPlaying
-                      ? 'border-amber-400 ring-4 ring-amber-300 scale-[1.03] shadow-xl'
-                      : 'border-rose-300 hover:border-rose-400'
-                  }`}
-                  aria-label={card.label || card.audioFileName || 'Sound card'}
-                >
-                  <div className="relative w-full aspect-square bg-rose-50 overflow-hidden">
-                    <img
-                      src={card.imageUrl}
-                      alt={card.label || 'Uploaded sound card'}
-                      className="w-full h-full object-cover"
-                    />
+          {/* Non-Scrolling Responsive Sound Cards Stage */}
+          <div
+            ref={stageRef}
+            data-testid="soundcards-stage"
+            className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden"
+          >
+            <div
+              data-testid="soundcards-grid"
+              className="flex flex-wrap items-center justify-center content-center"
+              style={{
+                width: Math.min(stageSize.width, layout.gridWidth + 2),
+                gap: layout.gap,
+              }}
+            >
+              {cards.map((card) => {
+                const isPlaying = playingCardId === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    data-testid={`soundcard-tile-${card.id}`}
+                    onClick={() => handlePlayCard(card)}
+                    style={{
+                      width: layout.cardWidth,
+                      height: layout.cardHeight,
+                      borderWidth: layout.borderWidth,
+                      borderRadius: layout.borderRadius,
+                    }}
+                    className={`kid-btn relative flex flex-col overflow-hidden bg-white transition-all cursor-pointer shrink-0 ${
+                      isPlaying
+                        ? 'border-amber-400 ring-4 ring-amber-300 scale-[1.03] shadow-xl'
+                        : 'border-rose-300 hover:border-rose-400'
+                    }`}
+                    aria-label={card.label || card.audioFileName || 'Sound card'}
+                  >
+                    <div className="relative flex-1 min-h-0 w-full bg-rose-50 overflow-hidden">
+                      <img
+                        src={card.imageUrl}
+                        alt={card.label || 'Uploaded sound card'}
+                        className="w-full h-full object-cover"
+                      />
 
-                    {/* Speaker / Playing Indicator */}
-                    <div className="absolute top-3 right-3">
-                      {isPlaying && (
-                        <span className="animate-sound-wave absolute inset-0 rounded-full bg-amber-400" />
-                      )}
-                      <span
-                        className={`relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 shadow-md transition-colors ${
-                          isPlaying
-                            ? 'bg-amber-400 border-amber-500 text-amber-950'
-                            : 'bg-white/90 border-rose-300 text-rose-500'
-                        }`}
+                      {/* Speaker / Playing Indicator */}
+                      <div
+                        className="absolute"
+                        style={{ top: layout.badgeOffset, right: layout.badgeOffset }}
                       >
-                        <Volume2 className="w-6 h-6" />
-                      </span>
+                        {isPlaying && (
+                          <span className="animate-sound-wave absolute inset-0 rounded-full bg-amber-400" />
+                        )}
+                        <span
+                          style={{
+                            width: layout.badgeSize,
+                            height: layout.badgeSize,
+                          }}
+                          className={`relative flex items-center justify-center rounded-full border-2 shadow-md transition-colors ${
+                            isPlaying
+                              ? 'bg-amber-400 border-amber-500 text-amber-950'
+                              : 'bg-white/90 border-rose-300 text-rose-500'
+                          }`}
+                        >
+                          <Volume2
+                            style={{
+                              width: layout.badgeIconSize,
+                              height: layout.badgeIconSize,
+                            }}
+                          />
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  {card.label && (
-                    <div className="w-full px-3 py-2.5 bg-gradient-to-r from-rose-50 to-amber-50 border-t-2 border-rose-100 font-black text-base sm:text-xl text-rose-950 truncate text-center">
-                      {card.label}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+                    {card.label && (
+                      <div
+                        style={{
+                          height: layout.labelHeight,
+                          fontSize: layout.labelFontPx,
+                          paddingLeft: layout.labelPaddingX,
+                          paddingRight: layout.labelPaddingX,
+                        }}
+                        className="shrink-0 w-full flex items-center justify-center bg-gradient-to-r from-rose-50 to-amber-50 border-t-2 border-rose-100 font-black text-rose-950 truncate text-center"
+                      >
+                        <span className="truncate">{card.label}</span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
