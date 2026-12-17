@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { UiTextKey, tUi } from './i18n/translations';
 import {
@@ -12,7 +12,9 @@ import {
   clampSpotDiffSeconds,
   clampWhackShowSeconds,
   loadProgress,
+  recordRecentGame,
   resetProgress,
+  toggleFavoriteGame,
   updateProgress,
 } from './storage/progressStore';
 import {
@@ -27,64 +29,202 @@ import { clearAllPhotos } from './storage/photoDb';
 import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
 import { clearAllCustomSongVoices } from './storage/songVoiceDb';
 import { resetSeatFit } from './storage/seatFitStore';
+import { GAME_BY_ID, HomeCategory, SensorKind, getRequiredSensors } from './data/gameCatalog';
 import { TopBar } from './components/TopBar';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { AUTO_REPLAY_KEY } from './components/RoundCompleteOverlay';
 import { MultiTouchLayer } from './components/MultiTouchLayer';
-import { AvatarCameraModal } from './components/AvatarCameraModal';
-import { PhotoBoothModal } from './components/PhotoBoothModal';
+import { ParentGateModal } from './components/ParentGateModal';
 import { ParentSettingsModal } from './components/ParentSettingsModal';
-import { SpeechVoiceRecorderModal } from './components/SpeechVoiceRecorderModal';
-import { SingVoiceRecorderModal } from './components/SingVoiceRecorderModal';
+import { SensorPermissionModal } from './components/SensorPermissionModal';
+import { GameErrorBoundary } from './components/GameErrorBoundary';
+import { MascotSvg } from './components/Mascots';
 import { PhotoAlbumModal } from './pages/PhotoAlbumModal';
-import { HOME_TAB_KEY, HomeScreen } from './pages/HomeScreen';
-import { NumbersGame } from './games/NumbersGame';
-import { ColorsGame } from './games/ColorsGame';
-import { ShapesGame } from './games/ShapesGame';
-import { ComparisonGame } from './games/ComparisonGame';
-import { AnimalsGame } from './games/AnimalsGame';
-import { MultiTouchParty } from './games/MultiTouchParty';
-import { ButterflyColorGame } from './games/ButterflyColorGame';
-import { MemoryGame } from './games/MemoryGame';
-import { SoundCardsGame } from './games/SoundCardsGame';
-import { WhackAMoleGame } from './games/WhackAMoleGame';
-import { SpotDiffGame } from './games/SpotDiffGame';
-import { BrushTeethGame } from './games/BrushTeethGame';
-import { FingerMatchGame } from './games/FingerMatchGame';
-import { PoseMatchGame } from './games/PoseMatchGame';
-import { AirBubblesGame } from './games/AirBubblesGame';
-import { FaceMatchGame } from './games/FaceMatchGame';
-import { MagicBlowGame } from './games/MagicBlowGame';
-import { FreezeDanceGame } from './games/FreezeDanceGame';
-import { AirXylophoneGame } from './games/AirXylophoneGame';
-import { FeedMascotGame } from './games/FeedMascotGame';
-import { ColorHuntGame } from './games/ColorHuntGame';
-import { BalloonPongGame } from './games/BalloonPongGame';
-import { KeepyUppyGame } from './games/twin/KeepyUppyGame';
-import { HighFiveGame } from './games/twin/HighFiveGame';
-import { BubbleWashGame } from './games/twin/BubbleWashGame';
-import { TwinDinosGame } from './games/twin/TwinDinosGame';
-import { PassPresentGame } from './games/twin/PassPresentGame';
-import { DuetBandGame } from './games/twin/DuetBandGame';
-import { ShoutRocketGame } from './games/twin/ShoutRocketGame';
-import { FaceTwinsGame } from './games/twin/FaceTwinsGame';
-import { TwinPeekabooGame } from './games/twin/TwinPeekabooGame';
-import { WiggleFreezeGame } from './games/twin/WiggleFreezeGame';
-import { RowBoatGame } from './games/twin/RowBoatGame';
-import { SillyHatStackGame } from './games/twin/SillyHatStackGame';
-import { ButterflyLandingGame } from './games/twin/ButterflyLandingGame';
-import { ButterflyCatchGame } from './games/twin/ButterflyCatchGame';
-import { ReachFireworksGame } from './games/twin/ReachFireworksGame';
-import { TiltFlyGame } from './games/twin/TiltFlyGame';
-import { CatchStarsGame } from './games/twin/CatchStarsGame';
-import { SingAlongGame } from './games/SingAlongGame';
-import { TalkPlaceGame } from './games/TalkPlaceGame';
+import { HOME_TAB_KEY, HomeScreen, loadHomeTab } from './pages/HomeScreen';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 import { stopAllMelody } from './audio/melodyPlayer';
 import { clearSpeechTokenCache, stopSpeechSequence } from './audio/speechTokenPlayer';
 import { playPop } from './audio/sfx';
 import { useIsCompactLandscape, useWakeLock } from './hooks/useWakeLock';
 import { useArOpacity } from './storage/arOpacityStore';
+
+// Lazy-loaded modals & games so homepage first load stays lightweight without camera/MediaPipe code
+const AvatarCameraModal = lazy(() =>
+  import('./components/AvatarCameraModal').then((m) => ({ default: m.AvatarCameraModal })),
+);
+const PhotoBoothModal = lazy(() =>
+  import('./components/PhotoBoothModal').then((m) => ({ default: m.PhotoBoothModal })),
+);
+const SpeechVoiceRecorderModal = lazy(() =>
+  import('./components/SpeechVoiceRecorderModal').then((m) => ({
+    default: m.SpeechVoiceRecorderModal,
+  })),
+);
+const SingVoiceRecorderModal = lazy(() =>
+  import('./components/SingVoiceRecorderModal').then((m) => ({
+    default: m.SingVoiceRecorderModal,
+  })),
+);
+
+const QueueSlideGame = lazy(() =>
+  import('./games/twin/QueueSlideGame').then((m) => ({ default: m.QueueSlideGame })),
+);
+const SharePicnicGame = lazy(() =>
+  import('./games/twin/SharePicnicGame').then((m) => ({ default: m.SharePicnicGame })),
+);
+const TwinStarsGame = lazy(() =>
+  import('./games/twin/TwinStarsGame').then((m) => ({ default: m.TwinStarsGame })),
+);
+
+const NumbersGame = lazy(() =>
+  import('./games/NumbersGame').then((m) => ({ default: m.NumbersGame })),
+);
+const ColorsGame = lazy(() =>
+  import('./games/ColorsGame').then((m) => ({ default: m.ColorsGame })),
+);
+const ShapesGame = lazy(() =>
+  import('./games/ShapesGame').then((m) => ({ default: m.ShapesGame })),
+);
+const ComparisonGame = lazy(() =>
+  import('./games/ComparisonGame').then((m) => ({ default: m.ComparisonGame })),
+);
+const AnimalsGame = lazy(() =>
+  import('./games/AnimalsGame').then((m) => ({ default: m.AnimalsGame })),
+);
+const MultiTouchParty = lazy(() =>
+  import('./games/MultiTouchParty').then((m) => ({ default: m.MultiTouchParty })),
+);
+const ButterflyColorGame = lazy(() =>
+  import('./games/ButterflyColorGame').then((m) => ({ default: m.ButterflyColorGame })),
+);
+const MemoryGame = lazy(() =>
+  import('./games/MemoryGame').then((m) => ({ default: m.MemoryGame })),
+);
+const SoundCardsGame = lazy(() =>
+  import('./games/SoundCardsGame').then((m) => ({ default: m.SoundCardsGame })),
+);
+const WhackAMoleGame = lazy(() =>
+  import('./games/WhackAMoleGame').then((m) => ({ default: m.WhackAMoleGame })),
+);
+const SpotDiffGame = lazy(() =>
+  import('./games/SpotDiffGame').then((m) => ({ default: m.SpotDiffGame })),
+);
+const BrushTeethGame = lazy(() =>
+  import('./games/BrushTeethGame').then((m) => ({ default: m.BrushTeethGame })),
+);
+const FingerMatchGame = lazy(() =>
+  import('./games/FingerMatchGame').then((m) => ({ default: m.FingerMatchGame })),
+);
+const PoseMatchGame = lazy(() =>
+  import('./games/PoseMatchGame').then((m) => ({ default: m.PoseMatchGame })),
+);
+const AirBubblesGame = lazy(() =>
+  import('./games/AirBubblesGame').then((m) => ({ default: m.AirBubblesGame })),
+);
+const FaceMatchGame = lazy(() =>
+  import('./games/FaceMatchGame').then((m) => ({ default: m.FaceMatchGame })),
+);
+const MagicBlowGame = lazy(() =>
+  import('./games/MagicBlowGame').then((m) => ({ default: m.MagicBlowGame })),
+);
+const FreezeDanceGame = lazy(() =>
+  import('./games/FreezeDanceGame').then((m) => ({ default: m.FreezeDanceGame })),
+);
+const AirXylophoneGame = lazy(() =>
+  import('./games/AirXylophoneGame').then((m) => ({ default: m.AirXylophoneGame })),
+);
+const FeedMascotGame = lazy(() =>
+  import('./games/FeedMascotGame').then((m) => ({ default: m.FeedMascotGame })),
+);
+const ColorHuntGame = lazy(() =>
+  import('./games/ColorHuntGame').then((m) => ({ default: m.ColorHuntGame })),
+);
+const BalloonPongGame = lazy(() =>
+  import('./games/BalloonPongGame').then((m) => ({ default: m.BalloonPongGame })),
+);
+const KeepyUppyGame = lazy(() =>
+  import('./games/twin/KeepyUppyGame').then((m) => ({ default: m.KeepyUppyGame })),
+);
+const HighFiveGame = lazy(() =>
+  import('./games/twin/HighFiveGame').then((m) => ({ default: m.HighFiveGame })),
+);
+const BubbleWashGame = lazy(() =>
+  import('./games/twin/BubbleWashGame').then((m) => ({ default: m.BubbleWashGame })),
+);
+const TwinDinosGame = lazy(() =>
+  import('./games/twin/TwinDinosGame').then((m) => ({ default: m.TwinDinosGame })),
+);
+const PassPresentGame = lazy(() =>
+  import('./games/twin/PassPresentGame').then((m) => ({ default: m.PassPresentGame })),
+);
+const DuetBandGame = lazy(() =>
+  import('./games/twin/DuetBandGame').then((m) => ({ default: m.DuetBandGame })),
+);
+const ShoutRocketGame = lazy(() =>
+  import('./games/twin/ShoutRocketGame').then((m) => ({ default: m.ShoutRocketGame })),
+);
+const FaceTwinsGame = lazy(() =>
+  import('./games/twin/FaceTwinsGame').then((m) => ({ default: m.FaceTwinsGame })),
+);
+const TwinPeekabooGame = lazy(() =>
+  import('./games/twin/TwinPeekabooGame').then((m) => ({ default: m.TwinPeekabooGame })),
+);
+const WiggleFreezeGame = lazy(() =>
+  import('./games/twin/WiggleFreezeGame').then((m) => ({ default: m.WiggleFreezeGame })),
+);
+const RowBoatGame = lazy(() =>
+  import('./games/twin/RowBoatGame').then((m) => ({ default: m.RowBoatGame })),
+);
+const SillyHatStackGame = lazy(() =>
+  import('./games/twin/SillyHatStackGame').then((m) => ({ default: m.SillyHatStackGame })),
+);
+const ButterflyLandingGame = lazy(() =>
+  import('./games/twin/ButterflyLandingGame').then((m) => ({ default: m.ButterflyLandingGame })),
+);
+const ButterflyCatchGame = lazy(() =>
+  import('./games/twin/ButterflyCatchGame').then((m) => ({ default: m.ButterflyCatchGame })),
+);
+const ReachFireworksGame = lazy(() =>
+  import('./games/twin/ReachFireworksGame').then((m) => ({ default: m.ReachFireworksGame })),
+);
+const TiltFlyGame = lazy(() =>
+  import('./games/twin/TiltFlyGame').then((m) => ({ default: m.TiltFlyGame })),
+);
+const CatchStarsGame = lazy(() =>
+  import('./games/twin/CatchStarsGame').then((m) => ({ default: m.CatchStarsGame })),
+);
+const SingAlongGame = lazy(() =>
+  import('./games/SingAlongGame').then((m) => ({ default: m.SingAlongGame })),
+);
+const TalkPlaceGame = lazy(() =>
+  import('./games/TalkPlaceGame').then((m) => ({ default: m.TalkPlaceGame })),
+);
+
+const SENSOR_ACK_KEY = 'little_star_sensor_ack_v1';
+
+function readAckSensors(): Set<SensorKind> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.sessionStorage.getItem(SENSOR_ACK_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((s): s is SensorKind => s === 'camera' || s === 'mic'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveAckSensors(sensors: SensorKind[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = readAckSensors();
+    sensors.forEach((s) => existing.add(s));
+    window.sessionStorage.setItem(SENSOR_ACK_KEY, JSON.stringify(Array.from(existing)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface ModeOption {
   id: string;
@@ -93,6 +233,48 @@ interface ModeOption {
 }
 
 const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: ModeOption[] }>> = {
+  twinstars: {
+    defaultMode: 'turns',
+    options: [
+      { id: 'turns', emoji: '🔄', labelKey: 'modeTurns' },
+      { id: 'coop', emoji: '🤝', labelKey: 'modeCoop' },
+    ],
+  },
+  numbers: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  colors: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  shapes: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  comparison: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  animals: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
   butterflyland: {
     defaultMode: 'catch',
     options: [
@@ -152,44 +334,22 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
   },
 };
 
-const GAME_TITLE_KEYS: Record<GameId, UiTextKey> = {
-  numbers: 'numbers',
-  colors: 'colors',
-  shapes: 'shapes',
-  comparison: 'comparison',
-  animals: 'animals',
-  party: 'party',
-  butterfly: 'butterfly',
-  memory: 'memory',
-  soundcards: 'soundcards',
-  whack: 'whack',
-  spotdiff: 'spotdiff',
-  brushteeth: 'brushteeth',
-  fingermatch: 'fingermatch',
-  posematch: 'posematch',
-  airbubbles: 'airbubbles',
-  facematch: 'facematch',
-  magicblow: 'magicblow',
-  freezedance: 'freezedance',
-  airxylophone: 'airxylophone',
-  feedmascot: 'feedmascot',
-  colorhunt: 'colorhunt',
-  balloonpong: 'balloonpong',
-  highfive: 'highfive',
-  bubblewash: 'bubblewash',
-  twinpeekaboo: 'twinpeekaboo',
-  rowboat: 'rowboat',
-  hatstack: 'hatstack',
-  butterflyland: 'butterflyland',
-  reachfireworks: 'reachfireworks',
-  catchstars: 'catchstars',
-  singalong: 'singalong',
-  talkplace: 'talkplace',
+const GameLoadingFallback: React.FC<{ mascot: MascotId }> = ({ mascot }) => {
+  const { lang } = useLanguage();
+  return (
+    <div className="flex flex-col items-center justify-center h-full w-full gap-3 p-6">
+      <MascotSvg id={mascot} mood="happy" size={110} />
+      <div className="rounded-full bg-white/90 border-4 border-sky-200 px-5 py-2 text-lg sm:text-xl font-black text-sky-800 shadow">
+        {tUi('loadingGame', lang)}
+      </div>
+    </div>
+  );
 };
 
 const AppShell: React.FC = () => {
   const { lang, setCurrentPrompt } = useLanguage();
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const [homeTab, setHomeTab] = useState<HomeCategory>(() => loadHomeTab());
   const [soundCards, setSoundCards] = useState<SessionSoundCard[]>([]);
   const deletedSoundCardIdsRef = useRef<Set<string>>(new Set());
   const resetEpochRef = useRef(0);
@@ -199,10 +359,16 @@ const AppShell: React.FC = () => {
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [photoBoothOpen, setPhotoBoothOpen] = useState(false);
   const [photoAlbumOpen, setPhotoAlbumOpen] = useState(false);
+  const [parentGateOpen, setParentGateOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [voiceStudioOpen, setVoiceStudioOpen] = useState(false);
   const [singVoiceStudioOpen, setSingVoiceStudioOpen] = useState(false);
   const [albumRefreshKey, setAlbumRefreshKey] = useState(0);
+  const [pendingSensorLaunch, setPendingSensorLaunch] = useState<{
+    game: GameId;
+    mode: string;
+    sensors: SensorKind[];
+  } | null>(null);
 
   const { arOpacityPct, setArOpacityPct, resetArOpacityPct } = useArOpacity();
   const compactLandscape = useIsCompactLandscape();
@@ -245,7 +411,6 @@ const AppShell: React.FC = () => {
 
   // Protect against accidental browser Back button or closing the tab
   useEffect(() => {
-    // Push a guard history entry so pressing Back triggers popstate instead of leaving immediately
     window.history.pushState({ littleStarGuard: true }, '');
 
     const handlePopState = () => {
@@ -266,19 +431,54 @@ const AppShell: React.FC = () => {
     };
   }, []);
 
+  const handleSelectHomeTab = useCallback((next: HomeCategory) => {
+    setHomeTab(next);
+    try {
+      window.localStorage.setItem(HOME_TAB_KEY, next);
+      window.sessionStorage.removeItem(HOME_TAB_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const handleEarnStar = useCallback((game: GameId) => {
     setProgress(addStars(game, 1));
   }, []);
 
-  const handleSelectGame = useCallback((game: GameId, initialMode?: string) => {
-    const def = GAME_MODE_OPTIONS[game]?.defaultMode ?? '';
-    setGameMode(initialMode ?? def);
+  const launchGameNow = useCallback((game: GameId, resolvedMode: string) => {
+    setProgress(recordRecentGame(game));
+    setGameMode(resolvedMode);
     setActiveGame(game);
   }, []);
+
+  const handleSelectGame = useCallback(
+    (game: GameId, initialMode?: string) => {
+      const resolvedMode = initialMode ?? GAME_MODE_OPTIONS[game]?.defaultMode ?? '';
+      const sensors = getRequiredSensors(game, resolvedMode);
+      const acked = readAckSensors();
+      const hasUnacked = sensors.some((s) => !acked.has(s));
+      if (hasUnacked) {
+        setPendingSensorLaunch({ game, mode: resolvedMode, sensors });
+        return;
+      }
+      launchGameNow(game, resolvedMode);
+    },
+    [launchGameNow],
+  );
 
   const handleSelectMascot = (mascot: MascotId) => {
     setProgress(updateProgress({ mascot }));
   };
+
+  const handleToggleFavorite = useCallback((game: GameId) => {
+    setProgress(toggleFavoriteGame(game));
+  }, []);
+
+  const handleCelebrateSharedGoal = useCallback(() => {
+    setProgress((curr) =>
+      updateProgress({ sharedGoalCelebratedLevel: Math.floor(curr.totalStars / 20) }),
+    );
+  }, []);
 
   const handleSaveAvatar = (avatarDataUrl: string) => {
     setProgress(updateProgress({ avatarDataUrl }));
@@ -338,9 +538,11 @@ const AppShell: React.FC = () => {
       window.sessionStorage.removeItem(AUTO_REPLAY_KEY);
       window.localStorage.removeItem(HOME_TAB_KEY);
       window.sessionStorage.removeItem(HOME_TAB_KEY);
+      window.sessionStorage.removeItem(SENSOR_ACK_KEY);
     } catch {
       // ignore storage errors
     }
+    setHomeTab('all');
     setProgress(resetProgress());
     resetArOpacityPct();
     resetSeatFit();
@@ -379,13 +581,20 @@ const AppShell: React.FC = () => {
             title={tUi(opt.labelKey, lang)}
             aria-label={tUi(opt.labelKey, lang)}
             onClick={() => {
-              if (active) return;
+              if (active || !activeGame) return;
               playPop(2);
               stopSpeechSequence();
               stopAllMelody();
               stopVoice();
               stopAnimalAudio();
               setCurrentPrompt(null);
+
+              const sensors = getRequiredSensors(activeGame, opt.id);
+              const acked = readAckSensors();
+              if (sensors.some((s) => !acked.has(s))) {
+                setPendingSensorLaunch({ game: activeGame, mode: opt.id, sensors });
+                return;
+              }
               setGameMode(opt.id);
             }}
             className={`px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg font-black text-[11px] sm:text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
@@ -402,6 +611,16 @@ const AppShell: React.FC = () => {
     </div>
   ) : undefined;
 
+  const isAnyOverlayOpen =
+    exitModalOpen ||
+    photoBoothOpen ||
+    settingsModalOpen ||
+    parentGateOpen ||
+    voiceStudioOpen ||
+    singVoiceStudioOpen;
+
+  const pendingGameDef = pendingSensorLaunch ? GAME_BY_ID[pendingSensorLaunch.game] : undefined;
+
   return (
     <div className="flex flex-col w-full h-[100dvh] bg-gradient-to-b from-sky-100 via-sky-50 to-amber-50 overflow-hidden">
       <MultiTouchLayer />
@@ -410,9 +629,10 @@ const AppShell: React.FC = () => {
         showBack={activeGame !== null}
         onRequestBack={() => setExitModalOpen(true)}
         totalStars={progress.totalStars}
-        title={activeGame ? tUi(GAME_TITLE_KEYS[activeGame], lang) : undefined}
+        title={activeGame ? tUi(GAME_BY_ID[activeGame].titleKey, lang) : undefined}
         compactLandscape={compactLandscape && activeGame !== null}
         modeSelector={modeSelector}
+        onRequestSettings={() => setParentGateOpen(true)}
       />
 
       <main className="relative flex-1 min-h-0 overflow-hidden">
@@ -420,416 +640,463 @@ const AppShell: React.FC = () => {
           <HomeScreen
             progress={progress}
             soundCardCount={soundCards.length}
+            activeTab={homeTab}
+            onSelectTab={handleSelectHomeTab}
             onSelectGame={handleSelectGame}
             onSelectMascot={handleSelectMascot}
+            onToggleFavorite={handleToggleFavorite}
+            onCelebrateSharedGoal={handleCelebrateSharedGoal}
             onOpenAvatarCamera={() => setAvatarModalOpen(true)}
             onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
             onOpenPhotoAlbum={() => setPhotoAlbumOpen(true)}
-            onOpenSettings={() => setSettingsModalOpen(true)}
           />
         )}
 
-        {activeGame === 'numbers' && (
-          <NumbersGame
+        {activeGame !== null && (
+          <GameErrorBoundary
             mascot={progress.mascot}
-            onEarnStar={() => handleEarnStar('numbers')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+            lang={lang}
+            resetKey={`${activeGame}-${activeMode}`}
             onGoHome={handleConfirmGoHome}
-          />
+          >
+            <Suspense fallback={<GameLoadingFallback mascot={progress.mascot} />}>
+            {activeGame === 'queueslide' && (
+              <QueueSlideGame
+                mascot={progress.mascot}
+                onEarnStar={() => handleEarnStar('queueslide')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'sharepicnic' && (
+              <SharePicnicGame
+                mascot={progress.mascot}
+                onEarnStar={() => handleEarnStar('sharepicnic')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'twinstars' && (
+              <TwinStarsGame
+                mascot={progress.mascot}
+                mode={activeMode === 'coop' ? 'coop' : 'turns'}
+                onEarnStar={() => handleEarnStar('twinstars')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'numbers' && (
+              <NumbersGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('numbers')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'colors' && (
+              <ColorsGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('colors')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'shapes' && (
+              <ShapesGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('shapes')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'comparison' && (
+              <ComparisonGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('comparison')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'animals' && (
+              <AnimalsGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('animals')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'party' && (
+              <MultiTouchParty
+                mascot={progress.mascot}
+                durationSeconds={progress.bubbleDurationSeconds}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('party')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'butterfly' && (
+              <ButterflyColorGame
+                onEarnStar={() => handleEarnStar('butterfly')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'memory' && (
+              <MemoryGame
+                mascot={progress.mascot}
+                pairCount={progress.memoryPairs}
+                previewSeconds={progress.memoryPreviewSeconds}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('memory')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'soundcards' && (
+              <SoundCardsGame
+                mascot={progress.mascot}
+                cards={soundCards}
+                paused={isAnyOverlayOpen}
+                onAddSoundCard={handleAddSoundCard}
+                onDeleteSoundCard={handleDeleteSoundCard}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'singalong' && (
+              <SingAlongGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('singalong')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'talkplace' && (
+              <TalkPlaceGame
+                mascot={progress.mascot}
+                avatarDataUrl={progress.avatarDataUrl}
+                paused={isAnyOverlayOpen}
+                skipDemo={progress.talkPlaceSkipDemo}
+                onChangeSkipDemo={handleChangeTalkPlaceSkipDemo}
+                onEarnStar={() => handleEarnStar('talkplace')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'whack' && (
+              <WhackAMoleGame
+                mascot={progress.mascot}
+                showSeconds={progress.whackShowSeconds}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('whack')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'spotdiff' && (
+              <SpotDiffGame
+                mascot={progress.mascot}
+                durationSeconds={progress.spotDiffSeconds}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('spotdiff')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'brushteeth' && (
+              <BrushTeethGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('brushteeth')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'fingermatch' && (
+              <FingerMatchGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('fingermatch')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'posematch' && (
+              <PoseMatchGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('posematch')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'airbubbles' && (
+              <AirBubblesGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('airbubbles')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'facematch' &&
+              (activeMode === '2p' ? (
+                <FaceTwinsGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('facematch')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <FaceMatchGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('facematch')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'magicblow' &&
+              (activeMode === '2p' ? (
+                <ShoutRocketGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('magicblow')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <MagicBlowGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('magicblow')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'freezedance' &&
+              (activeMode === '2p' ? (
+                <WiggleFreezeGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('freezedance')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <FreezeDanceGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('freezedance')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'airxylophone' &&
+              (activeMode === '2p' ? (
+                <DuetBandGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('airxylophone')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <AirXylophoneGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('airxylophone')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'feedmascot' &&
+              (activeMode === '2p' ? (
+                <TwinDinosGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('feedmascot')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <FeedMascotGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('feedmascot')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'colorhunt' && (
+              <ColorHuntGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('colorhunt')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'balloonpong' &&
+              (activeMode === 'keepup' ? (
+                <KeepyUppyGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('balloonpong')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : activeMode === 'pass' ? (
+                <PassPresentGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('balloonpong')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <BalloonPongGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('balloonpong')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'highfive' && (
+              <HighFiveGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('highfive')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'bubblewash' && (
+              <BubbleWashGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('bubblewash')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'twinpeekaboo' && (
+              <TwinPeekabooGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('twinpeekaboo')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'rowboat' && (
+              <RowBoatGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('rowboat')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'hatstack' && (
+              <SillyHatStackGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('hatstack')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'butterflyland' &&
+              (activeMode === 'land' ? (
+                <ButterflyLandingGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('butterflyland')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <ButterflyCatchGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('butterflyland')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+
+            {activeGame === 'reachfireworks' && (
+              <ReachFireworksGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('reachfireworks')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'catchstars' &&
+              (activeMode === 'tilt' ? (
+                <TiltFlyGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('catchstars')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ) : (
+                <CatchStarsGame
+                  mascot={progress.mascot}
+                  paused={isAnyOverlayOpen}
+                  onEarnStar={() => handleEarnStar('catchstars')}
+                  onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                  onGoHome={handleConfirmGoHome}
+                />
+              ))}
+            </Suspense>
+          </GameErrorBoundary>
         )}
-
-        {activeGame === 'colors' && (
-          <ColorsGame
-            mascot={progress.mascot}
-            onEarnStar={() => handleEarnStar('colors')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'shapes' && (
-          <ShapesGame
-            mascot={progress.mascot}
-            onEarnStar={() => handleEarnStar('shapes')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'comparison' && (
-          <ComparisonGame
-            mascot={progress.mascot}
-            onEarnStar={() => handleEarnStar('comparison')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'animals' && (
-          <AnimalsGame
-            mascot={progress.mascot}
-            onEarnStar={() => handleEarnStar('animals')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'party' && (
-          <MultiTouchParty
-            mascot={progress.mascot}
-            durationSeconds={progress.bubbleDurationSeconds}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('party')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'butterfly' && (
-          <ButterflyColorGame
-            onEarnStar={() => handleEarnStar('butterfly')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'memory' && (
-          <MemoryGame
-            mascot={progress.mascot}
-            pairCount={progress.memoryPairs}
-            previewSeconds={progress.memoryPreviewSeconds}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('memory')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'soundcards' && (
-          <SoundCardsGame
-            mascot={progress.mascot}
-            cards={soundCards}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onAddSoundCard={handleAddSoundCard}
-            onDeleteSoundCard={handleDeleteSoundCard}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'singalong' && (
-          <SingAlongGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen || singVoiceStudioOpen}
-            onEarnStar={() => handleEarnStar('singalong')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'talkplace' && (
-          <TalkPlaceGame
-            mascot={progress.mascot}
-            avatarDataUrl={progress.avatarDataUrl}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen || voiceStudioOpen || singVoiceStudioOpen}
-            skipDemo={progress.talkPlaceSkipDemo}
-            onChangeSkipDemo={handleChangeTalkPlaceSkipDemo}
-            onEarnStar={() => handleEarnStar('talkplace')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'whack' && (
-          <WhackAMoleGame
-            mascot={progress.mascot}
-            showSeconds={progress.whackShowSeconds}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('whack')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'spotdiff' && (
-          <SpotDiffGame
-            mascot={progress.mascot}
-            durationSeconds={progress.spotDiffSeconds}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('spotdiff')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'brushteeth' && (
-          <BrushTeethGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('brushteeth')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'fingermatch' && (
-          <FingerMatchGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('fingermatch')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'posematch' && (
-          <PoseMatchGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('posematch')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'airbubbles' && (
-          <AirBubblesGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('airbubbles')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'facematch' &&
-          (activeMode === '2p' ? (
-            <FaceTwinsGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('facematch')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <FaceMatchGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('facematch')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'magicblow' &&
-          (activeMode === '2p' ? (
-            <ShoutRocketGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('magicblow')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <MagicBlowGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('magicblow')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'freezedance' &&
-          (activeMode === '2p' ? (
-            <WiggleFreezeGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('freezedance')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <FreezeDanceGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('freezedance')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'airxylophone' &&
-          (activeMode === '2p' ? (
-            <DuetBandGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('airxylophone')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <AirXylophoneGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('airxylophone')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'feedmascot' &&
-          (activeMode === '2p' ? (
-            <TwinDinosGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('feedmascot')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <FeedMascotGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('feedmascot')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'colorhunt' && (
-          <ColorHuntGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('colorhunt')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'balloonpong' &&
-          (activeMode === 'keepup' ? (
-            <KeepyUppyGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('balloonpong')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : activeMode === 'pass' ? (
-            <PassPresentGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('balloonpong')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <BalloonPongGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('balloonpong')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'highfive' && (
-          <HighFiveGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('highfive')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'bubblewash' && (
-          <BubbleWashGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('bubblewash')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'twinpeekaboo' && (
-          <TwinPeekabooGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('twinpeekaboo')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'rowboat' && (
-          <RowBoatGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('rowboat')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'hatstack' && (
-          <SillyHatStackGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('hatstack')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'butterflyland' &&
-          (activeMode === 'land' ? (
-            <ButterflyLandingGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('butterflyland')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <ButterflyCatchGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('butterflyland')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
-
-        {activeGame === 'reachfireworks' && (
-          <ReachFireworksGame
-            mascot={progress.mascot}
-            paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-            onEarnStar={() => handleEarnStar('reachfireworks')}
-            onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-            onGoHome={handleConfirmGoHome}
-          />
-        )}
-
-        {activeGame === 'catchstars' &&
-          (activeMode === 'tilt' ? (
-            <TiltFlyGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('catchstars')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ) : (
-            <CatchStarsGame
-              mascot={progress.mascot}
-              paused={exitModalOpen || photoBoothOpen || settingsModalOpen}
-              onEarnStar={() => handleEarnStar('catchstars')}
-              onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
-              onGoHome={handleConfirmGoHome}
-            />
-          ))}
       </main>
 
       <ExitConfirmModal
@@ -839,19 +1106,56 @@ const AppShell: React.FC = () => {
         onConfirmLeave={handleConfirmGoHome}
       />
 
-      <AvatarCameraModal
-        open={avatarModalOpen}
-        currentAvatar={progress.avatarDataUrl}
-        onSaveAvatar={handleSaveAvatar}
-        onClose={() => setAvatarModalOpen(false)}
+      <SensorPermissionModal
+        open={pendingSensorLaunch !== null}
+        gameTitle={pendingGameDef ? tUi(pendingGameDef.titleKey, lang) : ''}
+        gameEmoji={pendingGameDef?.emoji ?? '📷'}
+        sensors={pendingSensorLaunch?.sensors ?? []}
+        onProceed={() => {
+          if (!pendingSensorLaunch) return;
+          const { game, mode, sensors } = pendingSensorLaunch;
+          saveAckSensors(sensors);
+          setPendingSensorLaunch(null);
+          launchGameNow(game, mode);
+        }}
+        onSwitchToTouch={() => {
+          setPendingSensorLaunch(null);
+          if (activeGame !== null) {
+            handleConfirmGoHome();
+          }
+          handleSelectHomeTab('touch');
+        }}
+        onCancel={() => setPendingSensorLaunch(null)}
       />
 
-      <PhotoBoothModal
-        open={photoBoothOpen}
-        defaultMascot={progress.mascot}
-        onClose={() => setPhotoBoothOpen(false)}
-        onPhotoSaved={() => setAlbumRefreshKey((k) => k + 1)}
+      <ParentGateModal
+        open={parentGateOpen}
+        onUnlock={() => {
+          setParentGateOpen(false);
+          setSettingsModalOpen(true);
+        }}
+        onCancel={() => setParentGateOpen(false)}
       />
+
+      <Suspense fallback={null}>
+        {avatarModalOpen && (
+          <AvatarCameraModal
+            open={avatarModalOpen}
+            currentAvatar={progress.avatarDataUrl}
+            onSaveAvatar={handleSaveAvatar}
+            onClose={() => setAvatarModalOpen(false)}
+          />
+        )}
+
+        {photoBoothOpen && (
+          <PhotoBoothModal
+            open={photoBoothOpen}
+            defaultMascot={progress.mascot}
+            onClose={() => setPhotoBoothOpen(false)}
+            onPhotoSaved={() => setAlbumRefreshKey((k) => k + 1)}
+          />
+        )}
+      </Suspense>
 
       <PhotoAlbumModal
         open={photoAlbumOpen}
@@ -884,15 +1188,21 @@ const AppShell: React.FC = () => {
         onClose={() => setSettingsModalOpen(false)}
       />
 
-      <SpeechVoiceRecorderModal
-        open={voiceStudioOpen}
-        onClose={() => setVoiceStudioOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {voiceStudioOpen && (
+          <SpeechVoiceRecorderModal
+            open={voiceStudioOpen}
+            onClose={() => setVoiceStudioOpen(false)}
+          />
+        )}
 
-      <SingVoiceRecorderModal
-        open={singVoiceStudioOpen}
-        onClose={() => setSingVoiceStudioOpen(false)}
-      />
+        {singVoiceStudioOpen && (
+          <SingVoiceRecorderModal
+            open={singVoiceStudioOpen}
+            onClose={() => setSingVoiceStudioOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

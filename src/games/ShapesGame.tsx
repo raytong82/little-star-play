@@ -6,11 +6,14 @@ import { VoiceClipId, tVoice } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { TryAgainBanner } from '../components/TryAgainBanner';
+import { TurnTakingBar, TwinPlayer, getTurnBgClass } from '../components/TurnTakingBar';
 import { playGentleTryAgain, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise, playVoiceSequence } from '../audio/audioManager';
 
 interface ShapesGameProps {
   mascot: MascotId;
+  turnMode?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -33,8 +36,6 @@ const SHAPES: ShapeDef[] = [
   { id: 'star', fill: '#facc15', stroke: '#ca8a04', questionClip: 'q_shape_star', nameClip: 'shape_star' },
   { id: 'heart', fill: '#f472b6', stroke: '#db2777', questionClip: 'q_shape_heart', nameClip: 'shape_heart' },
 ];
-
-const TOTAL_ROUNDS = 5;
 
 const ShapeSvg: React.FC<{ id: ShapeId; fill: string; stroke: string; size?: number; dashed?: boolean }> = ({
   id,
@@ -108,11 +109,13 @@ function makeRound(prevId?: ShapeId) {
 
 export const ShapesGame: React.FC<ShapesGameProps> = ({
   mascot,
+  turnMode = false,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
 }) => {
-  const { lang, speak } = useLanguage();
+  const totalRounds = turnMode ? 6 : 5;
+  const { lang, speak, setCurrentPrompt } = useLanguage();
   const [roundIdx, setRoundIdx] = useState(0);
   const [round, setRound] = useState(() => makeRound());
   const [mood, setMood] = useState<MascotMood>('idle');
@@ -121,7 +124,18 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   const [matched, setMatched] = useState(false);
   const [locked, setLocked] = useState(false);
   const [completed, setCompleted] = useState(false);
+
+  const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
+  const [pinkStars, setPinkStars] = useState(0);
+  const [blueStars, setBlueStars] = useState(0);
+  const [cheerCount, setCheerCount] = useState(0);
+
+  const langRef = useRef(lang);
   const wrongTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
     return () => {
@@ -131,8 +145,23 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     };
   }, []);
 
+  const announceRound = useCallback(
+    (questionClip: VoiceClipId, isTurnMode: boolean, nextPlayer: TwinPlayer) => {
+      setCurrentPrompt(questionClip);
+      if (isTurnMode) {
+        playVoiceSequence(
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', questionClip],
+          langRef.current,
+        );
+      } else {
+        speak(questionClip, true);
+      }
+    },
+    [setCurrentPrompt, speak],
+  );
+
   const startRound = useCallback(
-    (prevId?: ShapeId) => {
+    (nextPlayer: TwinPlayer, isTurnMode: boolean, prevId?: ShapeId) => {
       if (wrongTimerRef.current !== null) {
         window.clearTimeout(wrongTimerRef.current);
         wrongTimerRef.current = null;
@@ -144,15 +173,20 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       setMissCount(0);
       setMatched(false);
       setLocked(false);
-      speak(next.target.questionClip, true);
+      announceRound(next.target.questionClip, isTurnMode, nextPlayer);
     },
-    [speak],
+    [announceRound],
   );
 
   useEffect(() => {
-    speak(round.target.questionClip, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setRoundIdx(0);
+    setCompleted(false);
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setBlueStars(0);
+    setCheerCount(0);
+    startRound('pink', turnMode);
+  }, [turnMode, startRound]);
 
   const handlePickShape = (shape: ShapeDef) => {
     if (locked) return;
@@ -167,15 +201,25 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       setMood('cheer');
       playSuccessChime();
       onEarnStar();
+      if (turnMode) {
+        if (activePlayer === 'pink') setPinkStars((s) => s + 1);
+        else setBlueStars((s) => s + 1);
+      }
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
       playRandomPraise(lang);
 
       window.setTimeout(() => {
-        if (roundIdx + 1 >= TOTAL_ROUNDS) {
+        if (roundIdx + 1 >= totalRounds) {
           setCompleted(true);
         } else {
+          const nextPlayer: TwinPlayer = turnMode
+            ? activePlayer === 'pink'
+              ? 'blue'
+              : 'pink'
+            : 'pink';
           setRoundIdx((r) => r + 1);
-          startRound(shape.id);
+          setActivePlayer(nextPlayer);
+          startRound(nextPlayer, turnMode, shape.id);
         }
       }, 1350);
     } else {
@@ -188,110 +232,146 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         wrongTimerRef.current = null;
         setWrongId(null);
         setMood('idle');
-      }, 600);
+      }, 1600);
     }
   };
 
   const handlePlayAgain = () => {
     setCompleted(false);
     setRoundIdx(0);
-    startRound();
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setBlueStars(0);
+    setCheerCount(0);
+    startRound('pink', turnMode);
   };
 
+  const wrongDetail =
+    wrongId !== null ? tVoice(`that_shape_${wrongId}` as VoiceClipId, lang) : null;
+
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto px-4 py-3 sm:py-5">
-      {/* Progress bar */}
-      <div className="flex items-center gap-2">
-        {Array.from({ length: TOTAL_ROUNDS }).map((_, i) => (
-          <div
-            key={i}
-            className={`h-3.5 rounded-full transition-all ${
-              i < roundIdx
-                ? 'w-8 bg-amber-400'
-                : i === roundIdx
-                  ? 'w-10 bg-emerald-500'
-                  : 'w-3.5 bg-emerald-200'
-            }`}
-          />
-        ))}
-      </div>
-
-      {/* Mascot + Spoken Prompt */}
-      <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-5 py-3 shadow-md border-4 border-emerald-200">
-        <MascotSvg id={mascot} mood={mood} size={80} />
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            speak(round.target.questionClip, true);
-          }}
-          className="flex items-center gap-2 text-left cursor-pointer"
-        >
-          <span className="text-xl sm:text-3xl font-black text-emerald-950">
-            {tVoice(round.target.questionClip, lang)}
-          </span>
-          <Volume2 className="w-7 h-7 text-emerald-500 shrink-0" />
-        </button>
-      </div>
-
-      {/* Glowing Target Silhouette */}
-      <div className="flex-1 flex items-center justify-center my-2">
-        <div
-          className={`flex items-center justify-center w-40 h-40 sm:w-48 sm:h-48 rounded-[2.5rem] border-4 border-dashed transition-all ${
-            matched
-              ? 'bg-emerald-100 border-emerald-400 scale-110 shadow-xl'
-              : 'bg-white/80 border-sky-300 shadow-inner'
-          }`}
-        >
-          <ShapeSvg
-            id={round.target.id}
-            fill={matched ? round.target.fill : '#e2e8f0'}
-            stroke={matched ? round.target.stroke : '#94a3b8'}
-            size={120}
-            dashed={!matched}
-          />
-        </div>
-      </div>
-
-      {/* 3 Big Shape Buttons */}
-      <div className="grid grid-cols-3 gap-4 sm:gap-6 w-full max-w-xl pb-2">
-        {round.options.map((shape) => {
-          const isWrong = wrongId === shape.id;
-          const showHint = !locked && missCount >= 2 && shape.id === round.target.id;
-          return (
-            <button
-              key={shape.id}
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                handlePickShape(shape);
-              }}
-              className={`kid-btn flex flex-col items-center justify-center gap-2 rounded-[2rem] border-4 py-4 px-2 cursor-pointer ${
-                isWrong
-                  ? 'animate-wiggle border-amber-400 bg-amber-50'
-                  : showHint
-                    ? 'border-amber-400 bg-amber-50/70 ring-4 ring-amber-400 animate-pulse'
-                    : 'border-sky-200 bg-white hover:border-sky-400'
+    <div
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2.5 sm:py-4 transition-colors ${
+        turnMode ? getTurnBgClass(activePlayer) : ''
+      }`}
+    >
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+        {/* Progress bar */}
+        <div className="flex items-center gap-2 shrink-0">
+          {Array.from({ length: totalRounds }).map((_, i) => (
+            <div
+              key={i}
+              className={`h-3 sm:h-3.5 rounded-full transition-all ${
+                i < roundIdx
+                  ? 'w-7 sm:w-8 bg-amber-400'
+                  : i === roundIdx
+                    ? 'w-9 sm:w-10 bg-emerald-500'
+                    : 'w-3 sm:w-3.5 bg-emerald-200'
               }`}
-            >
-              <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={84} />
-              <span className="font-black text-base sm:text-xl text-slate-700">
-                {tVoice(shape.nameClip, lang)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            />
+          ))}
+        </div>
 
-      {completed && (
-        <RoundCompleteOverlay
-          mascot={mascot}
-          starsEarned={TOTAL_ROUNDS}
-          onPlayAgain={handlePlayAgain}
-          onOpenPhotoBooth={onOpenPhotoBooth}
-          onGoHome={onGoHome}
-        />
-      )}
+        {turnMode && (
+          <TurnTakingBar
+            activePlayer={activePlayer}
+            pinkStars={pinkStars}
+            blueStars={blueStars}
+            cheerCount={cheerCount}
+            canSwap={roundIdx === 0 && !locked}
+            onCheer={() => setCheerCount((c) => c + 1)}
+            onSwapStarter={() => {
+              const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+              setActivePlayer(swapped);
+              announceRound(round.target.questionClip, true, swapped);
+            }}
+          />
+        )}
+
+        {/* Mascot + Spoken Prompt */}
+        <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-4 py-2 sm:px-5 sm:py-3 shadow-md border-4 border-emerald-200 shrink-0">
+          <MascotSvg id={mascot} mood={mood} size={72} className="w-14 h-14 sm:w-[76px] sm:h-[76px]" />
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              speak(round.target.questionClip, true);
+            }}
+            className="flex items-center gap-2 text-left cursor-pointer"
+          >
+            <span className="text-lg sm:text-3xl font-black text-emerald-950">
+              {tVoice(round.target.questionClip, lang)}
+            </span>
+            <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-500 shrink-0" />
+          </button>
+        </div>
+
+        <TryAgainBanner visible={wrongId !== null} detailText={wrongDetail} />
+
+        {/* Glowing Target Silhouette */}
+        <div className="flex-1 min-h-0 flex items-center justify-center my-1">
+          <div
+            className={`flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 rounded-[2.5rem] border-4 border-dashed transition-all ${
+              matched
+                ? 'bg-emerald-100 border-emerald-400 scale-110 shadow-xl'
+                : 'bg-white/80 border-sky-300 shadow-inner'
+            }`}
+          >
+            <ShapeSvg
+              id={round.target.id}
+              fill={matched ? round.target.fill : '#e2e8f0'}
+              stroke={matched ? round.target.stroke : '#94a3b8'}
+              size={112}
+              dashed={!matched}
+            />
+          </div>
+        </div>
+
+        {/* 3 Big Shape Buttons */}
+        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-xl pb-1 shrink-0">
+          {round.options.map((shape) => {
+            const isWrong = wrongId === shape.id;
+            const showHint = !locked && missCount >= 2 && shape.id === round.target.id;
+            return (
+              <button
+                key={shape.id}
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  handlePickShape(shape);
+                }}
+                className={`kid-btn flex flex-col items-center justify-center gap-1.5 rounded-[2rem] border-4 py-3 sm:py-4 px-2 cursor-pointer ${
+                  isWrong
+                    ? 'animate-wiggle border-amber-400 bg-amber-50'
+                    : showHint
+                      ? 'border-amber-400 bg-amber-50/70 ring-4 ring-amber-400 animate-pulse'
+                      : 'border-sky-200 bg-white hover:border-sky-400'
+                }`}
+              >
+                <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={76} />
+                <span className="font-black text-sm sm:text-xl text-slate-700">
+                  {tVoice(shape.nameClip, lang)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {completed && (
+          <RoundCompleteOverlay
+            mascot={mascot}
+            starsEarned={totalRounds}
+            subtitle={
+              turnMode
+                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                : undefined
+            }
+            onPlayAgain={handlePlayAgain}
+            onOpenPhotoBooth={onOpenPhotoBooth}
+            onGoHome={onGoHome}
+          />
+        )}
+      </div>
     </div>
   );
 };

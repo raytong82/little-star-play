@@ -68,3 +68,19 @@
 - [x] Bundle 8 authentic real animal recordings (`public/audio/animals/`) and redesign `AnimalsGame` to default to Listen & Find (4 choices) + animated end-of-round motion showcase (`AnimalMotionStage.tsx`)
 - [x] Upgrade animal sound recordings to crystal-clear Mixkit studio MP3s for easier toddler recognition
 - [x] Upgrade Coloring Studio (`ButterflyColorGame.tsx`) with 6 paintable templates (Butterfly, Hot Air Balloon, Rocket, Finny Shark, Mimi Bunny, Pip Star Fox — removed Bird), extra-large tablet SVG canvas (`max-w-[740px]`, `md:h-[62dvh]`), and oversized color-picker pots (`w-14` to `w-20` with checkmark)
+
+## Phase 9: Speech, Singing, Twin Camera Suite & Local Customization
+- [x] Add on-device camera & microphone games (Finger Match, Pose Match, Brush Teeth Mirror, Air Bubbles, Color Hunt, Silly Faces, Freeze Dance, Air Music Band, Yummy Chomp, Magic Blow & Shout)
+- [x] Add 2-player High-Chair camera twin suite (`src/games/twin/` + Seat-Fit calibration + AR opacity settings)
+- [x] Add **Sing Along (齊齊唱兒歌)** with melody player, pitch/tempo controls, and custom Sing-Along Voice Studio (`IndexedDB`)
+- [x] Add **Talk & Place (聽指令擺一擺)** speech game with composable token audio and custom Voice Studio (`IndexedDB`)
+- [x] Persist custom Sound Cards (`IndexedDB`) and all parent/game preferences across refreshes
+
+## Phase 10: Detailed Review Polish & 2-Girl Turn-Taking, Sharing & Queue Games
+- [x] Extract shared `src/data/gameCatalog.ts` (`35` games) with wrapped category tabs, 1-line sensor legend, standardized `👆`/`📷`/`🎤`/`👥`/`👭` badges, and accurate `唔使鏡頭` / `言語兒歌` tagging
+- [x] Add Quick Picks shelf (`最愛` / `最近玩過` / `今日推介`) + pin-favorites mode + Shared 20-Star Twin Goal bar on `HomeScreen`
+- [x] Add `ParentGateModal` (addition check) on fixed TopBar Settings button and Photo Album deletion, plus `SensorPermissionModal` pre-screen before camera/mic games
+- [x] Upgrade all 5 quiz games with 1600ms visible `TryAgainBanner` (`再試下啦！`), ±2 Numbers distractors + tap-to-count hint, non-confusable early Colors rounds, larger Animals artwork + muted visual clues, and `👭 輪流` turn-taking mode
+- [x] Build 3 pure-touch 2-girl turn-taking & sharing games: **Queue & Slide (`排隊滑梯樂園`)**, **Share Picnic (`齊齊分點心`)**, and **Twin Star Quest (`齊齊搵星星`)** (Turns & Split-Screen Co-op modes) + 28 new bilingual MP3 clips (595 total)
+- [x] Lazy-load all game components & heavy modals via `React.lazy`, add Vitest smoke/unit tests (`npm test`), and wire tests into `.github/workflows/deploy-vercel.yml`
+

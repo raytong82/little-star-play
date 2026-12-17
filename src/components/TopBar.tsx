@@ -1,5 +1,14 @@
 import React from 'react';
-import { ArrowLeft, Maximize2, Minimize2, Star, Volume2, VolumeX, RotateCcw } from 'lucide-react';
+import {
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  Settings,
+  Star,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
@@ -12,6 +21,7 @@ interface TopBarProps {
   title?: string;
   compactLandscape?: boolean;
   modeSelector?: React.ReactNode;
+  onRequestSettings?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -21,6 +31,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   title,
   compactLandscape = false,
   modeSelector,
+  onRequestSettings,
 }) => {
   const { lang, muted, setLanguage, toggleMute, replayPrompt, currentPrompt } = useLanguage();
   const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
@@ -70,7 +81,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {showBack && modeSelector && <div className="min-w-0 overflow-x-auto">{modeSelector}</div>}
       </div>
 
-      {/* Right: Replay Voice, Language Switcher, Mute, Stars — fits cleanly down to 320px screens */}
+      {/* Right: Replay Voice, Language Switcher, Fullscreen, Settings, Mute, Stars */}
       <div className={`flex items-center shrink-0 ${compactLandscape ? 'gap-1' : 'gap-1 sm:gap-2.5'}`}>
         {currentPrompt && (
           <button
@@ -154,6 +165,26 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
             <span className="hidden md:inline font-black text-xs sm:text-sm whitespace-nowrap">
               {isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
+            </span>
+          </button>
+        )}
+
+        {/* Fixed Parent Settings Button (Home Page) */}
+        {!showBack && onRequestSettings && (
+          <button
+            type="button"
+            data-testid="topbar-settings-btn"
+            onClick={() => {
+              playPop(2);
+              onRequestSettings();
+            }}
+            aria-label={tUi('parentSettings', lang)}
+            title={tUi('parentSettings', lang)}
+            className="kid-btn flex items-center justify-center gap-1 rounded-xl sm:rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-300 cursor-pointer shrink-0 h-9 sm:h-11 px-2 sm:px-2.5 md:px-3"
+          >
+            <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600 shrink-0" />
+            <span className="hidden md:inline font-black text-xs sm:text-sm whitespace-nowrap">
+              {tUi('settingsBtn', lang)}
             </span>
           </button>
         )}

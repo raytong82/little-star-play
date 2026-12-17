@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { SavedPhoto, deletePhoto, listPhotos } from '../storage/photoDb';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ParentGateModal } from '../components/ParentGateModal';
 import { playPop } from '../audio/sfx';
 
 interface PhotoAlbumModalProps {
@@ -16,10 +17,14 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
   const { lang } = useLanguage();
   const [photos, setPhotos] = useState<SavedPhoto[]>([]);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [gateTargetId, setGateTargetId] = useState<string | null>(null);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setPendingDeleteId(null);
+      setGateTargetId(null);
+      setParentUnlocked(false);
       return;
     }
     listPhotos().then(setPhotos);
@@ -32,6 +37,15 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
     a.href = photo.dataUrl;
     a.download = `little-star-selfie-${photo.createdAt}.jpg`;
     a.click();
+  };
+
+  const handleRequestDelete = (photoId: string) => {
+    playPop(0);
+    if (parentUnlocked) {
+      setPendingDeleteId(photoId);
+    } else {
+      setGateTargetId(photoId);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -90,10 +104,7 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        playPop(0);
-                        setPendingDeleteId(photo.id);
-                      }}
+                      onClick={() => handleRequestDelete(photo.id)}
                       className="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-600 p-1.5 cursor-pointer"
                       aria-label="Delete photo"
                     >
@@ -110,6 +121,17 @@ export const PhotoAlbumModal: React.FC<PhotoAlbumModalProps> = ({ open, refreshK
           {tUi('privacyNote', lang)}
         </p>
       </div>
+
+      <ParentGateModal
+        open={gateTargetId !== null}
+        onUnlock={() => {
+          const id = gateTargetId;
+          setParentUnlocked(true);
+          setGateTargetId(null);
+          if (id) setPendingDeleteId(id);
+        }}
+        onCancel={() => setGateTargetId(null)}
+      />
 
       <ConfirmDialog
         open={pendingDeleteId !== null}

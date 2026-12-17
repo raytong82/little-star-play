@@ -5,25 +5,28 @@
 - **GitHub Actions CI/CD:** https://github.com/raytong82/little-star-play/actions
 - **Vercel Dashboard:** https://vercel.com/raytong82-2221/little-star-play
 
-A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app built for 3-year-olds. Works on mobile, tablet, and desktop with multi-touch play, original cartoon mascots, natural spoken audio, local selfie camera fun, accidental-exit protection, and browser-cached progress.
+A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app built for 3-year-old twin sisters. Works on mobile, tablet, and desktop with pure-touch turn-taking & sharing games, multi-touch play, original cartoon mascots, natural spoken audio, local camera & mic games, local selfie camera fun, accidental-exit & parent-gate protection, and browser-cached progress.
 
 ---
 
 ## Features
 - **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages at any moment—even mid-game—and the active prompt immediately replays in the selected language.
-- **Pre-Generated Friendly Voice Audio**: 164 bundled MP3 clips (`zh-HK-HiuMaanNeural` for Cantonese + `en-US-AnaNeural` for English) plus Web Audio sound effects and automatic Web Speech API fallback.
+- **Pre-Generated Friendly Voice Audio**: **595 bundled MP3 clips** (215 Cantonese `zh-HK-HiuMaanNeural`, 215 English `en-US-AnaNeural`, 8 real animal recordings, 92 speech-token clips, and 65 Cantonese nursery-rhyme phrase clips) plus Web Audio sound effects and automatic Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (小鯊魚芬尼), Mimi (米米兔), and Pip (星星狐皮皮).
-- **7 Toddler-Friendly Modules**:
-  1. **Numbers (數數字)** — tap to count 1–8 aloud, pick the matching number, and count 1-by-1 with audio at the end of each round.
-  2. **Colors (認顏色)** — pop glossy balloons matching the spoken color (wrong taps speak the chosen color aloud).
-  3. **Shapes (認形狀)** — match circle, square, triangle, star, and heart silhouettes.
-  4. **Comparison (比一比)** — big/small, more/less, tall/short, long/short.
-  5. **Animals (動物朋友)** — explore mode (names + sounds) and quiz mode.
-  6. **Butterfly Coloring (蝴蝶填色)** — pick colors, tap or swipe to paint the butterfly's wings, then tap **Done! Fly!** to watch it flap and fly away.
-  7. **Multi-Touch Rainbow Party (彩虹派對)** — pop bubbles and draw rainbow trails with multiple fingers simultaneously.
-- **Local Camera & Selfie Fun (100% Private)**: Take a selfie profile avatar and snap celebration photos with mascot frames & stickers saved locally in browser `IndexedDB` (never uploaded).
-- **Accidental Quit / Back Protection**: In-app Home/Back button, browser Back (`popstate`), and tab close (`beforeunload`) always ask for confirmation.
-- **Browser Cache Persistence**: Stars, language, mascot, avatar, and selfie album persist automatically across reloads.
+- **35 Educational & Twin-Friendly Games** across 5 overlapping categories (`輪流分享 Take Turns`, `唔使鏡頭 No Camera`, `雙人玩 2 Players`, `單人鏡頭 1P Camera`, `言語兒歌 Speech & Songs`):
+  - **2-Girl Turn-Taking, Sharing & Queue Suite (No Camera)**:
+    1. **Queue & Slide (排隊滑梯樂園)** — rotating 1st/2nd queue badges across Slide, Ice Cream Truck, and Carousel with a Cheer button for the waiting sister.
+    2. **Share Picnic (齊齊分點心)** — take turns sharing treats fairly onto Pink Sister's and Blue Sister's plates.
+    3. **Twin Star Quest (齊齊搵星星)** — collect 10 shared stars together in either **Turn-Taking** (`輪流`) or **Side-by-Side Co-op** (`一齊玩`) split-screen mode.
+  - **Core Touch Learning Games** (all 5 quizzes support **1P** and **2-Girl Turn-Taking `👭 輪流`** modes, plus visible `"再試下啦！"` banners): **Numbers (數數字)** with tap-to-count & ±2 distractors, **Colors (認顏色)** avoiding confusable early pairs, **Shapes (認形狀)**, **Compare (比一比)**, **Animals (動物朋友)** with sound & muted visual clues, **Coloring Studio (開心填色)**, **Touch Party (彩虹派對)**, **Memory (記憶配對)**, **Whack-a-Mole (打地鼠)**, and **Spot Diff (搵唔同)**.
+  - **Speech & Song Games**: **Talk & Place (聽指令擺一擺)** with custom Voice Studio, **Sound Cards (聲音卡片)** with local photo/voice recording, **Sing Along (齊齊唱兒歌)** (mic + tap fallback), and **Magic Blow & Shout (吹風大叫魔法)** (1P mic / 2P rocket).
+  - **1P & 2P Camera Games (`@mediapipe/tasks-vision`, 100% On-Device)**: Brush Teeth, Finger Match, Pose Match, Air Bubbles, Color Hunt, Silly Faces (1P/2P), Freeze Dance (1P/2P), Air Music Band (1P/2P), Yummy Chomp (1P/2P), Balloon Rally / Keep-Up / Pass Present, Magic High-Five, Bubble Wash, Twin Peekaboo, Row the Boat, Silly Hat Stack, Butterfly Meadow, Reach Fireworks, and Star Catchers.
+- **Toddler-Safe Navigation & Parent UX**:
+  - **Quick Picks Shelf**: 1-tap access to pinned **Favorites (`最愛`)**, **Recent (`最近玩過`)**, and daily-rotating **Today's Picks (`今日推介`)**, plus a **Shared 20-Star Twin Goal** celebration bar.
+  - **Clear Sensor Badges & Pre-Screen**: Standard `👆` / `📷` / `🎤` / `👥` / `👭` legend and an on-device privacy pre-screen before camera/mic games (with one-tap fallback to No-Camera games).
+  - **Parent Gate**: Addition check (`4..9 + 4..9`) guarding Parent Settings (in the fixed top bar) and Album photo deletion.
+  - **Lazy-Loaded Route Chunks**: Game modules and MediaPipe vision bundles load on demand so the homepage stays fast on mobile Wi-Fi.
+- **Local Camera, Voice Studios & Persistence (100% Private)**: Selfies, album photos, avatar, and custom voice recordings stay locally in `IndexedDB` and `localStorage` (never uploaded).
 
 ---
 
@@ -33,6 +36,12 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 cd C:\dev\workspace\little-star-play
 npm install
 npm run dev
+```
+
+To run the Vitest smoke & unit test suite:
+
+```powershell
+npm test
 ```
 
 To run a production type-check & build locally:

@@ -1,19 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Images, Settings, Star } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { Camera, Heart, Images, Pin, Sparkles, Star } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { UiTextKey, tUi } from '../i18n/translations';
+import { tUi } from '../i18n/translations';
 import { GameId, MascotId, ProgressState } from '../storage/progressStore';
+import {
+  CATEGORY_TABS,
+  GAME_BY_ID,
+  GAME_CATALOG,
+  GameCardDef,
+  HomeCategory,
+  getSensorBadgeText,
+  getTodaysPicks,
+  isValidHomeCategory,
+} from '../data/gameCatalog';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
-import { playPop } from '../audio/sfx';
+import { playFanfare, playPop } from '../audio/sfx';
 
-type HomeCategory = 'all' | 'speech' | '2p' | '1p' | 'touch';
 export const HOME_TAB_KEY = 'little_star_home_tab_v1';
+export type { HomeCategory };
 
-function isValidHomeCategory(v: string | null): v is HomeCategory {
-  return v === 'all' || v === 'speech' || v === '2p' || v === '1p' || v === 'touch';
-}
-
-function loadHomeTab(): HomeCategory {
+export function loadHomeTab(): HomeCategory {
   if (typeof window === 'undefined') return 'all';
   try {
     const localVal = window.localStorage.getItem(HOME_TAB_KEY);
@@ -30,331 +37,42 @@ function loadHomeTab(): HomeCategory {
   return 'all';
 }
 
+type QuickTab = 'fav' | 'recent' | 'today';
+
 interface HomeScreenProps {
   progress: ProgressState;
   soundCardCount: number;
+  activeTab: HomeCategory;
+  onSelectTab: (tab: HomeCategory) => void;
   onSelectGame: (game: GameId, initialMode?: string) => void;
   onSelectMascot: (mascot: MascotId) => void;
+  onToggleFavorite: (game: GameId) => void;
+  onCelebrateSharedGoal: () => void;
   onOpenAvatarCamera: () => void;
   onOpenPhotoBooth: () => void;
   onOpenPhotoAlbum: () => void;
-  onOpenSettings: () => void;
 }
-
-const GAME_CARDS: {
-  id: GameId;
-  titleKey: UiTextKey;
-  emoji: string;
-  gradient: string;
-  border: string;
-  sensor?: string;
-  categories: ('speech' | '2p' | '1p' | 'touch')[];
-  dual1p2p?: boolean;
-}[] = [
-  {
-    id: 'talkplace',
-    titleKey: 'talkplace',
-    emoji: '🗣️',
-    gradient: 'from-emerald-400 via-teal-400 to-cyan-500',
-    border: 'border-teal-600',
-    sensor: '🗣️',
-    categories: ['speech'],
-  },
-  {
-    id: 'numbers',
-    titleKey: 'numbers',
-    emoji: '🔢',
-    gradient: 'from-amber-300 to-orange-400',
-    border: 'border-orange-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'colors',
-    titleKey: 'colors',
-    emoji: '🎈',
-    gradient: 'from-pink-300 to-rose-400',
-    border: 'border-rose-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'shapes',
-    titleKey: 'shapes',
-    emoji: '⭐',
-    gradient: 'from-emerald-300 to-teal-400',
-    border: 'border-teal-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'comparison',
-    titleKey: 'comparison',
-    emoji: '🐘',
-    gradient: 'from-violet-300 to-purple-400',
-    border: 'border-purple-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'animals',
-    titleKey: 'animals',
-    emoji: '🐶',
-    gradient: 'from-sky-300 to-blue-400',
-    border: 'border-blue-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'butterfly',
-    titleKey: 'butterfly',
-    emoji: '🦋',
-    gradient: 'from-cyan-300 via-sky-300 to-indigo-400',
-    border: 'border-indigo-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'party',
-    titleKey: 'party',
-    emoji: '🌈',
-    gradient: 'from-fuchsia-300 via-pink-300 to-amber-300',
-    border: 'border-fuchsia-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'memory',
-    titleKey: 'memory',
-    emoji: '🃏',
-    gradient: 'from-indigo-400 via-violet-400 to-purple-500',
-    border: 'border-indigo-600',
-    categories: ['touch'],
-  },
-  {
-    id: 'soundcards',
-    titleKey: 'soundcards',
-    emoji: '🎵',
-    gradient: 'from-orange-300 via-rose-400 to-pink-500',
-    border: 'border-rose-600',
-    categories: ['touch'],
-  },
-  {
-    id: 'singalong',
-    titleKey: 'singalong',
-    emoji: '🎤',
-    gradient: 'from-pink-400 via-fuchsia-400 to-purple-500',
-    border: 'border-fuchsia-600',
-    sensor: '🎤',
-    categories: ['touch'],
-  },
-  {
-    id: 'whack',
-    titleKey: 'whack',
-    emoji: '🐹',
-    gradient: 'from-lime-400 via-emerald-400 to-green-500',
-    border: 'border-emerald-600',
-    categories: ['touch'],
-  },
-  {
-    id: 'spotdiff',
-    titleKey: 'spotdiff',
-    emoji: '🔍',
-    gradient: 'from-amber-400 via-yellow-400 to-sky-400',
-    border: 'border-amber-500',
-    categories: ['touch'],
-  },
-  {
-    id: 'brushteeth',
-    titleKey: 'brushteeth',
-    emoji: '🪥',
-    gradient: 'from-teal-300 via-cyan-400 to-sky-500',
-    border: 'border-cyan-600',
-    sensor: '📷',
-    categories: ['1p'],
-  },
-  {
-    id: 'fingermatch',
-    titleKey: 'fingermatch',
-    emoji: '🖐️',
-    gradient: 'from-amber-300 via-orange-400 to-rose-400',
-    border: 'border-orange-500',
-    sensor: '📷',
-    categories: ['1p'],
-  },
-  {
-    id: 'posematch',
-    titleKey: 'posematch',
-    emoji: '🤸',
-    gradient: 'from-cyan-400 via-sky-500 to-indigo-500',
-    border: 'border-indigo-600',
-    sensor: '📷',
-    categories: ['1p'],
-  },
-  {
-    id: 'airbubbles',
-    titleKey: 'airbubbles',
-    emoji: '🫧',
-    gradient: 'from-fuchsia-400 via-pink-400 to-purple-500',
-    border: 'border-purple-600',
-    sensor: '📷',
-    categories: ['1p'],
-  },
-  {
-    id: 'colorhunt',
-    titleKey: 'colorhunt',
-    emoji: '🕵️',
-    gradient: 'from-emerald-400 via-teal-400 to-sky-500',
-    border: 'border-teal-600',
-    sensor: '📷',
-    categories: ['1p'],
-  },
-  {
-    id: 'facematch',
-    titleKey: 'facematch',
-    emoji: '😄',
-    gradient: 'from-rose-400 via-pink-500 to-fuchsia-500',
-    border: 'border-pink-600',
-    sensor: '📷😀',
-    categories: ['1p', '2p'],
-    dual1p2p: true,
-  },
-  {
-    id: 'magicblow',
-    titleKey: 'magicblow',
-    emoji: '🌬️',
-    gradient: 'from-sky-300 via-cyan-400 to-teal-400',
-    border: 'border-teal-500',
-    sensor: '🎤👥',
-    categories: ['1p', '2p'],
-    dual1p2p: true,
-  },
-  {
-    id: 'freezedance',
-    titleKey: 'freezedance',
-    emoji: '🚦',
-    gradient: 'from-lime-400 via-emerald-400 to-cyan-500',
-    border: 'border-emerald-600',
-    sensor: '📷👥',
-    categories: ['1p', '2p'],
-    dual1p2p: true,
-  },
-  {
-    id: 'airxylophone',
-    titleKey: 'airxylophone',
-    emoji: '🎵',
-    gradient: 'from-violet-400 via-purple-500 to-fuchsia-500',
-    border: 'border-violet-600',
-    sensor: '📷👥',
-    categories: ['1p', '2p'],
-    dual1p2p: true,
-  },
-  {
-    id: 'feedmascot',
-    titleKey: 'feedmascot',
-    emoji: '🍎',
-    gradient: 'from-orange-400 via-rose-400 to-red-500',
-    border: 'border-rose-600',
-    sensor: '📷😀',
-    categories: ['1p', '2p'],
-    dual1p2p: true,
-  },
-  {
-    id: 'balloonpong',
-    titleKey: 'balloonpong',
-    emoji: '🎈',
-    gradient: 'from-sky-400 via-indigo-400 to-pink-400',
-    border: 'border-indigo-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'highfive',
-    titleKey: 'highfive',
-    emoji: '✋',
-    gradient: 'from-yellow-300 via-amber-400 to-pink-400',
-    border: 'border-amber-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'bubblewash',
-    titleKey: 'bubblewash',
-    emoji: '🫧',
-    gradient: 'from-cyan-300 via-sky-400 to-emerald-400',
-    border: 'border-cyan-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'twinpeekaboo',
-    titleKey: 'twinpeekaboo',
-    emoji: '🙈',
-    gradient: 'from-rose-400 via-red-400 to-amber-300',
-    border: 'border-rose-500',
-    sensor: '📷😀😀',
-    categories: ['2p'],
-  },
-  {
-    id: 'rowboat',
-    titleKey: 'rowboat',
-    emoji: '🚣',
-    gradient: 'from-cyan-400 via-sky-400 to-blue-500',
-    border: 'border-sky-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'hatstack',
-    titleKey: 'hatstack',
-    emoji: '🍦',
-    gradient: 'from-pink-300 via-amber-200 to-sky-300',
-    border: 'border-pink-400',
-    sensor: '📷😀😀',
-    categories: ['2p'],
-  },
-  {
-    id: 'butterflyland',
-    titleKey: 'butterflyland',
-    emoji: '🦋',
-    gradient: 'from-teal-300 via-emerald-300 to-lime-300',
-    border: 'border-teal-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'reachfireworks',
-    titleKey: 'reachfireworks',
-    emoji: '🎆',
-    gradient: 'from-indigo-500 via-purple-500 to-pink-500',
-    border: 'border-indigo-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-  {
-    id: 'catchstars',
-    titleKey: 'catchstars',
-    emoji: '🧺',
-    gradient: 'from-amber-300 via-yellow-300 to-sky-400',
-    border: 'border-amber-500',
-    sensor: '📷👥',
-    categories: ['2p'],
-  },
-];
-
-const CATEGORY_TABS: { id: HomeCategory; emoji: string; labelKey: UiTextKey }[] = [
-  { id: 'all', emoji: '⭐', labelKey: 'tabAll' },
-  { id: 'speech', emoji: '🗣️', labelKey: 'tabSpeech' },
-  { id: '2p', emoji: '👥', labelKey: 'tab2P' },
-  { id: '1p', emoji: '📷', labelKey: 'tab1P' },
-  { id: 'touch', emoji: '👆', labelKey: 'tabTouch' },
-];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   progress,
   soundCardCount,
+  activeTab,
+  onSelectTab,
   onSelectGame,
   onSelectMascot,
+  onToggleFavorite,
+  onCelebrateSharedGoal,
   onOpenAvatarCamera,
   onOpenPhotoBooth,
   onOpenPhotoAlbum,
-  onOpenSettings,
 }) => {
   const { lang, speak } = useLanguage();
-  const [tab, setTab] = useState<HomeCategory>(() => loadHomeTab());
+  const [quickTab, setQuickTab] = useState<QuickTab>(() => {
+    if (progress.favoriteGames.length > 0) return 'fav';
+    if (progress.recentGames.length > 0) return 'recent';
+    return 'today';
+  });
+  const [editFavorites, setEditFavorites] = useState(false);
 
   // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -385,236 +103,434 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
-  const handleSelectTab = (next: HomeCategory) => {
+  const handleTabClick = (next: HomeCategory) => {
     if (didScrollRef.current) return;
     playPop(2);
-    setTab(next);
-    try {
-      window.localStorage.setItem(HOME_TAB_KEY, next);
-      window.sessionStorage.removeItem(HOME_TAB_KEY);
-    } catch {
-      // ignore storage errors
-    }
+    onSelectTab(next);
   };
 
+  const todaysPicks = useMemo(() => getTodaysPicks(), []);
+
+  const quickCards: GameCardDef[] = useMemo(() => {
+    if (quickTab === 'fav') {
+      return progress.favoriteGames.map((id) => GAME_BY_ID[id]).filter(Boolean);
+    }
+    if (quickTab === 'recent') {
+      return progress.recentGames.map((id) => GAME_BY_ID[id]).filter(Boolean);
+    }
+    return todaysPicks;
+  }, [quickTab, progress.favoriteGames, progress.recentGames, todaysPicks]);
+
   const visibleCards =
-    tab === 'all' ? GAME_CARDS : GAME_CARDS.filter((c) => c.categories.includes(tab));
+    activeTab === 'all'
+      ? GAME_CATALOG
+      : GAME_CATALOG.filter((c) => c.categories.includes(activeTab));
+
+  const launchCard = (card: GameCardDef, fromTab?: HomeCategory) => {
+    if (!readyForTapRef.current || didScrollRef.current) return;
+    if (editFavorites) {
+      playPop(3);
+      onToggleFavorite(card.id);
+      return;
+    }
+    playPop(2);
+    let initialMode: string | undefined;
+    if (card.supportsTurnMode && fromTab === 'turn') {
+      initialMode = 'turns';
+    } else if (card.dual1p2p) {
+      initialMode = fromTab === '2p' ? '2p' : fromTab === '1p' ? '1p' : undefined;
+    }
+    onSelectGame(card.id, initialMode);
+  };
+
+  // Shared 20-star goal progress
+  const completedGoals = Math.floor(progress.totalStars / 20);
+  const hasMilestoneReady = completedGoals > progress.sharedGoalCelebratedLevel;
+  const goalProgress = hasMilestoneReady ? 20 : progress.totalStars % 20;
+  const goalPct = Math.min(100, Math.round((goalProgress / 20) * 100));
+
+  const handleCelebrateGoal = () => {
+    if (didScrollRef.current || !hasMilestoneReady) return;
+    playFanfare();
+    speak('shared_goal_yay', false);
+    confetti({ particleCount: 95, spread: 85, origin: { y: 0.45 } });
+    onCelebrateSharedGoal();
+  };
 
   return (
     <div
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
-      className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4 overflow-y-auto touch-pan-y"
+      className="flex flex-col h-full w-full max-w-4xl mx-auto px-3 sm:px-6 pt-2 sm:pt-3"
     >
-      {/* Hero Banner: Kid Selfie Avatar + Active Mascot + Mascot Picker */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-sm rounded-[2rem] border-4 border-sky-200 shadow-md px-4 py-3 shrink-0">
-        <div className="flex items-center gap-3">
-          {/* Kid Selfie Avatar Button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (didScrollRef.current) return;
-              playPop(2);
-              onOpenAvatarCamera();
-            }}
-            className="kid-btn relative w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-yellow-100 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
-            title={tUi('myAvatar', lang)}
-            aria-label={tUi('myAvatar', lang)}
-          >
-            {progress.avatarDataUrl ? (
-              <img
-                src={progress.avatarDataUrl}
-                alt="Kid avatar"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Camera className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600" />
-            )}
-            <span className="absolute bottom-0 right-0 bg-pink-500 text-white rounded-full p-1 shadow">
-              <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </span>
-          </button>
+      {/* Scrollable Main Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto touch-pan-y space-y-2.5 pb-2 pr-0.5">
+        {/* Hero Banner + Shared 20-Star Goal */}
+        <div className="w-full bg-white/85 backdrop-blur-sm rounded-[1.75rem] border-4 border-sky-200 shadow-md px-3.5 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {/* Kid Selfie Avatar Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (didScrollRef.current) return;
+                  playPop(2);
+                  onOpenAvatarCamera();
+                }}
+                className="kid-btn relative w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-yellow-100 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
+                title={tUi('myAvatar', lang)}
+                aria-label={tUi('myAvatar', lang)}
+              >
+                {progress.avatarDataUrl ? (
+                  <img
+                    src={progress.avatarDataUrl}
+                    alt="Kid avatar"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Camera className="w-6 h-6 sm:w-7 sm:h-7 text-amber-600" />
+                )}
+                <span className="absolute bottom-0 right-0 bg-pink-500 text-white rounded-full p-0.5 sm:p-1 shadow">
+                  <Camera className="w-3 h-3" />
+                </span>
+              </button>
 
-          {/* Active Mascot */}
-          <button
-            type="button"
-            onClick={() => {
-              if (didScrollRef.current) return;
-              playPop(3);
-              speak(MASCOT_META[progress.mascot].voiceId, false);
-            }}
-            className="flex items-center gap-2 cursor-pointer"
+              {/* Active Mascot */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (didScrollRef.current) return;
+                  playPop(3);
+                  speak(MASCOT_META[progress.mascot].voiceId, false);
+                }}
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <MascotSvg id={progress.mascot} mood="happy" size={56} className="w-12 h-12 sm:w-14 sm:h-14" />
+                <div className="text-left">
+                  <div className="text-xs font-extrabold text-sky-500">
+                    {MASCOT_META[progress.mascot].name[lang]}
+                  </div>
+                  <div className="text-sm sm:text-lg font-black text-sky-900">
+                    {tUi('pickGame', lang)}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {/* Mascot Buddy Switcher */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {(['finny', 'mimi', 'pip'] as MascotId[]).map((mId) => (
+                <button
+                  key={mId}
+                  type="button"
+                  onClick={() => {
+                    if (didScrollRef.current) return;
+                    playPop(2);
+                    onSelectMascot(mId);
+                    speak(MASCOT_META[mId].voiceId, false);
+                  }}
+                  className={`rounded-2xl p-1 border-2 transition-all cursor-pointer ${
+                    progress.mascot === mId
+                      ? 'bg-yellow-100 border-amber-400 scale-105 shadow'
+                      : 'bg-slate-50 border-slate-200 opacity-80 hover:opacity-100'
+                  }`}
+                  aria-label={MASCOT_META[mId].name[lang]}
+                >
+                  <MascotSvg id={mId} size={36} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Shared 20-Star Twin Goal Bar */}
+          <div
+            data-testid="shared-goal-bar"
+            className="mt-2 pt-2 border-t border-sky-100 flex flex-wrap items-center justify-between gap-2"
           >
-            <MascotSvg id={progress.mascot} mood="happy" size={68} />
-            <div className="text-left">
-              <div className="text-xs sm:text-sm font-extrabold text-sky-500">
-                {MASCOT_META[progress.mascot].name[lang]}
+            <div className="flex-1 min-w-[180px]">
+              <div className="flex items-center justify-between text-[11px] sm:text-xs font-black text-amber-800 mb-1">
+                <span>👭 {tUi('sharedGoalLabel', lang)}</span>
+                <span>⭐ {goalProgress} / 20</span>
               </div>
-              <div className="text-base sm:text-xl font-black text-sky-900">
-                {tUi('pickGame', lang)}
+              <div className="w-full h-3 rounded-full bg-amber-100 border border-amber-300 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-pink-400 via-amber-400 to-sky-400 transition-all duration-500"
+                  style={{ width: `${goalPct}%` }}
+                />
               </div>
             </div>
-          </button>
+
+            {hasMilestoneReady ? (
+              <button
+                type="button"
+                data-testid="shared-goal-celebrate-btn"
+                onClick={handleCelebrateGoal}
+                className="kid-btn flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-400 text-white font-black text-xs sm:text-sm px-3 py-1.5 border-2 border-pink-600 animate-pulse cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{tUi('sharedGoalCelebrate', lang)}</span>
+              </button>
+            ) : (
+              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">
+                {tUi('sharedGoalNext', lang)}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Mascot Buddy Switcher */}
-        <div className="flex items-center gap-2">
-          {(['finny', 'mimi', 'pip'] as MascotId[]).map((mId) => (
+        {/* Quick-Access Shelf: Favorites / Recent / Today's Picks */}
+        <div
+          data-testid="quick-picks-shelf"
+          className="w-full rounded-[1.5rem] bg-white/85 border-3 sm:border-4 border-pink-200 shadow-sm px-3 py-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+            <div className="flex items-center gap-1 sm:gap-1.5" role="tablist" aria-label="Quick picks">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickTab === 'fav'}
+                onClick={() => {
+                  if (didScrollRef.current) return;
+                  playPop(2);
+                  setQuickTab('fav');
+                }}
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs sm:text-sm font-black border-2 cursor-pointer transition-all ${
+                  quickTab === 'fav'
+                    ? 'bg-rose-500 text-white border-rose-600 shadow'
+                    : 'bg-rose-50 text-rose-800 border-rose-200'
+                }`}
+              >
+                <span>❤️</span>
+                <span>{tUi('quickFavs', lang)}</span>
+                {progress.favoriteGames.length > 0 && (
+                  <span className="rounded-full bg-white/25 px-1.5 text-[10px]">
+                    {progress.favoriteGames.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickTab === 'recent'}
+                onClick={() => {
+                  if (didScrollRef.current) return;
+                  playPop(2);
+                  setQuickTab('recent');
+                }}
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs sm:text-sm font-black border-2 cursor-pointer transition-all ${
+                  quickTab === 'recent'
+                    ? 'bg-sky-500 text-white border-sky-600 shadow'
+                    : 'bg-sky-50 text-sky-800 border-sky-200'
+                }`}
+              >
+                <span>🕒</span>
+                <span>{tUi('quickRecent', lang)}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickTab === 'today'}
+                onClick={() => {
+                  if (didScrollRef.current) return;
+                  playPop(2);
+                  setQuickTab('today');
+                }}
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs sm:text-sm font-black border-2 cursor-pointer transition-all ${
+                  quickTab === 'today'
+                    ? 'bg-amber-400 text-amber-950 border-amber-500 shadow'
+                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                }`}
+              >
+                <span>✨</span>
+                <span>{tUi('quickToday', lang)}</span>
+              </button>
+            </div>
+
             <button
-              key={mId}
               type="button"
+              data-testid="edit-favorites-btn"
               onClick={() => {
                 if (didScrollRef.current) return;
                 playPop(2);
-                onSelectMascot(mId);
-                speak(MASCOT_META[mId].voiceId, false);
+                setEditFavorites((v) => !v);
               }}
-              className={`rounded-2xl p-1.5 border-2 transition-all cursor-pointer ${
-                progress.mascot === mId
-                  ? 'bg-yellow-100 border-amber-400 scale-110 shadow'
-                  : 'bg-slate-50 border-slate-200 opacity-80 hover:opacity-100'
+              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-black border-2 cursor-pointer transition-all ${
+                editFavorites
+                  ? 'bg-rose-500 text-white border-rose-600 shadow animate-pulse'
+                  : 'bg-slate-50 hover:bg-rose-50 text-slate-700 border-slate-200'
               }`}
-              aria-label={MASCOT_META[mId].name[lang]}
             >
-              <MascotSvg id={mId} size={40} />
+              <Pin className="w-3.5 h-3.5" />
+              <span>{tUi(editFavorites ? 'doneEditFavs' : 'editFavs', lang)}</span>
             </button>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Category Filter Tabs */}
-      <div
-        className="w-full flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto py-2 px-1 shrink-0"
-        role="tablist"
-        aria-label="Game categories"
-      >
-        {CATEGORY_TABS.map((ct) => {
-          const count =
-            ct.id === 'all'
-              ? GAME_CARDS.length
-              : GAME_CARDS.filter((c) =>
-                  c.categories.includes(ct.id as 'speech' | '2p' | '1p' | 'touch'),
-                ).length;
-          const active = tab === ct.id;
-          return (
-            <button
-              key={ct.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => handleSelectTab(ct.id)}
-              className={`kid-btn inline-flex items-center gap-1.5 rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 font-black text-xs sm:text-base border-2 cursor-pointer shrink-0 transition-all ${
-                active
-                  ? 'bg-sky-500 text-white border-sky-600 shadow-md scale-[1.03]'
-                  : 'bg-white/90 text-sky-900 border-sky-200 hover:bg-sky-50'
-              }`}
-            >
-              <span>{ct.emoji}</span>
-              <span>{tUi(ct.labelKey, lang)}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[11px] sm:text-xs font-extrabold ${
-                  active ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-700'
+          {quickCards.length === 0 ? (
+            <p className="text-xs font-bold text-slate-500 py-1.5 text-center">
+              {tUi(quickTab === 'fav' ? 'noFavsHint' : 'noRecentHint', lang)}
+            </p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {quickCards.slice(0, 4).map((card) => (
+                <button
+                  key={`quick-${quickTab}-${card.id}`}
+                  type="button"
+                  data-testid={`quick-card-${card.id}`}
+                  onClick={() => launchCard(card)}
+                  className={`kid-btn relative flex items-center justify-center sm:justify-start gap-1.5 rounded-2xl bg-gradient-to-br ${card.gradient} border-2 ${card.border} px-2.5 py-2 text-white cursor-pointer`}
+                >
+                  <span className="text-2xl sm:text-3xl leading-none shrink-0">{card.emoji}</span>
+                  <span className="font-black text-xs sm:text-sm truncate drop-shadow-sm">
+                    {tUi(card.titleKey, lang)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Wrapped Category Filter Tabs (no horizontal cut-off) */}
+        <div className="w-full space-y-1">
+          <div
+            className="w-full flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 py-1"
+            role="tablist"
+            aria-label="Game categories"
+          >
+            {CATEGORY_TABS.map((ct) => {
+              const count =
+                ct.id === 'all'
+                  ? GAME_CATALOG.length
+                  : GAME_CATALOG.filter((c) =>
+                      c.categories.includes(ct.id as Exclude<HomeCategory, 'all'>),
+                    ).length;
+              const active = activeTab === ct.id;
+              return (
+                <button
+                  key={ct.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`category-tab-${ct.id}`}
+                  aria-selected={active}
+                  onClick={() => handleTabClick(ct.id)}
+                  className={`kid-btn inline-flex items-center gap-1 rounded-2xl px-2.5 sm:px-3.5 py-1.5 font-black text-xs sm:text-sm border-2 cursor-pointer transition-all ${
+                    active
+                      ? 'bg-sky-500 text-white border-sky-600 shadow-md scale-[1.03]'
+                      : 'bg-white/90 text-sky-900 border-sky-200 hover:bg-sky-50'
+                  }`}
+                >
+                  <span>{ct.emoji}</span>
+                  <span>{tUi(ct.labelKey, lang)}</span>
+                  <span
+                    data-testid={`category-count-${ct.id}`}
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] sm:text-xs font-extrabold ${
+                      active ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-700'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 1-Line Sensor & Mode Legend */}
+          <div
+            data-testid="sensor-legend"
+            className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 rounded-xl bg-white/75 border border-sky-200 px-3 py-1 text-[11px] sm:text-xs font-extrabold text-sky-900"
+          >
+            <span>👆 {tUi('legendTouch', lang)}</span>
+            <span>📷 {tUi('legendCamera', lang)}</span>
+            <span>🎤 {tUi('legendMic', lang)}</span>
+            <span>👥 {tUi('legend2P', lang)}</span>
+            <span>👭 {tUi('legendTurn', lang)}</span>
+          </div>
+        </div>
+
+        {/* Educational Game Cards Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 w-full">
+          {visibleCards.map((card) => {
+            const stars = progress.starsByGame[card.id] || 0;
+            const isFav = progress.favoriteGames.includes(card.id);
+            const badgeText = getSensorBadgeText(card);
+
+            return (
+              <button
+                key={card.id}
+                type="button"
+                data-testid={`game-card-${card.id}`}
+                onClick={() => launchCard(card, activeTab)}
+                className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-5 px-3 text-white cursor-pointer touch-pan-y ${
+                  editFavorites && isFav ? 'ring-4 ring-rose-400' : ''
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Educational Game Cards — uses onClick + scroll guard so dragging/scrolling never enters a game by mistake */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full mb-3">
-        {visibleCards.map((card) => {
-          const stars = progress.starsByGame[card.id] || 0;
-          const initialMode = card.dual1p2p
-            ? tab === '2p'
-              ? '2p'
-              : tab === '1p'
-                ? '1p'
-                : undefined
-            : undefined;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => {
-                if (!readyForTapRef.current || didScrollRef.current) return;
-                playPop(2);
-                onSelectGame(card.id, initialMode);
-              }}
-              className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-6 px-3 text-white cursor-pointer touch-pan-y`}
-            >
-              <span className="text-5xl sm:text-6xl drop-shadow">{card.emoji}</span>
-              <span className="font-black text-lg sm:text-2xl drop-shadow-sm text-center leading-tight">
-                {tUi(card.titleKey, lang)}
-              </span>
-              {card.sensor && (
-                <span className="absolute top-2.5 left-2.5 rounded-full bg-white/85 px-2 py-0.5 text-xs sm:text-sm shadow">
-                  {card.sensor}
+                <span className="text-5xl sm:text-6xl drop-shadow">{card.emoji}</span>
+                <span className="font-black text-base sm:text-xl drop-shadow-sm text-center leading-tight">
+                  {tUi(card.titleKey, lang)}
                 </span>
-              )}
-              {card.id === 'soundcards' && soundCardCount > 0 && (
-                <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-rose-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
-                  🎵 {soundCardCount}
-                </span>
-              )}
-              {card.id !== 'soundcards' && stars > 0 && (
-                <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-amber-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
-                  <Star className="w-3.5 h-3.5 fill-yellow-400 text-amber-500" />
-                  {stars}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
 
-      {/* Bottom Fun Bar: Selfie Booth, Album, Parent Settings */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1 pb-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (didScrollRef.current) return;
-              playPop(3);
-              onOpenPhotoBooth();
-            }}
-            className="kid-btn flex items-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm sm:text-lg px-3.5 py-2.5 sm:px-4 sm:py-3 border-4 border-pink-600 cursor-pointer"
-          >
-            <Camera className="w-5 h-5 sm:w-6 sm:h-6" />
-            <span>{tUi('photoBooth', lang)}</span>
-          </button>
+                {/* Standardized Top-Left Sensor/Mode Pill */}
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 text-slate-800 px-2 py-0.5 text-xs sm:text-sm font-black shadow">
+                  {badgeText}
+                </span>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (didScrollRef.current) return;
-              playPop(2);
-              onOpenPhotoAlbum();
-            }}
-            className="kid-btn flex items-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm sm:text-lg px-3.5 py-2.5 sm:px-4 sm:py-3 border-4 border-amber-500 cursor-pointer"
-          >
-            <Images className="w-5 h-5 sm:w-6 sm:h-6" />
-            <span>{tUi('photoAlbum', lang)}</span>
-          </button>
+                {/* Top-Right: Favorite Pin Toggle (in edit mode) or Stars / SoundCard count */}
+                {editFavorites ? (
+                  <span
+                    className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-xs sm:text-sm font-black shadow ${
+                      isFav ? 'bg-rose-500 text-white' : 'bg-white/90 text-slate-500'
+                    }`}
+                  >
+                    {isFav ? '❤️' : '🤍'}
+                  </span>
+                ) : card.id === 'soundcards' && soundCardCount > 0 ? (
+                  <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-rose-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
+                    🎵 {soundCardCount}
+                  </span>
+                ) : stars > 0 ? (
+                  <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 text-amber-600 font-black text-xs sm:text-sm px-2.5 py-0.5 shadow">
+                    <Star className="w-3.5 h-3.5 fill-yellow-400 text-amber-500" />
+                    {stars}
+                    {isFav && <Heart className="w-3 h-3 fill-rose-500 text-rose-500 ml-0.5" />}
+                  </span>
+                ) : isFav ? (
+                  <span className="absolute top-2.5 right-2.5 rounded-full bg-white/90 px-1.5 py-0.5 text-xs shadow">
+                    ❤️
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        {/* Parent Settings Button */}
+      {/* Slim Sticky Bottom Bar: Selfie Booth & Album (always 1 tap away) */}
+      <div className="w-full flex items-center justify-center sm:justify-between gap-2.5 py-2 shrink-0 border-t border-sky-200/70 bg-sky-50/60 backdrop-blur-sm">
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={() => {
+            if (didScrollRef.current) return;
+            playPop(3);
+            onOpenPhotoBooth();
+          }}
+          className="kid-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm sm:text-base px-4 py-2 border-3 border-pink-600 cursor-pointer"
+        >
+          <Camera className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>{tUi('photoBooth', lang)}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
             if (didScrollRef.current) return;
             playPop(2);
-            onOpenSettings();
+            onOpenPhotoAlbum();
           }}
-          className="kid-btn flex items-center gap-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-4 border-slate-300 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-lg font-black cursor-pointer shrink-0"
-          title={tUi('parentSettings', lang)}
-          aria-label={tUi('parentSettings', lang)}
+          className="kid-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm sm:text-base px-4 py-2 border-3 border-amber-500 cursor-pointer"
         >
-          <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-slate-600 shrink-0" />
-          <span>{tUi('settingsBtn', lang)}</span>
+          <Images className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>{tUi('photoAlbum', lang)}</span>
         </button>
       </div>
     </div>

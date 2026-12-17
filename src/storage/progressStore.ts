@@ -2,6 +2,9 @@ import { Language } from '../i18n/translations';
 
 export type MascotId = 'finny' | 'mimi' | 'pip';
 export type GameId =
+  | 'queueslide'
+  | 'sharepicnic'
+  | 'twinstars'
   | 'numbers'
   | 'colors'
   | 'shapes'
@@ -158,6 +161,9 @@ export interface ProgressState {
   mascot: MascotId;
   totalStars: number;
   starsByGame: Record<GameId, number>;
+  favoriteGames: GameId[];
+  recentGames: GameId[];
+  sharedGoalCelebratedLevel: number;
   avatarDataUrl: string | null;
   memoryPairs: number;
   memoryPreviewSeconds: number;
@@ -186,6 +192,9 @@ export const DEFAULT_PROGRESS: ProgressState = {
   mascot: 'finny',
   totalStars: 0,
   starsByGame: {
+    queueslide: 0,
+    sharepicnic: 0,
+    twinstars: 0,
     numbers: 0,
     colors: 0,
     shapes: 0,
@@ -219,6 +228,9 @@ export const DEFAULT_PROGRESS: ProgressState = {
     singalong: 0,
     talkplace: 0,
   },
+  favoriteGames: [],
+  recentGames: [],
+  sharedGoalCelebratedLevel: 0,
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -238,6 +250,33 @@ export const DEFAULT_PROGRESS: ProgressState = {
   pongAutoBounce: false,
   lastPlayed: Date.now(),
 };
+
+export const VALID_GAME_IDS: GameId[] = Object.keys(DEFAULT_PROGRESS.starsByGame) as GameId[];
+
+const VALID_GAME_ID_SET = new Set<string>(VALID_GAME_IDS);
+
+export function isValidGameId(v: unknown): v is GameId {
+  return typeof v === 'string' && VALID_GAME_ID_SET.has(v);
+}
+
+function normalizeGameIdList(val: unknown, maxLen?: number): GameId[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<GameId>();
+  const out: GameId[] = [];
+  for (const item of val) {
+    if (isValidGameId(item) && !seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+      if (maxLen !== undefined && out.length >= maxLen) break;
+    }
+  }
+  return out;
+}
+
+function normalizeNonNegativeInt(val: unknown, fallback = 0): number {
+  const n = Math.floor(Number(val));
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
 
 const LEGACY_STAR_MAP: Record<string, GameId> = {
   facetwins: 'facematch',
@@ -292,6 +331,9 @@ export function loadProgress(): ProgressState {
     const result: ProgressState = {
       ...DEFAULT_PROGRESS,
       ...parsed,
+      favoriteGames: normalizeGameIdList(parsed.favoriteGames),
+      recentGames: normalizeGameIdList(parsed.recentGames, 4),
+      sharedGoalCelebratedLevel: normalizeNonNegativeInt(parsed.sharedGoalCelebratedLevel, 0),
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
       memoryPreviewSeconds: clampMemoryPreviewSeconds(
         parsed.memoryPreviewSeconds ?? DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -345,6 +387,18 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
   const next: ProgressState = {
     ...current,
     ...patch,
+    favoriteGames:
+      patch.favoriteGames !== undefined
+        ? normalizeGameIdList(patch.favoriteGames)
+        : current.favoriteGames,
+    recentGames:
+      patch.recentGames !== undefined
+        ? normalizeGameIdList(patch.recentGames, 4)
+        : current.recentGames,
+    sharedGoalCelebratedLevel:
+      patch.sharedGoalCelebratedLevel !== undefined
+        ? normalizeNonNegativeInt(patch.sharedGoalCelebratedLevel, current.sharedGoalCelebratedLevel)
+        : current.sharedGoalCelebratedLevel,
     memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
     memoryPreviewSeconds: clampMemoryPreviewSeconds(
       patch.memoryPreviewSeconds ?? current.memoryPreviewSeconds,
@@ -396,6 +450,21 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
   return next;
 }
 
+export function recordRecentGame(game: GameId): ProgressState {
+  const current = loadProgress();
+  const nextRecent = [game, ...current.recentGames.filter((id) => id !== game)].slice(0, 4);
+  return updateProgress({ recentGames: nextRecent });
+}
+
+export function toggleFavoriteGame(game: GameId): ProgressState {
+  const current = loadProgress();
+  const exists = current.favoriteGames.includes(game);
+  const nextFavs = exists
+    ? current.favoriteGames.filter((id) => id !== game)
+    : [...current.favoriteGames, game];
+  return updateProgress({ favoriteGames: nextFavs });
+}
+
 export function addStars(game: GameId, amount = 1): ProgressState {
   const current = loadProgress();
   const next: ProgressState = {
@@ -420,6 +489,10 @@ export function resetProgress(): ProgressState {
   }
   const fresh: ProgressState = {
     ...DEFAULT_PROGRESS,
+    starsByGame: { ...DEFAULT_PROGRESS.starsByGame },
+    favoriteGames: [],
+    recentGames: [],
+    sharedGoalCelebratedLevel: 0,
     language: loadProgress().language,
     lastPlayed: Date.now(),
   };

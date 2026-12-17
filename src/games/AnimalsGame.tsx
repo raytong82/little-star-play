@@ -6,6 +6,8 @@ import { VoiceClipId, tUi, tVoice } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { TryAgainBanner } from '../components/TryAgainBanner';
+import { TurnTakingBar, TwinPlayer, getTurnBgClass } from '../components/TurnTakingBar';
 import { AnimalMotionInfo, AnimalMotionStage } from '../components/AnimalMotionStage';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
 import {
@@ -18,6 +20,7 @@ import {
 
 interface AnimalsGameProps {
   mascot: MascotId;
+  turnMode?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -137,8 +140,6 @@ const ANIMALS: AnimalDef[] = [
   },
 ];
 
-const TOTAL_ROUNDS = 5;
-
 function makeQuizRound(prevId?: string) {
   const pool = ANIMALS.filter((a) => a.id !== prevId);
   const target = pool[Math.floor(Math.random() * pool.length)];
@@ -151,12 +152,13 @@ function makeQuizRound(prevId?: string) {
 
 export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   mascot,
+  turnMode = false,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
 }) => {
-  const { lang, setCurrentPrompt } = useLanguage();
-  // Default directly to Listen & Find mode!
+  const totalRounds = turnMode ? 6 : 5;
+  const { lang, muted, setCurrentPrompt } = useLanguage();
   const [mode, setMode] = useState<'quiz' | 'explore'>('quiz');
   const [bouncingId, setBouncingId] = useState<string | null>(null);
   const [roundIdx, setRoundIdx] = useState(0);
@@ -169,9 +171,15 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const [showcaseAnimal, setShowcaseAnimal] = useState<AnimalDef | null>(null);
   const [completed, setCompleted] = useState(false);
 
+  const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
+  const [pinkStars, setPinkStars] = useState(0);
+  const [blueStars, setBlueStars] = useState(0);
+  const [cheerCount, setCheerCount] = useState(0);
+
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
   const feedbackTokenRef = useRef(0);
+  const wrongTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     langRef.current = lang;
@@ -182,25 +190,39 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     return () => {
       mountedRef.current = false;
       feedbackTokenRef.current++;
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+      }
       stopAnimalAudio();
     };
   }, []);
 
-  const playTargetAnimalSound = useCallback(async (animal: AnimalDef, withPrompt: boolean) => {
-    setIsPlayingSound(true);
-    if (withPrompt) {
-      await playVoice('q_animal_sound', langRef.current);
-      if (!mountedRef.current) return;
-    }
-    await playAudioFile(animal.realSoundUrl, 2800);
-    if (mountedRef.current) {
-      setIsPlayingSound(false);
-    }
-  }, []);
+  const playTargetAnimalSound = useCallback(
+    async (animal: AnimalDef, withPrompt: boolean, turnCue?: TwinPlayer) => {
+      setIsPlayingSound(true);
+      if (turnCue) {
+        await playVoice(turnCue === 'pink' ? 'turn_pink' : 'turn_blue', langRef.current);
+        if (!mountedRef.current) return;
+      }
+      if (withPrompt) {
+        await playVoice('q_animal_sound', langRef.current);
+        if (!mountedRef.current) return;
+      }
+      await playAudioFile(animal.realSoundUrl, 2800);
+      if (mountedRef.current) {
+        setIsPlayingSound(false);
+      }
+    },
+    [],
+  );
 
   const startQuizRound = useCallback(
-    (prevId?: string) => {
+    (nextPlayer: TwinPlayer, isTurnMode: boolean, prevId?: string) => {
       feedbackTokenRef.current++;
+      if (wrongTimerRef.current !== null) {
+        window.clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const next = makeQuizRound(prevId);
       setQuiz(next);
       setMood('idle');
@@ -209,24 +231,33 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       setLocked(false);
       setShowcaseAnimal(null);
       setCurrentPrompt('q_animal_sound');
-      playTargetAnimalSound(next.target, true);
+      playTargetAnimalSound(next.target, true, isTurnMode ? nextPlayer : undefined);
     },
     [playTargetAnimalSound, setCurrentPrompt],
   );
 
   useEffect(() => {
     feedbackTokenRef.current++;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     setWrongId(null);
     setMissCount(0);
+    setRoundIdx(0);
+    setCompleted(false);
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setBlueStars(0);
+    setCheerCount(0);
     if (mode === 'quiz') {
-      setCurrentPrompt('q_animal_sound');
-      playTargetAnimalSound(quiz.target, true);
+      startQuizRound('pink', turnMode);
     } else {
       stopAnimalAudio();
       setCurrentPrompt(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, turnMode]);
 
   const handleExploreTap = async (animal: AnimalDef) => {
     playPop(2);
@@ -239,6 +270,10 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
   const handleQuizTap = async (animal: AnimalDef) => {
     if (locked) return;
+    if (wrongTimerRef.current !== null) {
+      window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     if (animal.id === quiz.target.id) {
       feedbackTokenRef.current++;
       setLocked(true);
@@ -246,9 +281,12 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       setMood('cheer');
       playSuccessChime();
       onEarnStar();
+      if (turnMode) {
+        if (activePlayer === 'pink') setPinkStars((s) => s + 1);
+        else setBlueStars((s) => s + 1);
+      }
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
 
-      // Launch the short animated motion showcase with real animal sound + voice!
       setShowcaseAnimal(animal);
       await playRandomPraise(langRef.current);
       if (!mountedRef.current) return;
@@ -261,11 +299,17 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       if (!mountedRef.current) return;
 
       setShowcaseAnimal(null);
-      if (roundIdx + 1 >= TOTAL_ROUNDS) {
+      if (roundIdx + 1 >= totalRounds) {
         setCompleted(true);
       } else {
+        const nextPlayer: TwinPlayer = turnMode
+          ? activePlayer === 'pink'
+            ? 'blue'
+            : 'pink'
+          : 'pink';
         setRoundIdx((r) => r + 1);
-        startQuizRound(animal.id);
+        setActivePlayer(nextPlayer);
+        startQuizRound(nextPlayer, turnMode, animal.id);
       }
     } else {
       const myToken = ++feedbackTokenRef.current;
@@ -273,11 +317,14 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       setWrongId(animal.id);
       setMood('encourage');
       playGentleTryAgain();
+      wrongTimerRef.current = window.setTimeout(() => {
+        wrongTimerRef.current = null;
+        if (!mountedRef.current || feedbackTokenRef.current !== myToken) return;
+        setWrongId(null);
+        setMood('idle');
+      }, 1600);
       await playVoiceSequence([animal.thatClip, 'listen_again_prompt'], langRef.current);
       if (!mountedRef.current || feedbackTokenRef.current !== myToken) return;
-      setWrongId(null);
-      setMood('idle');
-      // Replay the real target animal sound so the child can listen again!
       playTargetAnimalSound(quiz.target, false);
     }
   };
@@ -285,134 +332,185 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const handlePlayAgain = () => {
     setCompleted(false);
     setRoundIdx(0);
-    startQuizRound();
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setBlueStars(0);
+    setCheerCount(0);
+    startQuizRound('pink', turnMode);
   };
 
+  const wrongAnimal = wrongId ? ANIMALS.find((a) => a.id === wrongId) : null;
+  const wrongDetail = wrongAnimal ? tVoice(wrongAnimal.thatClip, lang) : null;
+  const showVisualClue = muted || missCount >= 1;
+
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto px-4 py-3 sm:py-4">
-      {/* Mode Switcher: Listen & Find (Default) vs Explore */}
-      <div className="flex items-center gap-2 bg-white/90 p-1.5 rounded-3xl border-4 border-orange-200 shadow-sm shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            playPop(2);
-            setRoundIdx(0);
-            setCompleted(false);
-            setMode('quiz');
-          }}
-          className={`px-4 py-1.5 sm:px-5 sm:py-2 rounded-2xl font-black text-base sm:text-lg transition-all cursor-pointer ${
-            mode === 'quiz' ? 'bg-pink-500 text-white shadow' : 'text-pink-800'
-          }`}
-        >
-          🔊 {tUi('quizMode', lang)}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            playPop(1);
-            setMode('explore');
-          }}
-          className={`px-4 py-1.5 sm:px-5 sm:py-2 rounded-2xl font-black text-base sm:text-lg transition-all cursor-pointer ${
-            mode === 'explore' ? 'bg-orange-400 text-white shadow' : 'text-orange-800'
-          }`}
-        >
-          🐾 {tUi('exploreMode', lang)}
-        </button>
-      </div>
-
-      {mode === 'explore' ? (
-        <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-4 sm:grid-cols-4 sm:grid-rows-2 gap-2 sm:gap-4 w-full my-1.5">
-          {ANIMALS.map((animal) => (
-            <button
-              key={animal.id}
-              type="button"
-              onClick={() => handleExploreTap(animal)}
-              className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-40 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
-                bouncingId === animal.id ? 'animate-cheer ring-4 ring-amber-400' : ''
-              }`}
-            >
-              <span className="text-4xl sm:text-6xl leading-none">{animal.emoji}</span>
-            </button>
-          ))}
+    <div
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2 sm:py-3.5 transition-colors ${
+        turnMode && mode === 'quiz' ? getTurnBgClass(activePlayer) : ''
+      }`}
+    >
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-1.5">
+        {/* Mode Switcher: Listen & Find (Default) vs Explore */}
+        <div className="flex items-center gap-2 bg-white/90 p-1.5 rounded-3xl border-4 border-orange-200 shadow-sm shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playPop(2);
+              setRoundIdx(0);
+              setCompleted(false);
+              setMode('quiz');
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 sm:px-5 sm:py-2 rounded-2xl font-black text-sm sm:text-lg transition-all cursor-pointer ${
+              mode === 'quiz' ? 'bg-pink-500 text-white shadow' : 'text-pink-800'
+            }`}
+          >
+            <span className="text-xl sm:text-2xl">🔊</span>
+            <span>{tUi('quizMode', lang)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playPop(1);
+              setMode('explore');
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 sm:px-5 sm:py-2 rounded-2xl font-black text-sm sm:text-lg transition-all cursor-pointer ${
+              mode === 'explore' ? 'bg-orange-400 text-white shadow' : 'text-orange-800'
+            }`}
+          >
+            <span className="text-xl sm:text-2xl">🐾</span>
+            <span>{tUi('exploreMode', lang)}</span>
+          </button>
         </div>
-      ) : (
-        <>
-          {/* Progress dots */}
-          <div className="flex items-center gap-2 mt-1 shrink-0">
-            {Array.from({ length: TOTAL_ROUNDS }).map((_, i) => (
-              <div
-                key={i}
-                className={`h-3 sm:h-3.5 rounded-full transition-all ${
-                  i < roundIdx
-                    ? 'w-7 sm:w-8 bg-amber-400'
-                    : i === roundIdx
-                      ? 'w-9 sm:w-10 bg-orange-500'
-                      : 'w-3 sm:w-3.5 bg-orange-200'
-                }`}
-              />
-            ))}
-          </div>
 
-          {/* Big Listen-to-Animal-Sound Card */}
-          <div className="flex items-center gap-3 sm:gap-5 bg-white/95 rounded-3xl px-4 py-2 sm:py-3 shadow-md border-4 border-orange-200 mt-1 shrink-0">
-            <MascotSvg id={mascot} mood={mood} size={66} className="w-14 h-14 sm:w-[74px] sm:h-[74px]" />
-            <div className="flex flex-col items-start gap-1.5">
-              <span className="text-sm sm:text-xl font-black text-orange-950">
-                {tVoice('q_animal_sound', lang)}
-              </span>
+        {mode === 'explore' ? (
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-4 sm:grid-cols-4 sm:grid-rows-2 gap-2.5 sm:gap-4 w-full my-1">
+            {ANIMALS.map((animal) => (
               <button
+                key={animal.id}
                 type="button"
-                onClick={() => playTargetAnimalSound(quiz.target, false)}
-                className={`kid-btn flex items-center gap-2 rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 font-black text-sm sm:text-lg border-2 cursor-pointer ${
-                  isPlayingSound
-                    ? 'bg-amber-400 border-amber-500 text-amber-950 animate-pulse'
-                    : 'bg-sky-500 border-sky-600 text-white'
+                onClick={() => handleExploreTap(animal)}
+                className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-44 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
+                  bouncingId === animal.id ? 'animate-cheer ring-4 ring-amber-400' : ''
                 }`}
               >
-                <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
-                <span>{tUi('listenAgain', lang)}</span>
+                <span className="text-5xl sm:text-7xl leading-none">{animal.emoji}</span>
               </button>
-            </div>
+            ))}
           </div>
-
-          {/* 4 Big Animal Choice Cards */}
-          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-5 w-full max-w-xl my-1.5">
-            {quiz.options.map((animal) => {
-              const isWrong = wrongId === animal.id;
-              const showHint = !locked && missCount >= 2 && animal.id === quiz.target.id;
-              return (
-                <button
-                  key={animal.id}
-                  type="button"
-                  onClick={() => handleQuizTap(animal)}
-                  className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-44 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
-                    isWrong
-                      ? 'animate-wiggle ring-4 ring-amber-400'
-                      : showHint
-                        ? 'ring-4 ring-emerald-400 animate-pulse'
-                        : ''
+        ) : (
+          <>
+            {/* Progress dots */}
+            <div className="flex items-center gap-2 shrink-0">
+              {Array.from({ length: totalRounds }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-3 sm:h-3.5 rounded-full transition-all ${
+                    i < roundIdx
+                      ? 'w-7 sm:w-8 bg-amber-400'
+                      : i === roundIdx
+                        ? 'w-9 sm:w-10 bg-orange-500'
+                        : 'w-3 sm:w-3.5 bg-orange-200'
                   }`}
-                >
-                  <span className="text-5xl sm:text-7xl leading-none">{animal.emoji}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
+                />
+              ))}
+            </div>
 
-      {/* End-of-Round Short Animated Motion Showcase */}
-      {showcaseAnimal && <AnimalMotionStage animal={showcaseAnimal} lang={lang} />}
+            {turnMode && (
+              <TurnTakingBar
+                activePlayer={activePlayer}
+                pinkStars={pinkStars}
+                blueStars={blueStars}
+                cheerCount={cheerCount}
+                canSwap={roundIdx === 0 && !locked}
+                onCheer={() => setCheerCount((c) => c + 1)}
+                onSwapStarter={() => {
+                  const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+                  setActivePlayer(swapped);
+                  playTargetAnimalSound(quiz.target, true, swapped);
+                }}
+              />
+            )}
 
-      {completed && (
-        <RoundCompleteOverlay
-          mascot={mascot}
-          starsEarned={TOTAL_ROUNDS}
-          onPlayAgain={handlePlayAgain}
-          onOpenPhotoBooth={onOpenPhotoBooth}
-          onGoHome={onGoHome}
-        />
-      )}
+            {/* Big Listen-to-Animal-Sound Card + Visual Onomatopoeia / Habitat Clue */}
+            <div className="flex items-center gap-3 sm:gap-5 bg-white/95 rounded-3xl px-4 py-2 sm:py-2.5 shadow-md border-4 border-orange-200 shrink-0">
+              <MascotSvg id={mascot} mood={mood} size={64} className="w-14 h-14 sm:w-[70px] sm:h-[70px]" />
+              <div className="flex flex-col items-start gap-1">
+                <span className="text-sm sm:text-xl font-black text-orange-950">
+                  {tVoice('q_animal_sound', lang)}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => playTargetAnimalSound(quiz.target, false)}
+                    className={`kid-btn flex items-center gap-1.5 rounded-2xl px-3 py-1 sm:px-4 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer ${
+                      isPlayingSound
+                        ? 'bg-amber-400 border-amber-500 text-amber-950 animate-pulse'
+                        : 'bg-sky-500 border-sky-600 text-white'
+                    }`}
+                  >
+                    <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>{tUi('listenAgain', lang)}</span>
+                  </button>
+
+                  {showVisualClue && (
+                    <span
+                      data-testid="animal-visual-clue"
+                      className="inline-flex items-center gap-1 rounded-2xl bg-amber-100 border-2 border-amber-300 px-2.5 py-1 text-xs sm:text-base font-black text-amber-900"
+                    >
+                      <span>💬 {quiz.target.onomatopoeia[lang]}</span>
+                      {missCount >= 1 && <span>{quiz.target.props.join(' ')}</span>}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <TryAgainBanner visible={wrongId !== null} detailText={wrongDetail} />
+
+            {/* 4 Big Animal Choice Cards */}
+            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-5 w-full max-w-xl my-1">
+              {quiz.options.map((animal) => {
+                const isWrong = wrongId === animal.id;
+                const showHint = !locked && missCount >= 2 && animal.id === quiz.target.id;
+                return (
+                  <button
+                    key={animal.id}
+                    type="button"
+                    onClick={() => handleQuizTap(animal)}
+                    className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-48 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
+                      isWrong
+                        ? 'animate-wiggle ring-4 ring-amber-400'
+                        : showHint
+                          ? 'ring-4 ring-emerald-400 animate-pulse'
+                          : ''
+                    }`}
+                  >
+                    <span className="text-6xl sm:text-8xl leading-none">{animal.emoji}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* End-of-Round Short Animated Motion Showcase */}
+        {showcaseAnimal && <AnimalMotionStage animal={showcaseAnimal} lang={lang} />}
+
+        {completed && (
+          <RoundCompleteOverlay
+            mascot={mascot}
+            starsEarned={totalRounds}
+            subtitle={
+              turnMode
+                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                : undefined
+            }
+            onPlayAgain={handlePlayAgain}
+            onOpenPhotoBooth={onOpenPhotoBooth}
+            onGoHome={onGoHome}
+          />
+        )}
+      </div>
     </div>
   );
 };

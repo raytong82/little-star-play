@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  CATEGORY_TABS,
+  GAME_CATALOG,
+  getRequiredSensors,
+  getTodaysPicks,
+} from '../data/gameCatalog';
+import {
+  DEFAULT_PROGRESS,
+  VALID_GAME_IDS,
+  addStars,
+  loadProgress,
+  recordRecentGame,
+  resetProgress,
+  toggleFavoriteGame,
+} from '../storage/progressStore';
+import { makeNumberRound } from '../games/NumbersGame';
+import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
+
+describe('GAME_CATALOG & Sensor integrity', () => {
+  it('covers every GameId in DEFAULT_PROGRESS.starsByGame with no duplicates', () => {
+    expect(GAME_CATALOG.length).toBe(35);
+    const catalogIds = GAME_CATALOG.map((c) => c.id);
+    const uniqueIds = new Set(catalogIds);
+    expect(uniqueIds.size).toBe(GAME_CATALOG.length);
+    expect(uniqueIds.size).toBe(VALID_GAME_IDS.length);
+    for (const id of VALID_GAME_IDS) {
+      expect(uniqueIds.has(id)).toBe(true);
+    }
+  });
+
+  it('keeps the touch (No Camera) category 100% free of camera/mic games', () => {
+    const touchGames = GAME_CATALOG.filter((c) => c.categories.includes('touch'));
+    expect(touchGames.length).toBeGreaterThan(0);
+    for (const game of touchGames) {
+      expect(game.sensors).toEqual([]);
+    }
+  });
+
+  it('properly tags mic games and excludes magicblow from 1P camera tab', () => {
+    const singalong = GAME_CATALOG.find((c) => c.id === 'singalong');
+    const magicblow = GAME_CATALOG.find((c) => c.id === 'magicblow');
+    expect(singalong?.sensors).toEqual(['mic']);
+    expect(magicblow?.sensors).toEqual(['mic']);
+    expect(magicblow?.categories).not.toContain('1p');
+    expect(getRequiredSensors('magicblow', '1p')).toEqual(['mic']);
+    expect(getRequiredSensors('magicblow', '2p')).toEqual(['camera', 'mic']);
+  });
+
+  it('has deterministic daily picks with 3 distinct games', () => {
+    const picksA = getTodaysPicks(new Date('2026-12-17T12:00:00Z'));
+    const picksB = getTodaysPicks(new Date('2026-12-17T23:00:00Z'));
+    expect(picksA).toHaveLength(3);
+    expect(picksA.map((p) => p.id)).toEqual(picksB.map((p) => p.id));
+    expect(new Set(picksA.map((p) => p.id)).size).toBe(3);
+    expect(CATEGORY_TABS.length).toBe(6);
+  });
+});
+
+describe('Quiz difficulty calibration', () => {
+  it('makeNumberRound always creates 3 unique options strictly within ±2 of target', () => {
+    for (let roundIdx = 0; roundIdx < 5; roundIdx++) {
+      for (let i = 0; i < 40; i++) {
+        const round = makeNumberRound(roundIdx);
+        expect(round.options).toHaveLength(3);
+        expect(new Set(round.options).size).toBe(3);
+        expect(round.options).toContain(round.target);
+        for (const opt of round.options) {
+          expect(Math.abs(opt - round.target)).toBeLessThanOrEqual(2);
+          expect(opt).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('makeColorRound avoids confusable pairs on early rounds (0..2)', () => {
+    for (let roundIdx = 0; roundIdx <= 2; roundIdx++) {
+      for (let i = 0; i < 40; i++) {
+        const round = makeColorRound(roundIdx);
+        const ids = new Set(round.options.map((o) => o.id));
+        expect(ids.size).toBe(4);
+        for (const [a, b] of CONFUSABLE_COLOR_PAIRS) {
+          expect(ids.has(a) && ids.has(b)).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe('progressStore persistence helpers', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('records recent games up to 4 unique entries newest-first', () => {
+    recordRecentGame('numbers');
+    recordRecentGame('colors');
+    recordRecentGame('queueslide');
+    recordRecentGame('sharepicnic');
+    recordRecentGame('numbers');
+    recordRecentGame('twinstars');
+
+    const state = loadProgress();
+    expect(state.recentGames).toEqual(['twinstars', 'numbers', 'sharepicnic', 'queueslide']);
+  });
+
+  it('toggles favorites and tracks stars', () => {
+    let state = toggleFavoriteGame('queueslide');
+    expect(state.favoriteGames).toEqual(['queueslide']);
+    state = toggleFavoriteGame('sharepicnic');
+    expect(state.favoriteGames).toEqual(['queueslide', 'sharepicnic']);
+    state = toggleFavoriteGame('queueslide');
+    expect(state.favoriteGames).toEqual(['sharepicnic']);
+
+    state = addStars('twinstars', 3);
+    expect(state.totalStars).toBe(3);
+    expect(state.starsByGame.twinstars).toBe(3);
+
+    const reset = resetProgress();
+    expect(reset.totalStars).toBe(0);
+    expect(reset.favoriteGames).toEqual([]);
+    expect(reset.recentGames).toEqual([]);
+    expect(reset.sharedGoalCelebratedLevel).toBe(0);
+    expect(Object.keys(reset.starsByGame).length).toBe(
+      Object.keys(DEFAULT_PROGRESS.starsByGame).length,
+    );
+  });
+});
