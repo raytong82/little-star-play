@@ -85,13 +85,15 @@ describe('App smoke & turn-taking integration tests', () => {
     fireEvent.pointerDown(screen.getByTestId('queue-action-pink'));
 
     // Waiting sister cheer works smoothly
-    const cheerBlue = screen.getByTestId('queue-cheer-blue');
-    fireEvent.pointerDown(cheerBlue);
+    const cheerYellow = screen.getByTestId('queue-cheer-yellow');
+    expect(screen.getAllByText(/粉紅禧禧/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/黃色悅悅/).length).toBeGreaterThan(0);
+    fireEvent.pointerDown(cheerYellow);
 
-    // Queue rotates to blue sister after celebration delay
+    // Queue rotates to yellow sister after celebration delay
     await waitFor(
       () => {
-        expect(screen.getByTestId('queue-spot-1').getAttribute('data-player')).toBe('blue');
+        expect(screen.getByTestId('queue-spot-1').getAttribute('data-player')).toBe('yellow');
       },
       { timeout: 2500 },
     );
@@ -103,10 +105,12 @@ describe('App smoke & turn-taking integration tests', () => {
 
     fireEvent.click(screen.getByTestId('game-card-sharepicnic'));
     const pinkPlate = await screen.findByTestId('picnic-plate-pink');
-    const bluePlate = screen.getByTestId('picnic-plate-blue');
+    const yellowPlate = screen.getByTestId('picnic-plate-yellow');
+    expect(screen.getAllByText(/粉紅禧禧/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/黃色悅悅/).length).toBeGreaterThan(0);
 
     fireEvent.pointerDown(pinkPlate);
-    fireEvent.pointerDown(bluePlate);
+    fireEvent.pointerDown(yellowPlate);
 
     const cheersBtn = await screen.findByTestId('picnic-cheers-btn');
     fireEvent.pointerDown(cheersBtn);

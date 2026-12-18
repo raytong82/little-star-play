@@ -41,9 +41,9 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
   const [roundIdx, setRoundIdx] = useState(0);
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkCount, setPinkCount] = useState(0);
-  const [blueCount, setBlueCount] = useState(0);
+  const [yellowCount, setYellowCount] = useState(0);
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
   const [mood, setMood] = useState<MascotMood>('happy');
   const [fullPlateShake, setFullPlateShake] = useState<TwinPlayer | null>(null);
@@ -70,14 +70,14 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
 
   const currentRound = PICNIC_ROUNDS[roundIdx];
   const targetPerSister = currentRound.total / 2;
-  const remaining = currentRound.total - pinkCount - blueCount;
+  const remaining = currentRound.total - pinkCount - yellowCount;
   const isEqualReady =
-    pinkCount === targetPerSister && blueCount === targetPerSister && remaining === 0;
+    pinkCount === targetPerSister && yellowCount === targetPerSister && remaining === 0;
 
   const handleTapPlate = (plateSide: TwinPlayer) => {
     if (isEqualReady || feasting) return;
 
-    const currentPlateCount = plateSide === 'pink' ? pinkCount : blueCount;
+    const currentPlateCount = plateSide === 'pink' ? pinkCount : yellowCount;
     if (currentPlateCount >= targetPerSister) {
       playGentleTryAgain();
       setMood('encourage');
@@ -96,29 +96,29 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
     playPop(3);
     setFullPlateShake(null);
     const nextPink = plateSide === 'pink' ? pinkCount + 1 : pinkCount;
-    const nextBlue = plateSide === 'blue' ? blueCount + 1 : blueCount;
+    const nextYellow = plateSide === 'yellow' ? yellowCount + 1 : yellowCount;
     setPinkCount(nextPink);
-    setBlueCount(nextBlue);
+    setYellowCount(nextYellow);
 
     // Extra celebration when giving to the other sister!
-    const gaveToSister = plateSide !== activePlayer;
-    if (gaveToSister) {
+    const gaveToOther = plateSide !== activePlayer;
+    if (gaveToOther) {
       setThankHeartSide(plateSide);
       window.setTimeout(() => {
         setThankHeartSide((curr) => (curr === plateSide ? null : curr));
       }, 800);
     }
 
-    if (nextPink === targetPerSister && nextBlue === targetPerSister) {
+    if (nextPink === targetPerSister && nextYellow === targetPerSister) {
       setMood('cheer');
       speak('share_equal_yay', false);
       confetti({ particleCount: 40, spread: 60, origin: { y: 0.6 } });
     } else {
       setMood('happy');
-      if (gaveToSister) {
+      if (gaveToOther) {
         speak('share_thank_you', false);
       }
-      setActivePlayer((p) => (p === 'pink' ? 'blue' : 'pink'));
+      setActivePlayer((p) => (p === 'pink' ? 'yellow' : 'pink'));
     }
   };
 
@@ -128,7 +128,7 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
     playSuccessChime();
     onEarnStar();
     setPinkStars((s) => s + 1);
-    setBlueStars((s) => s + 1);
+    setYellowStars((s) => s + 1);
     confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } });
     playRandomPraise(langRef.current);
 
@@ -139,10 +139,10 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
       } else {
         setRoundIdx((r) => r + 1);
         setPinkCount(0);
-        setBlueCount(0);
+        setYellowCount(0);
         setFeasting(false);
         setMood('happy');
-        setActivePlayer((r) => (r === 'pink' ? 'blue' : 'pink'));
+        setActivePlayer((r) => (r === 'pink' ? 'yellow' : 'pink'));
       }
     }, 1200);
   };
@@ -151,9 +151,9 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
     setCompleted(false);
     setRoundIdx(0);
     setPinkCount(0);
-    setBlueCount(0);
+    setYellowCount(0);
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     setFeasting(false);
     setActivePlayer('pink');
@@ -162,7 +162,7 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
 
   const renderPlate = (side: TwinPlayer) => {
     const isPink = side === 'pink';
-    const count = isPink ? pinkCount : blueCount;
+    const count = isPink ? pinkCount : yellowCount;
     const isShaking = fullPlateShake === side;
     const isThanked = thankHeartSide === side;
 
@@ -174,30 +174,34 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
           e.stopPropagation();
           handleTapPlate(side);
         }}
-        className={`kid-btn relative flex flex-col items-center justify-between gap-2 rounded-[2.25rem] border-4 p-3 sm:p-5 h-full min-h-[165px] cursor-pointer transition-all ${
+        className={`kid-btn relative flex flex-col items-center justify-around gap-2 rounded-[2.25rem] border-4 p-3 portrait:p-4 sm:p-5 h-full min-h-[190px] portrait:min-h-[260px] cursor-pointer transition-all ${
           isShaking
             ? 'animate-wiggle bg-amber-50 border-amber-400'
             : isEqualReady
               ? 'bg-emerald-50 border-emerald-400 ring-4 ring-emerald-300/70'
               : isPink
                 ? 'bg-pink-50/95 hover:bg-pink-100/80 border-pink-300'
-                : 'bg-sky-50/95 hover:bg-sky-100/80 border-sky-300'
+                : 'bg-yellow-50/95 hover:bg-yellow-100/80 border-amber-300'
         }`}
       >
         {isThanked && (
-          <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-rose-500 text-white px-2.5 py-0.5 text-xs font-black shadow animate-bounce">
-            💛 Thank you!
+          <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-rose-500 text-white px-2.5 py-0.5 text-xs font-black shadow animate-bounce whitespace-nowrap">
+            💖 {tUi('picnicThankYouBadge', lang)}
           </span>
         )}
 
-        <div className={`font-black text-sm sm:text-xl ${isPink ? 'text-pink-800' : 'text-sky-800'}`}>
-          {isPink ? `🩷 ${tUi('picnicPinkPlate', lang)}` : `💙 ${tUi('picnicBluePlate', lang)}`}
+        <div
+          className={`font-black text-sm sm:text-xl whitespace-nowrap ${
+            isPink ? 'text-pink-800' : 'text-amber-900'
+          }`}
+        >
+          {isPink ? `🩷 ${tUi('picnicPinkPlate', lang)}` : `💛 ${tUi('picnicYellowPlate', lang)}`}
         </div>
 
         {/* Visual circular plate with exact target slots so equal share is obvious */}
         <div
-          className={`flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full max-w-[190px] aspect-square max-h-40 rounded-full bg-white border-4 shadow-inner p-3 ${
-            isPink ? 'border-pink-200' : 'border-sky-200'
+          className={`flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full max-w-[165px] portrait:max-w-[240px] sm:max-w-[260px] aspect-square rounded-full bg-white border-4 shadow-inner p-3 ${
+            isPink ? 'border-pink-200' : 'border-yellow-300'
           }`}
         >
           {Array.from({ length: targetPerSister }).map((_, slotIdx) => {
@@ -205,7 +209,7 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
             return (
               <span
                 key={slotIdx}
-                className={`flex items-center justify-center w-11 h-11 sm:w-14 sm:h-14 rounded-full text-3xl sm:text-4xl transition-all ${
+                className={`flex items-center justify-center w-12 h-12 portrait:w-14 portrait:h-14 sm:w-16 sm:h-16 rounded-full text-3xl portrait:text-4xl sm:text-5xl transition-all ${
                   filled
                     ? feasting
                       ? 'animate-bounce scale-110'
@@ -228,11 +232,11 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-5 py-2.5 sm:py-4 transition-colors ${getTurnBgClass(
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-5 py-2 sm:py-3.5 transition-colors ${getTurnBgClass(
         activePlayer,
       )}`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Progress bar */}
         <div className="flex items-center gap-2 shrink-0">
           {PICNIC_ROUNDS.map((_, i) => (
@@ -252,14 +256,14 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
         <TurnTakingBar
           activePlayer={activePlayer}
           pinkStars={pinkStars}
-          blueStars={blueStars}
+          yellowStars={yellowStars}
           cheerCount={cheerCount}
-          canSwap={roundIdx === 0 && pinkCount === 0 && blueCount === 0}
+          canSwap={roundIdx === 0 && pinkCount === 0 && yellowCount === 0}
           onCheer={() => setCheerCount((c) => c + 1)}
           onSwapStarter={() => {
-            const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+            const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
             setActivePlayer(swapped);
-            speak(swapped === 'pink' ? 'turn_pink' : 'turn_blue', false);
+            speak(swapped === 'pink' ? 'turn_pink' : 'turn_yellow', false);
           }}
         />
 
@@ -311,13 +315,13 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
 
         <TryAgainBanner
           visible={fullPlateShake !== null}
-          detailText={lang === 'yue' ? '分一個俾另一邊啦！' : 'Share one with sister!'}
+          detailText={lang === 'yue' ? '分一個俾另一邊啦！' : 'Share with the other plate!'}
         />
 
-        {/* Two Big Plates: Left Pink, Right Blue */}
-        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-6 w-full max-w-2xl pb-1">
+        {/* Two Big Plates: Left Pink, Right Yellow */}
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-6 w-full max-w-3xl pb-1">
           {renderPlate('pink')}
-          {renderPlate('blue')}
+          {renderPlate('yellow')}
         </div>
 
         {completed && (
@@ -325,7 +329,7 @@ export const SharePicnicGame: React.FC<SharePicnicGameProps> = ({
             mascot={mascot}
             starsEarned={PICNIC_ROUNDS.length}
             title={tUi('picnicDoneTitle', lang)}
-            subtitle={`🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`}
+            subtitle={`🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`}
             onPlayAgain={handlePlayAgain}
             onOpenPhotoBooth={onOpenPhotoBooth}
             onGoHome={onGoHome}

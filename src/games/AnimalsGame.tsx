@@ -173,7 +173,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
 
   const mountedRef = useRef(true);
@@ -201,7 +201,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     async (animal: AnimalDef, withPrompt: boolean, turnCue?: TwinPlayer) => {
       setIsPlayingSound(true);
       if (turnCue) {
-        await playVoice(turnCue === 'pink' ? 'turn_pink' : 'turn_blue', langRef.current);
+        await playVoice(turnCue === 'pink' ? 'turn_pink' : 'turn_yellow', langRef.current);
         if (!mountedRef.current) return;
       }
       if (withPrompt) {
@@ -248,7 +248,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     if (mode === 'quiz') {
       startQuizRound('pink', turnMode);
@@ -283,7 +283,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       onEarnStar();
       if (turnMode) {
         if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-        else setBlueStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
       }
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
 
@@ -304,7 +304,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       } else {
         const nextPlayer: TwinPlayer = turnMode
           ? activePlayer === 'pink'
-            ? 'blue'
+            ? 'yellow'
             : 'pink'
           : 'pink';
         setRoundIdx((r) => r + 1);
@@ -334,7 +334,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     setRoundIdx(0);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startQuizRound('pink', turnMode);
   };
@@ -349,7 +349,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
         turnMode && mode === 'quiz' ? getTurnBgClass(activePlayer) : ''
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-1.5">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-1.5 portrait:gap-2.5">
         {/* Mode Switcher: Listen & Find (Default) vs Explore */}
         <div className="flex items-center gap-2 bg-white/90 p-1.5 rounded-3xl border-4 border-orange-200 shadow-sm shrink-0">
           <button
@@ -389,11 +389,11 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                 key={animal.id}
                 type="button"
                 onClick={() => handleExploreTap(animal)}
-                className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-44 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
+                className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-56 portrait:max-h-64 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                   bouncingId === animal.id ? 'animate-cheer ring-4 ring-amber-400' : ''
                 }`}
               >
-                <span className="text-5xl sm:text-7xl leading-none">{animal.emoji}</span>
+                <span className="text-5xl portrait:text-6xl sm:text-7xl leading-none">{animal.emoji}</span>
               </button>
             ))}
           </div>
@@ -419,12 +419,12 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
               <TurnTakingBar
                 activePlayer={activePlayer}
                 pinkStars={pinkStars}
-                blueStars={blueStars}
+                yellowStars={yellowStars}
                 cheerCount={cheerCount}
                 canSwap={roundIdx === 0 && !locked}
                 onCheer={() => setCheerCount((c) => c + 1)}
                 onSwapStarter={() => {
-                  const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+                  const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
                   setActivePlayer(swapped);
                   playTargetAnimalSound(quiz.target, true, swapped);
                 }}
@@ -468,7 +468,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
             <TryAgainBanner visible={wrongId !== null} detailText={wrongDetail} />
 
             {/* 4 Big Animal Choice Cards */}
-            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-5 w-full max-w-xl my-1">
+            <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-5 w-full max-w-2xl my-1">
               {quiz.options.map((animal) => {
                 const isWrong = wrongId === animal.id;
                 const showHint = !locked && missCount >= 2 && animal.id === quiz.target.id;
@@ -477,7 +477,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                     key={animal.id}
                     type="button"
                     onClick={() => handleQuizTap(animal)}
-                    className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-48 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
+                    className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-64 portrait:max-h-80 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                       isWrong
                         ? 'animate-wiggle ring-4 ring-amber-400'
                         : showHint
@@ -485,7 +485,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                           : ''
                     }`}
                   >
-                    <span className="text-6xl sm:text-8xl leading-none">{animal.emoji}</span>
+                    <span className="text-7xl portrait:text-8xl sm:text-8xl leading-none">{animal.emoji}</span>
                   </button>
                 );
               })}
@@ -502,7 +502,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
             starsEarned={totalRounds}
             subtitle={
               turnMode
-                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                ? `🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`
                 : undefined
             }
             onPlayAgain={handlePlayAgain}

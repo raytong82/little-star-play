@@ -161,14 +161,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     <div
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
-      className="flex flex-col h-full w-full max-w-4xl mx-auto px-3 sm:px-6 pt-2 sm:pt-3"
+      className="flex flex-col h-full w-full max-w-4xl mx-auto px-2.5 sm:px-6 pt-1.5 portrait:pt-1.5 sm:pt-3"
     >
       {/* Scrollable Main Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto touch-pan-y space-y-2.5 pb-2 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto touch-pan-y space-y-2 portrait:space-y-1.5 pb-2 pr-0.5">
         {/* Hero Banner + Shared 20-Star Goal */}
-        <div className="w-full bg-white/85 backdrop-blur-sm rounded-[1.75rem] border-4 border-sky-200 shadow-md px-3.5 py-2.5 sm:px-4 sm:py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="w-full bg-white/85 backdrop-blur-sm rounded-[1.5rem] sm:rounded-[1.75rem] border-3 sm:border-4 border-sky-200 shadow-md px-3 py-2 portrait:px-3 portrait:py-1.5 sm:px-4 sm:py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Kid Selfie Avatar Button */}
               <button
                 type="button"
@@ -177,7 +177,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   playPop(2);
                   onOpenAvatarCamera();
                 }}
-                className="kid-btn relative w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-yellow-100 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
+                className="kid-btn relative w-11 h-11 portrait:w-11 portrait:h-11 sm:w-16 sm:h-16 rounded-full bg-yellow-100 border-3 sm:border-4 border-yellow-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
                 title={tUi('myAvatar', lang)}
                 aria-label={tUi('myAvatar', lang)}
               >
@@ -188,7 +188,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Camera className="w-6 h-6 sm:w-7 sm:h-7 text-amber-600" />
+                  <Camera className="w-5 h-5 sm:w-7 sm:h-7 text-amber-600" />
                 )}
                 <span className="absolute bottom-0 right-0 bg-pink-500 text-white rounded-full p-0.5 sm:p-1 shadow">
                   <Camera className="w-3 h-3" />
@@ -205,7 +205,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 }}
                 className="flex items-center gap-2 cursor-pointer"
               >
-                <MascotSvg id={progress.mascot} mood="happy" size={56} className="w-12 h-12 sm:w-14 sm:h-14" />
+                <MascotSvg id={progress.mascot} mood="happy" size={56} className="w-10 h-10 portrait:w-10 portrait:h-10 sm:w-14 sm:h-14" />
                 <div className="text-left">
                   <div className="text-xs font-extrabold text-sky-500">
                     {MASCOT_META[progress.mascot].name[lang]}
@@ -236,7 +236,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   }`}
                   aria-label={MASCOT_META[mId].name[lang]}
                 >
-                  <MascotSvg id={mId} size={36} />
+                  <MascotSvg id={mId} size={34} />
                 </button>
               ))}
             </div>
@@ -245,7 +245,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {/* Shared 20-Star Twin Goal Bar */}
           <div
             data-testid="shared-goal-bar"
-            className="mt-2 pt-2 border-t border-sky-100 flex flex-wrap items-center justify-between gap-2"
+            className="mt-1.5 pt-1.5 border-t border-sky-100 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex-1 min-w-[180px]">
               <div className="flex items-center justify-between text-[11px] sm:text-xs font-black text-amber-800 mb-1">
@@ -254,7 +254,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
               <div className="w-full h-3 rounded-full bg-amber-100 border border-amber-300 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-pink-400 via-amber-400 to-sky-400 transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-pink-400 via-rose-300 to-yellow-400 transition-all duration-500"
                   style={{ width: `${goalPct}%` }}
                 />
               </div>
@@ -281,9 +281,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Quick-Access Shelf: Favorites / Recent / Today's Picks */}
         <div
           data-testid="quick-picks-shelf"
-          className="w-full rounded-[1.5rem] bg-white/85 border-3 sm:border-4 border-pink-200 shadow-sm px-3 py-2"
+          className="w-full rounded-[1.5rem] bg-white/85 border-3 sm:border-4 border-pink-200 shadow-sm px-2.5 py-1.5 portrait:py-1.5 sm:px-3 sm:py-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
             <div className="flex items-center gap-1 sm:gap-1.5" role="tablist" aria-label="Quick picks">
               <button
                 type="button"

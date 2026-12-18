@@ -177,7 +177,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
   const { lang, speak, setCurrentPrompt } = useLanguage();
   const [sharedStars, setSharedStars] = useState(0);
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [cheerCount, setCheerCount] = useState(0);
   const [mood, setMood] = useState<MascotMood>('idle');
@@ -191,20 +191,22 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
 
   // Co-op split-screen independent states
   const [pinkQ, setPinkQ] = useState<MiniQuestion>(() => makeMiniQuestion(0));
-  const [blueQ, setBlueQ] = useState<MiniQuestion>(() => makeMiniQuestion(1));
+  const [yellowQ, setYellowQ] = useState<MiniQuestion>(() => makeMiniQuestion(1));
   const [pinkWrong, setPinkWrong] = useState<string | null>(null);
-  const [blueWrong, setBlueWrong] = useState<string | null>(null);
+  const [yellowWrong, setYellowWrong] = useState<string | null>(null);
   const [pinkFlash, setPinkFlash] = useState(false);
-  const [blueFlash, setBlueFlash] = useState(false);
+  const [yellowFlash, setYellowFlash] = useState(false);
 
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
-  const wrongTimersRef = useRef<{ turn: number | null; pink: number | null; blue: number | null }>({
+  const wrongTimersRef = useRef<{ turn: number | null; pink: number | null; yellow: number | null }>({
     turn: null,
     pink: null,
-    blue: null,
+    yellow: null,
   });
   const sharedStarsRef = useRef(0);
+  const initialTurnPromptRef = useRef(turnQuestion.promptClip);
+  const prevModeRef = useRef<'turns' | 'coop' | null>(null);
 
   useEffect(() => {
     langRef.current = lang;
@@ -221,10 +223,13 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
   }, []);
 
   useEffect(() => {
+    const isModeSwitch = prevModeRef.current !== null && prevModeRef.current !== mode;
+    prevModeRef.current = mode;
+
     sharedStarsRef.current = 0;
     setSharedStars(0);
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setActivePlayer('pink');
     setCheerCount(0);
     setMood('idle');
@@ -233,16 +238,23 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
     setTurnMisses(0);
     setTurnLocked(false);
     setPinkWrong(null);
-    setBlueWrong(null);
+    setYellowWrong(null);
 
     if (mode === 'turns') {
-      const q = makeMiniQuestion(0);
-      setTurnQuestion(q);
-      setCurrentPrompt(q.promptClip);
-      playVoiceSequence(['twinstars_intro', q.promptClip], langRef.current);
+      if (isModeSwitch) {
+        const q = makeMiniQuestion(0);
+        setTurnQuestion(q);
+        setCurrentPrompt(q.promptClip);
+        playVoiceSequence(['twinstars_intro', q.promptClip], langRef.current);
+      } else {
+        setCurrentPrompt(initialTurnPromptRef.current);
+        playVoiceSequence(['twinstars_intro', initialTurnPromptRef.current], langRef.current);
+      }
     } else {
-      setPinkQ(makeMiniQuestion(0));
-      setBlueQ(makeMiniQuestion(1));
+      if (isModeSwitch) {
+        setPinkQ(makeMiniQuestion(0));
+        setYellowQ(makeMiniQuestion(1));
+      }
       speak('twinstars_coop_intro', true);
     }
   }, [mode, setCurrentPrompt, speak]);
@@ -264,7 +276,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
       sharedStarsRef.current = nextShared;
       setSharedStars(nextShared);
       if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-      else setBlueStars((s) => s + 1);
+      else setYellowStars((s) => s + 1);
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
       playRandomPraise(langRef.current);
 
@@ -274,7 +286,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
           setCompleted(true);
           return;
         }
-        const nextPlayer: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+        const nextPlayer: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
         const nextQ = makeMiniQuestion(nextShared);
         setActivePlayer(nextPlayer);
         setTurnQuestion(nextQ);
@@ -283,7 +295,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
         setTurnLocked(false);
         setCurrentPrompt(nextQ.promptClip);
         playVoiceSequence(
-          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', nextQ.promptClip],
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', nextQ.promptClip],
           langRef.current,
         );
       }, 1000);
@@ -321,13 +333,13 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
           setPinkQ(makeMiniQuestion(nextShared + 1));
         }, 380);
       } else {
-        setBlueStars((s) => s + 1);
-        setBlueWrong(null);
-        setBlueFlash(true);
+        setYellowStars((s) => s + 1);
+        setYellowWrong(null);
+        setYellowFlash(true);
         window.setTimeout(() => {
           if (!mountedRef.current) return;
-          setBlueFlash(false);
-          setBlueQ(makeMiniQuestion(nextShared + 2));
+          setYellowFlash(false);
+          setYellowQ(makeMiniQuestion(nextShared + 2));
         }, 380);
       }
       confetti({
@@ -350,11 +362,11 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
           setPinkWrong(null);
         }, 1600);
       } else {
-        setBlueWrong(optionKey);
-        if (wrongTimersRef.current.blue !== null) window.clearTimeout(wrongTimersRef.current.blue);
-        wrongTimersRef.current.blue = window.setTimeout(() => {
-          wrongTimersRef.current.blue = null;
-          setBlueWrong(null);
+        setYellowWrong(optionKey);
+        if (wrongTimersRef.current.yellow !== null) window.clearTimeout(wrongTimersRef.current.yellow);
+        wrongTimersRef.current.yellow = window.setTimeout(() => {
+          wrongTimersRef.current.yellow = null;
+          setYellowWrong(null);
         }, 1600);
       }
     }
@@ -364,7 +376,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
     sharedStarsRef.current = 0;
     setSharedStars(0);
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setActivePlayer('pink');
     setCheerCount(0);
     setMood('idle');
@@ -373,7 +385,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
     setTurnMisses(0);
     setTurnLocked(false);
     setPinkWrong(null);
-    setBlueWrong(null);
+    setYellowWrong(null);
     if (mode === 'turns') {
       const q = makeMiniQuestion(0);
       setTurnQuestion(q);
@@ -381,7 +393,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
       playVoiceSequence(['twinstars_intro', q.promptClip], lang);
     } else {
       setPinkQ(makeMiniQuestion(0));
-      setBlueQ(makeMiniQuestion(1));
+      setYellowQ(makeMiniQuestion(1));
       speak('twinstars_coop_intro', true);
     }
   };
@@ -407,7 +419,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
           <span className={compact ? 'text-sm sm:text-lg font-black text-slate-800' : 'text-lg sm:text-2xl font-black text-slate-800'}>
             {tVoice('q_count', lang)}
           </span>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 px-3 py-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 px-3 py-1.5">
             {Array.from({ length: q.targetNum }).map((_, i) => (
               <span key={i} className={compact ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-5xl'}>
                 {q.emoji}
@@ -446,9 +458,13 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
     compact: boolean,
     testPrefix: string,
   ) => {
+    const heightClass = compact
+      ? 'h-full min-h-[78px] portrait:min-h-[96px]'
+      : 'h-full min-h-[110px] portrait:min-h-[160px]';
+
     if (q.kind === 'color') {
       return (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full h-full">
           {q.options.map((opt) => {
             const isWrong = wrongKey === opt.id;
             return (
@@ -460,7 +476,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                   e.stopPropagation();
                   onPick(opt.id, opt.id === q.targetId);
                 }}
-                className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${
+                className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${heightClass} ${
                   isWrong ? 'animate-wiggle border-amber-400 bg-amber-50' : 'border-slate-200'
                 }`}
               >
@@ -478,7 +494,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
 
     if (q.kind === 'count') {
       return (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full h-full">
           {q.options.map((num) => {
             const key = String(num);
             const isWrong = wrongKey === key;
@@ -491,7 +507,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                   e.stopPropagation();
                   onPick(key, num === q.targetNum);
                 }}
-                className={`kid-btn rounded-3xl border-4 py-4 sm:py-6 font-black cursor-pointer ${
+                className={`kid-btn rounded-3xl border-4 py-4 sm:py-6 font-black cursor-pointer ${heightClass} ${
                   compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-6xl'
                 } ${
                   isWrong
@@ -509,7 +525,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
 
     if (q.kind === 'shape') {
       return (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full h-full">
           {q.options.map((opt) => {
             const isWrong = wrongKey === opt.id;
             return (
@@ -521,8 +537,8 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                   e.stopPropagation();
                   onPick(opt.id, opt.id === q.targetShape);
                 }}
-                className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${
-                  isWrong ? 'animate-wiggle border-amber-400 bg-amber-50' : 'border-sky-200'
+                className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${heightClass} ${
+                  isWrong ? 'animate-wiggle border-amber-400 bg-amber-50' : 'border-amber-200'
                 }`}
               >
                 <MiniShapeSvg id={opt.id} fill={opt.fill} stroke={opt.stroke} size={compact ? 48 : 68} />
@@ -535,7 +551,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
     }
 
     return (
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full h-full">
         {q.options.map((opt) => {
           const isWrong = wrongKey === opt.id;
           return (
@@ -547,7 +563,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                 e.stopPropagation();
                 onPick(opt.id, opt.id === q.targetAnimal);
               }}
-              className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${
+              className={`kid-btn flex flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white py-3 sm:py-5 cursor-pointer ${heightClass} ${
                 isWrong ? 'animate-wiggle border-amber-400 bg-amber-50' : 'border-emerald-200'
               }`}
             >
@@ -565,20 +581,20 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
   return (
     <div
       className={`flex flex-col items-center justify-between h-full w-full px-2.5 sm:px-5 py-2 sm:py-3.5 transition-colors ${
-        mode === 'turns' ? getTurnBgClass(activePlayer) : 'bg-gradient-to-b from-sky-50 to-pink-50'
+        mode === 'turns' ? getTurnBgClass(activePlayer) : 'bg-gradient-to-b from-pink-50 to-yellow-50'
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Shared 10-Star Rainbow Bar */}
         <div
           data-testid="twinstars-shared-bar"
-          className="w-full max-w-2xl rounded-2xl bg-white/95 border-3 border-amber-300 px-3.5 py-2 shadow-sm shrink-0"
+          className="w-full max-w-3xl rounded-2xl bg-white/95 border-3 border-amber-300 px-3.5 py-2 shadow-sm shrink-0"
         >
           <div className="flex items-center justify-between text-xs sm:text-sm font-black text-amber-900 mb-1">
             <span>🌟 {tUi('twinStarsGoal', lang)}</span>
             <span className="flex items-center gap-2">
               <span className="text-pink-600">🩷 {pinkStars}⭐</span>
-              <span className="text-sky-600">💙 {blueStars}⭐</span>
+              <span className="text-amber-700">💛 {yellowStars}⭐</span>
               <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-amber-900">
                 ⭐ {sharedStars} / {SHARED_GOAL}
               </span>
@@ -586,7 +602,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
           </div>
           <div className="w-full h-3.5 rounded-full bg-amber-100 border border-amber-200 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-pink-400 via-amber-400 to-sky-400 transition-all duration-300"
+              className="h-full bg-gradient-to-r from-pink-400 via-rose-300 to-amber-400 transition-all duration-300"
               style={{ width: `${goalPct}%` }}
             />
           </div>
@@ -597,21 +613,21 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
             <TurnTakingBar
               activePlayer={activePlayer}
               pinkStars={pinkStars}
-              blueStars={blueStars}
+              yellowStars={yellowStars}
               cheerCount={cheerCount}
               canSwap={sharedStars === 0 && !turnLocked}
               onCheer={() => setCheerCount((c) => c + 1)}
               onSwapStarter={() => {
-                const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+                const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
                 setActivePlayer(swapped);
                 playVoiceSequence(
-                  [swapped === 'pink' ? 'turn_pink' : 'turn_blue', turnQuestion.promptClip],
+                  [swapped === 'pink' ? 'turn_pink' : 'turn_yellow', turnQuestion.promptClip],
                   lang,
                 );
               }}
             />
 
-            <div className="flex items-center gap-3 bg-white/95 rounded-3xl px-4 py-2.5 sm:px-6 sm:py-3 shadow-md border-4 border-purple-200 shrink-0">
+            <div className="flex items-center gap-3 bg-white/95 rounded-3xl px-4 py-2.5 portrait:py-4 portrait:px-6 sm:px-6 sm:py-3 shadow-md border-4 border-pink-200 shrink-0">
               <MascotSvg id={mascot} mood={mood} size={66} className="w-12 h-12 sm:w-16 sm:h-16" />
               {renderQuestionVisual(turnQuestion, false, turnMisses >= 1)}
               <button
@@ -620,7 +636,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                   e.stopPropagation();
                   speak(turnQuestion.promptClip, true);
                 }}
-                className="text-purple-500 cursor-pointer shrink-0"
+                className="text-pink-500 cursor-pointer shrink-0"
                 aria-label="Replay voice"
               >
                 <Volume2 className="w-6 h-6" />
@@ -629,23 +645,23 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
 
             <TryAgainBanner visible={turnWrongOpt !== null} />
 
-            <div className="flex-1 min-h-0 flex items-center justify-center w-full max-w-xl">
+            <div className="flex-1 min-h-0 flex items-stretch justify-center w-full max-w-2xl portrait:max-h-[340px] pb-1">
               {renderQuestionOptions(turnQuestion, turnWrongOpt, handleTurnOption, false, 'twinstars-turn')}
             </div>
           </>
         ) : (
           /* Split Side-by-Side Co-op Touch Mode */
-          <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full pb-1">
-            {/* Left / Top: Pink Sister Panel */}
+          <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-2 sm:grid-cols-2 sm:grid-rows-1 gap-3 sm:gap-4 w-full pb-1">
+            {/* Left / Top: Pink Panel */}
             <div
               data-testid="coop-panel-pink"
-              className={`flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 sm:p-4 transition-all ${
+              className={`h-full min-h-0 flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 sm:p-4 transition-all ${
                 pinkFlash
                   ? 'bg-emerald-100 border-emerald-400 scale-[1.01]'
                   : 'bg-pink-50/90 border-pink-300'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between shrink-0">
                 <span className="font-black text-base sm:text-xl text-pink-800">
                   🩷 {tUi('pinkSister', lang)}
                 </span>
@@ -655,61 +671,65 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
                 </span>
               </div>
 
-              <div className="bg-white/95 rounded-2xl p-2.5 border-2 border-pink-200 flex items-center justify-center min-h-[72px]">
+              <div className="flex-1 min-h-0 bg-white/95 rounded-2xl p-2.5 border-2 border-pink-200 flex items-center justify-center">
                 {renderQuestionVisual(pinkQ, true, true)}
               </div>
 
               {pinkWrong && (
-                <div className="text-center text-xs sm:text-sm font-black text-amber-800 bg-amber-100 rounded-full py-1 px-3 border border-amber-300">
-                  💛 {tUi('tryAgainShort', lang)}
+                <div className="text-center text-xs sm:text-sm font-black text-amber-800 bg-amber-100 rounded-full py-1 px-3 border border-amber-300 shrink-0">
+                  ✨ {tUi('tryAgainShort', lang)}
                 </div>
               )}
 
-              {renderQuestionOptions(
-                pinkQ,
-                pinkWrong,
-                (key, ok) => handleCoopOption('pink', key, ok),
-                true,
-                'coop-pink',
-              )}
+              <div className="shrink-0">
+                {renderQuestionOptions(
+                  pinkQ,
+                  pinkWrong,
+                  (key, ok) => handleCoopOption('pink', key, ok),
+                  true,
+                  'coop-pink',
+                )}
+              </div>
             </div>
 
-            {/* Right / Bottom: Blue Sister Panel */}
+            {/* Right / Bottom: Yellow Panel */}
             <div
-              data-testid="coop-panel-blue"
-              className={`flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 sm:p-4 transition-all ${
-                blueFlash
+              data-testid="coop-panel-yellow"
+              className={`h-full min-h-0 flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 sm:p-4 transition-all ${
+                yellowFlash
                   ? 'bg-emerald-100 border-emerald-400 scale-[1.01]'
-                  : 'bg-sky-50/90 border-sky-300'
+                  : 'bg-yellow-50/95 border-amber-300'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-black text-base sm:text-xl text-sky-800">
-                  💙 {tUi('blueSister', lang)}
+              <div className="flex items-center justify-between shrink-0">
+                <span className="font-black text-base sm:text-xl text-amber-950">
+                  💛 {tUi('yellowSister', lang)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white border-2 border-sky-300 px-2.5 py-0.5 text-sm font-black text-sky-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white border-2 border-amber-300 px-2.5 py-0.5 text-sm font-black text-amber-800">
                   <Star className="w-4 h-4 fill-yellow-400 text-amber-500" />
-                  {blueStars}
+                  {yellowStars}
                 </span>
               </div>
 
-              <div className="bg-white/95 rounded-2xl p-2.5 border-2 border-sky-200 flex items-center justify-center min-h-[72px]">
-                {renderQuestionVisual(blueQ, true, true)}
+              <div className="flex-1 min-h-0 bg-white/95 rounded-2xl p-2.5 border-2 border-amber-200 flex items-center justify-center">
+                {renderQuestionVisual(yellowQ, true, true)}
               </div>
 
-              {blueWrong && (
-                <div className="text-center text-xs sm:text-sm font-black text-amber-800 bg-amber-100 rounded-full py-1 px-3 border border-amber-300">
-                  💛 {tUi('tryAgainShort', lang)}
+              {yellowWrong && (
+                <div className="text-center text-xs sm:text-sm font-black text-amber-800 bg-amber-100 rounded-full py-1 px-3 border border-amber-300 shrink-0">
+                  ✨ {tUi('tryAgainShort', lang)}
                 </div>
               )}
 
-              {renderQuestionOptions(
-                blueQ,
-                blueWrong,
-                (key, ok) => handleCoopOption('blue', key, ok),
-                true,
-                'coop-blue',
-              )}
+              <div className="shrink-0">
+                {renderQuestionOptions(
+                  yellowQ,
+                  yellowWrong,
+                  (key, ok) => handleCoopOption('yellow', key, ok),
+                  true,
+                  'coop-yellow',
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -719,7 +739,7 @@ export const TwinStarsGame: React.FC<TwinStarsGameProps> = ({
             mascot={mascot}
             starsEarned={5}
             title={tUi('twinStarsDoneTitle', lang)}
-            subtitle={`🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`}
+            subtitle={`🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`}
             onPlayAgain={handlePlayAgain}
             onOpenPhotoBooth={onOpenPhotoBooth}
             onGoHome={onGoHome}

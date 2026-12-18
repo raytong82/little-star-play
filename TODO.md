@@ -82,5 +82,6 @@
 - [x] Add `ParentGateModal` (addition check) on fixed TopBar Settings button and Photo Album deletion, plus `SensorPermissionModal` pre-screen before camera/mic games
 - [x] Upgrade all 5 quiz games with 1600ms visible `TryAgainBanner` (`再試下啦！`), ±2 Numbers distractors + tap-to-count hint, non-confusable early Colors rounds, larger Animals artwork + muted visual clues, and `👭 輪流` turn-taking mode
 - [x] Build 3 pure-touch 2-girl turn-taking & sharing games: **Queue & Slide (`排隊滑梯樂園`)**, **Share Picnic (`齊齊分點心`)**, and **Twin Star Quest (`齊齊搵星星`)** (Turns & Split-Screen Co-op modes) + 28 new bilingual MP3 clips (595 total)
+- [x] Switch turn-taking & sharing identity from Pink/Blue to **Pink (`粉紅禧禧`) & Yellow (`黃色悅悅`)** with regenerated voice clips and expanded **portrait** layouts across Home and all touch/turn games
 - [x] Lazy-load all game components & heavy modals via `React.lazy`, add Vitest smoke/unit tests (`npm test`), and wire tests into `.github/workflows/deploy-vercel.yml`
 

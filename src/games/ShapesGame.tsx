@@ -127,7 +127,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
 
   const langRef = useRef(lang);
@@ -150,7 +150,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       setCurrentPrompt(questionClip);
       if (isTurnMode) {
         playVoiceSequence(
-          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', questionClip],
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', questionClip],
           langRef.current,
         );
       } else {
@@ -183,7 +183,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound('pink', turnMode);
   }, [turnMode, startRound]);
@@ -203,7 +203,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       onEarnStar();
       if (turnMode) {
         if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-        else setBlueStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
       }
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
       playRandomPraise(lang);
@@ -214,7 +214,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         } else {
           const nextPlayer: TwinPlayer = turnMode
             ? activePlayer === 'pink'
-              ? 'blue'
+              ? 'yellow'
               : 'pink'
             : 'pink';
           setRoundIdx((r) => r + 1);
@@ -241,7 +241,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     setRoundIdx(0);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound('pink', turnMode);
   };
@@ -251,11 +251,11 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2.5 sm:py-4 transition-colors ${
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2 sm:py-3.5 transition-colors ${
         turnMode ? getTurnBgClass(activePlayer) : ''
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Progress bar */}
         <div className="flex items-center gap-2 shrink-0">
           {Array.from({ length: totalRounds }).map((_, i) => (
@@ -276,12 +276,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
           <TurnTakingBar
             activePlayer={activePlayer}
             pinkStars={pinkStars}
-            blueStars={blueStars}
+            yellowStars={yellowStars}
             cheerCount={cheerCount}
             canSwap={roundIdx === 0 && !locked}
             onCheer={() => setCheerCount((c) => c + 1)}
             onSwapStarter={() => {
-              const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+              const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
               setActivePlayer(swapped);
               announceRound(round.target.questionClip, true, swapped);
             }}
@@ -311,24 +311,24 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         {/* Glowing Target Silhouette */}
         <div className="flex-1 min-h-0 flex items-center justify-center my-1">
           <div
-            className={`flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 rounded-[2.5rem] border-4 border-dashed transition-all ${
+            className={`flex items-center justify-center w-44 h-44 portrait:w-56 portrait:h-56 sm:w-52 sm:h-52 rounded-[2.5rem] border-4 border-dashed transition-all ${
               matched
                 ? 'bg-emerald-100 border-emerald-400 scale-110 shadow-xl'
-                : 'bg-white/80 border-sky-300 shadow-inner'
+                : 'bg-white/80 border-amber-300 shadow-inner'
             }`}
           >
             <ShapeSvg
               id={round.target.id}
               fill={matched ? round.target.fill : '#e2e8f0'}
               stroke={matched ? round.target.stroke : '#94a3b8'}
-              size={112}
+              size={132}
               dashed={!matched}
             />
           </div>
         </div>
 
         {/* 3 Big Shape Buttons */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-xl pb-1 shrink-0">
+        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-2xl pb-1 shrink-0">
           {round.options.map((shape) => {
             const isWrong = wrongId === shape.id;
             const showHint = !locked && missCount >= 2 && shape.id === round.target.id;
@@ -340,15 +340,15 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
                   e.stopPropagation();
                   handlePickShape(shape);
                 }}
-                className={`kid-btn flex flex-col items-center justify-center gap-1.5 rounded-[2rem] border-4 py-3 sm:py-4 px-2 cursor-pointer ${
+                className={`kid-btn flex flex-col items-center justify-center gap-1.5 rounded-[2rem] border-4 py-4 portrait:py-7 sm:py-5 px-2 cursor-pointer ${
                   isWrong
                     ? 'animate-wiggle border-amber-400 bg-amber-50'
                     : showHint
                       ? 'border-amber-400 bg-amber-50/70 ring-4 ring-amber-400 animate-pulse'
-                      : 'border-sky-200 bg-white hover:border-sky-400'
+                      : 'border-amber-200 bg-white hover:border-amber-400'
                 }`}
               >
-                <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={76} />
+                <ShapeSvg id={shape.id} fill={shape.fill} stroke={shape.stroke} size={84} />
                 <span className="font-black text-sm sm:text-xl text-slate-700">
                   {tVoice(shape.nameClip, lang)}
                 </span>
@@ -363,7 +363,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
             starsEarned={totalRounds}
             subtitle={
               turnMode
-                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                ? `🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`
                 : undefined
             }
             onPlayAgain={handlePlayAgain}

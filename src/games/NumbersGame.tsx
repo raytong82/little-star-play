@@ -68,7 +68,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
 
   const mountedRef = useRef(true);
@@ -94,7 +94,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       setCurrentPrompt('q_count');
       if (isTurnMode) {
         playVoiceSequence(
-          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', 'q_count'],
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', 'q_count'],
           langRef.current,
         );
       } else {
@@ -128,7 +128,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   }, [turnMode, startRound]);
@@ -158,7 +158,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       onEarnStar();
       if (turnMode) {
         if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-        else setBlueStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
       }
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
 
@@ -188,7 +188,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         const nextIdx = roundIdx + 1;
         const nextPlayer: TwinPlayer = turnMode
           ? activePlayer === 'pink'
-            ? 'blue'
+            ? 'yellow'
             : 'pink'
           : 'pink';
         setRoundIdx(nextIdx);
@@ -214,7 +214,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     setRoundIdx(0);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   };
@@ -224,11 +224,11 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2.5 sm:py-4 transition-colors ${
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2 sm:py-3.5 transition-colors ${
         turnMode ? getTurnBgClass(activePlayer) : ''
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Progress dots */}
         <div className="flex items-center gap-2 shrink-0">
           {Array.from({ length: totalRounds }).map((_, i) => (
@@ -238,8 +238,8 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                 i < roundIdx
                   ? 'w-7 sm:w-8 bg-amber-400'
                   : i === roundIdx
-                    ? 'w-9 sm:w-10 bg-sky-500'
-                    : 'w-3 sm:w-3.5 bg-sky-200'
+                    ? 'w-9 sm:w-10 bg-amber-500'
+                    : 'w-3 sm:w-3.5 bg-amber-200'
               }`}
             />
           ))}
@@ -249,12 +249,12 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
           <TurnTakingBar
             activePlayer={activePlayer}
             pinkStars={pinkStars}
-            blueStars={blueStars}
+            yellowStars={yellowStars}
             cheerCount={cheerCount}
             canSwap={roundIdx === 0 && !locked && countedIndices.length === 0}
             onCheer={() => setCheerCount((c) => c + 1)}
             onSwapStarter={() => {
-              const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+              const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
               setActivePlayer(swapped);
               announceRound(true, swapped);
             }}
@@ -262,7 +262,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         )}
 
         {/* Mascot & Prompt Banner */}
-        <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-4 py-2 sm:px-5 sm:py-3 shadow-md border-4 border-sky-200 shrink-0">
+        <div className="flex items-center gap-3 sm:gap-5 bg-white/90 rounded-3xl px-4 py-2 sm:px-5 sm:py-3 shadow-md border-4 border-amber-200 shrink-0">
           <MascotSvg id={mascot} mood={mood} size={74} className="w-14 h-14 sm:w-[78px] sm:h-[78px]" />
           <button
             type="button"
@@ -275,7 +275,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
             <span className="text-lg sm:text-3xl font-black text-sky-900">
               {reviewCount !== null ? `${reviewCount}!` : tVoice('q_count', lang)}
             </span>
-            <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-sky-500 shrink-0" />
+            <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-amber-500 shrink-0" />
           </button>
         </div>
 
@@ -285,7 +285,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         {/* Countable Objects Grid */}
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center w-full gap-2">
           <div
-            className={`relative flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-white/80 rounded-[2.25rem] border-4 shadow-inner p-4 sm:p-7 w-full max-w-xl min-h-[150px] transition-all ${
+            className={`relative flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-white/85 rounded-[2.25rem] border-4 shadow-inner p-4 sm:p-7 w-full max-w-2xl h-full max-h-[380px] portrait:max-h-[440px] min-h-[160px] transition-all ${
               !locked && (wrongOption !== null || missCount >= 2)
                 ? 'border-amber-300 ring-4 ring-amber-200 animate-pulse'
                 : 'border-white'
@@ -312,7 +312,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                     e.stopPropagation();
                     handleTapItem(i);
                   }}
-                  className={`relative flex items-center justify-center w-16 h-16 sm:w-22 sm:h-22 rounded-3xl transition-transform cursor-pointer ${
+                  className={`relative flex items-center justify-center w-20 h-20 portrait:w-24 portrait:h-24 sm:w-24 sm:h-24 rounded-3xl transition-transform cursor-pointer ${
                     isActiveReview
                       ? 'bg-emerald-200 ring-4 ring-emerald-500 scale-125 shadow-lg'
                       : isCounted
@@ -320,7 +320,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                         : 'bg-sky-50 hover:scale-105'
                   }`}
                 >
-                  <span className="text-4xl sm:text-6xl leading-none">{round.emoji}</span>
+                  <span className="text-5xl portrait:text-6xl sm:text-6xl leading-none">{round.emoji}</span>
                   {isCounted && (
                     <span
                       className={`absolute -top-2 -right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full font-black text-base sm:text-lg flex items-center justify-center shadow ${
@@ -339,7 +339,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         </div>
 
         {/* Big Number Choice Buttons */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-lg pb-1 shrink-0">
+        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-xl pb-1 shrink-0">
           {round.options.map((num) => {
             const isWrong = wrongOption === num;
             const showHint = !locked && missCount >= 2 && num === round.target;
@@ -352,7 +352,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                   e.stopPropagation();
                   handlePickNumber(num);
                 }}
-                className={`kid-btn rounded-[2rem] py-4 sm:py-6 text-4xl sm:text-6xl font-black border-4 cursor-pointer ${
+                className={`kid-btn rounded-[2rem] py-5 portrait:py-8 sm:py-6 text-5xl portrait:text-6xl sm:text-6xl font-black border-4 cursor-pointer ${
                   isWrong
                     ? 'animate-wiggle bg-amber-100 border-amber-400 text-amber-900'
                     : showHint
@@ -372,7 +372,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
             starsEarned={totalRounds}
             subtitle={
               turnMode
-                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                ? `🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`
                 : undefined
             }
             onPlayAgain={handlePlayAgain}

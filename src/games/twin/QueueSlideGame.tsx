@@ -41,9 +41,9 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   const [step, setStep] = useState<0 | 1 | 2>(0); // 0=ready, 1=halfway (climbed/picked/mounted), 2=wheee!
   const [pickedFlavor, setPickedFlavor] = useState<string>('🍓');
   const [pinkTurns, setPinkTurns] = useState(0);
-  const [blueTurns, setBlueTurns] = useState(0);
+  const [yellowTurns, setYellowTurns] = useState(0);
   const [pinkPatience, setPinkPatience] = useState(0);
-  const [bluePatience, setBluePatience] = useState(0);
+  const [yellowPatience, setYellowPatience] = useState(0);
   const [cheerBurst, setCheerBurst] = useState<TwinPlayer | null>(null);
   const [completed, setCompleted] = useState(false);
 
@@ -65,8 +65,8 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   }, [speak]);
 
   const activePlayer: TwinPlayer =
-    turnIdx % 2 === 0 ? firstPlayer : firstPlayer === 'pink' ? 'blue' : 'pink';
-  const waitingPlayer: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+    turnIdx % 2 === 0 ? firstPlayer : firstPlayer === 'pink' ? 'yellow' : 'pink';
+  const waitingPlayer: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
 
   const handleStationSelect = (nextStation: StationId) => {
     if (step === 2) return;
@@ -78,9 +78,9 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   const handleSwapStarter = () => {
     if (turnIdx > 0 || step !== 0) return;
     playPop(2);
-    const nextFirst: TwinPlayer = firstPlayer === 'pink' ? 'blue' : 'pink';
+    const nextFirst: TwinPlayer = firstPlayer === 'pink' ? 'yellow' : 'pink';
     setFirstPlayer(nextFirst);
-    speak(nextFirst === 'pink' ? 'queue_next_pink' : 'queue_next_blue', false);
+    speak(nextFirst === 'pink' ? 'queue_next_pink' : 'queue_next_yellow', false);
   };
 
   const handleStepAction = (flavorChoice?: string) => {
@@ -100,7 +100,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
     if (activePlayer === 'pink') {
       setPinkTurns((n) => n + 1);
     } else {
-      setBlueTurns((n) => n + 1);
+      setYellowTurns((n) => n + 1);
     }
     confetti({ particleCount: 55, spread: 70, origin: { y: 0.55 } });
     playRandomPraise(langRef.current);
@@ -120,8 +120,8 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
       setStation(autoStation);
 
       const nextActive: TwinPlayer =
-        nextTurn % 2 === 0 ? firstPlayer : firstPlayer === 'pink' ? 'blue' : 'pink';
-      const nextClip = nextActive === 'pink' ? 'queue_next_pink' : 'queue_next_blue';
+        nextTurn % 2 === 0 ? firstPlayer : firstPlayer === 'pink' ? 'yellow' : 'pink';
+      const nextClip = nextActive === 'pink' ? 'queue_next_pink' : 'queue_next_yellow';
       setCurrentPrompt(nextClip);
       playVoiceSequence([nextClip], langRef.current);
     }, 1500);
@@ -130,7 +130,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   const handleCheerWaiting = () => {
     playPop(4);
     if (waitingPlayer === 'pink') setPinkPatience((n) => n + 1);
-    else setBluePatience((n) => n + 1);
+    else setYellowPatience((n) => n + 1);
     setCheerBurst(waitingPlayer);
     speak('turn_cheer', false);
     window.setTimeout(() => {
@@ -145,9 +145,9 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
     setStation('slide');
     setStep(0);
     setPinkTurns(0);
-    setBlueTurns(0);
+    setYellowTurns(0);
     setPinkPatience(0);
-    setBluePatience(0);
+    setYellowPatience(0);
     speak('queueslide_intro', true);
   };
 
@@ -161,18 +161,18 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
           spot === 1
             ? isPink
               ? 'bg-pink-500 text-white border-pink-600 shadow-lg scale-105'
-              : 'bg-sky-500 text-white border-sky-600 shadow-lg scale-105'
+              : 'bg-amber-400 text-amber-950 border-amber-500 shadow-lg scale-105'
             : isPink
               ? 'bg-pink-50 text-pink-900 border-pink-200 opacity-90'
-              : 'bg-sky-50 text-sky-900 border-sky-200 opacity-90'
+              : 'bg-yellow-50 text-amber-950 border-yellow-300 opacity-90'
         }`}
       >
-        <span className="text-xl sm:text-2xl">{isPink ? '🩷👧' : '💙👧'}</span>
+        <span className="text-xl sm:text-2xl">{isPink ? '🩷👧' : '💛👧'}</span>
         <div className="text-left">
-          <div className="text-xs sm:text-sm font-black leading-tight">
-            {isPink ? tUi('pinkSister', lang) : tUi('blueSister', lang)}
+          <div className="text-xs sm:text-sm font-black whitespace-nowrap leading-tight">
+            {isPink ? tUi('pinkSister', lang) : tUi('yellowSister', lang)}
           </div>
-          <div className="text-[10px] sm:text-xs font-bold leading-tight opacity-90">
+          <div className="text-[10px] sm:text-xs font-bold whitespace-nowrap leading-tight opacity-90">
             {spot === 1 ? tUi('queueSpot1', lang) : tUi('queueSpot2', lang)}
           </div>
         </div>
@@ -181,26 +181,26 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   };
 
   const renderStationScene = () => {
-    const riderEmoji = activePlayer === 'pink' ? '🩷👧' : '💙👧';
+    const riderEmoji = activePlayer === 'pink' ? '🩷👧' : '💛👧';
     if (station === 'slide') {
       return (
-        <div className="relative flex items-center justify-center w-full h-32 sm:h-40 rounded-3xl bg-gradient-to-b from-sky-100 to-emerald-100 border-4 border-emerald-200 overflow-hidden px-4">
-          <div className="text-6xl sm:text-7xl select-none" aria-hidden="true">
+        <div className="relative flex items-center justify-center w-full h-full min-h-[150px] portrait:min-h-[240px] rounded-3xl bg-gradient-to-b from-amber-50 to-emerald-100 border-4 border-emerald-200 overflow-hidden px-4">
+          <div className="text-7xl portrait:text-8xl sm:text-8xl select-none" aria-hidden="true">
             🛝
           </div>
           <div
-            className={`absolute text-4xl sm:text-5xl transition-all duration-700 ${
+            className={`absolute text-5xl portrait:text-6xl sm:text-6xl transition-all duration-700 ${
               step === 0
-                ? 'left-6 sm:left-12 bottom-3'
+                ? 'left-6 sm:left-14 bottom-5'
                 : step === 1
-                  ? 'left-1/2 -translate-x-1/2 top-2 scale-110'
-                  : 'right-6 sm:right-12 bottom-3 scale-125 rotate-12'
+                  ? 'left-1/2 -translate-x-1/2 top-4 scale-110'
+                  : 'right-6 sm:right-14 bottom-5 scale-125 rotate-12'
             }`}
           >
             {riderEmoji}
           </div>
           {step === 2 && (
-            <span className="absolute top-3 right-6 text-xl sm:text-2xl font-black text-amber-600 animate-bounce">
+            <span className="absolute top-4 right-6 text-xl sm:text-3xl font-black text-amber-600 animate-bounce">
               Wheee! ✨
             </span>
           )}
@@ -210,10 +210,10 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
 
     if (station === 'icecream') {
       return (
-        <div className="relative flex items-center justify-center gap-6 w-full h-32 sm:h-40 rounded-3xl bg-gradient-to-b from-amber-100 to-pink-100 border-4 border-pink-200 overflow-hidden px-4">
-          <span className="text-6xl sm:text-7xl">🚚🍦</span>
+        <div className="relative flex items-center justify-center gap-6 w-full h-full min-h-[150px] portrait:min-h-[240px] rounded-3xl bg-gradient-to-b from-amber-100 to-pink-100 border-4 border-pink-200 overflow-hidden px-4">
+          <span className="text-7xl portrait:text-8xl sm:text-8xl">🚚🍦</span>
           <div
-            className={`flex items-center gap-2 text-4xl sm:text-5xl transition-transform duration-500 ${
+            className={`flex items-center gap-2 text-5xl portrait:text-6xl sm:text-6xl transition-transform duration-500 ${
               step === 2 ? 'scale-125 -translate-y-2' : step === 1 ? 'scale-110' : ''
             }`}
           >
@@ -221,7 +221,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
             {step >= 1 && <span className="animate-pop-in">{pickedFlavor}🍦</span>}
           </div>
           {step === 2 && (
-            <span className="absolute top-3 right-6 text-xl sm:text-2xl font-black text-pink-600 animate-bounce">
+            <span className="absolute top-4 right-6 text-xl sm:text-3xl font-black text-pink-600 animate-bounce">
               Yum! ✨
             </span>
           )}
@@ -230,23 +230,23 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
     }
 
     return (
-      <div className="relative flex items-center justify-center gap-5 w-full h-32 sm:h-40 rounded-3xl bg-gradient-to-b from-purple-100 to-sky-100 border-4 border-purple-200 overflow-hidden px-4">
+      <div className="relative flex items-center justify-center gap-5 w-full h-full min-h-[150px] portrait:min-h-[240px] rounded-3xl bg-gradient-to-b from-yellow-100 to-pink-100 border-4 border-amber-200 overflow-hidden px-4">
         <span
-          className={`text-6xl sm:text-7xl transition-transform duration-700 ${
+          className={`text-7xl portrait:text-8xl sm:text-8xl transition-transform duration-700 ${
             step === 2 ? 'animate-spin' : ''
           }`}
         >
           🎠
         </span>
         <div
-          className={`text-4xl sm:text-5xl transition-all duration-500 ${
+          className={`text-5xl portrait:text-6xl sm:text-6xl transition-all duration-500 ${
             step === 0 ? 'translate-x-4' : step === 1 ? 'scale-110 -translate-y-2' : 'scale-125 animate-bounce'
           }`}
         >
           {riderEmoji}🦄
         </div>
         {step === 2 && (
-          <span className="absolute top-3 right-6 text-xl sm:text-2xl font-black text-purple-600 animate-bounce">
+          <span className="absolute top-4 right-6 text-xl sm:text-3xl font-black text-amber-700 animate-bounce">
             Wheee! ✨
           </span>
         )}
@@ -257,27 +257,31 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
   const renderSeatPanel = (side: TwinPlayer) => {
     const isPink = side === 'pink';
     const isActive = activePlayer === side;
-    const turns = isPink ? pinkTurns : blueTurns;
-    const patience = isPink ? pinkPatience : bluePatience;
+    const turns = isPink ? pinkTurns : yellowTurns;
+    const patience = isPink ? pinkPatience : yellowPatience;
 
     return (
       <div
-        className={`flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 sm:p-4 transition-all ${
+        className={`flex flex-col justify-between gap-2 rounded-[2rem] border-4 p-3 portrait:py-4 sm:p-4 transition-all ${
           isActive
             ? isPink
               ? 'bg-pink-50 border-pink-400 shadow-lg ring-4 ring-pink-300/60'
-              : 'bg-sky-50 border-sky-400 shadow-lg ring-4 ring-sky-300/60'
-            : 'bg-white/80 border-slate-200 opacity-95'
+              : 'bg-yellow-50 border-amber-400 shadow-lg ring-4 ring-yellow-300/70'
+            : 'bg-white/85 border-slate-200 opacity-95'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-2xl">{isPink ? '🩷' : '💙'}</span>
-            <span className={`font-black text-sm sm:text-lg ${isPink ? 'text-pink-900' : 'text-sky-900'}`}>
-              {isPink ? tUi('pinkSister', lang) : tUi('blueSister', lang)}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-2xl shrink-0">{isPink ? '🩷' : '💛'}</span>
+            <span
+              className={`font-black text-sm sm:text-lg whitespace-nowrap ${
+                isPink ? 'text-pink-900' : 'text-amber-950'
+              }`}
+            >
+              {isPink ? tUi('pinkSister', lang) : tUi('yellowSister', lang)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black shrink-0">
             <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-amber-800">
               <Star className="w-3.5 h-3.5 fill-yellow-400 text-amber-500" />
               {turns}
@@ -294,7 +298,11 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
         {isActive ? (
           station === 'icecream' && step === 0 ? (
             <div className="flex flex-col gap-1.5">
-              <div className="text-center text-xs sm:text-sm font-black text-pink-700">
+              <div
+                className={`text-center text-xs sm:text-sm font-black ${
+                  isPink ? 'text-pink-700' : 'text-amber-900'
+                }`}
+              >
                 {tUi('queuePickFlavorBtn', lang)}
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -307,7 +315,9 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
                       e.stopPropagation();
                       handleStepAction(flav);
                     }}
-                    className="kid-btn rounded-2xl bg-white hover:bg-amber-50 border-3 border-pink-300 py-3 sm:py-4 text-3xl sm:text-4xl cursor-pointer"
+                    className={`kid-btn rounded-2xl bg-white hover:bg-amber-50 border-3 py-3 portrait:py-5 sm:py-4 text-3xl sm:text-4xl cursor-pointer ${
+                      isPink ? 'border-pink-300' : 'border-amber-400'
+                    }`}
                   >
                     {flav}
                   </button>
@@ -323,10 +333,10 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
                 e.stopPropagation();
                 handleStepAction();
               }}
-              className={`kid-btn w-full rounded-3xl py-4 sm:py-5 px-3 text-white font-black text-lg sm:text-2xl border-4 cursor-pointer disabled:opacity-75 ${
+              className={`kid-btn w-full rounded-3xl py-5 portrait:py-7 sm:py-5 px-3 font-black text-lg sm:text-2xl border-4 cursor-pointer disabled:opacity-75 ${
                 isPink
-                  ? 'bg-gradient-to-b from-pink-400 to-pink-500 border-pink-600'
-                  : 'bg-gradient-to-b from-sky-400 to-sky-500 border-sky-600'
+                  ? 'bg-gradient-to-b from-pink-400 to-pink-500 border-pink-600 text-white'
+                  : 'bg-gradient-to-b from-yellow-300 to-amber-400 border-amber-500 text-amber-950'
               }`}
             >
               {station === 'slide' &&
@@ -340,7 +350,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
           <div className="flex flex-col items-center gap-2 py-1">
             <div className="flex items-center gap-2">
               <MascotSvg id={mascot} mood="happy" size={44} />
-              <span className="text-xs sm:text-sm font-black text-slate-600">
+              <span className="text-xs sm:text-sm font-black text-slate-600 whitespace-nowrap">
                 2️⃣ {tUi('waitingInLine', lang)}
               </span>
             </div>
@@ -351,12 +361,12 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
                 e.stopPropagation();
                 handleCheerWaiting();
               }}
-              className="kid-btn relative w-full rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-sm sm:text-base py-2.5 px-3 border-3 border-amber-500 cursor-pointer"
+              className="kid-btn relative w-full rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-sm sm:text-base py-2.5 portrait:py-3.5 px-3 border-3 border-amber-500 cursor-pointer"
             >
               👏 {tUi('cheerSisterBtn', lang)}
               {cheerBurst === side && (
                 <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 text-2xl animate-bounce">
-                  💛✨
+                  🌟✨
                 </span>
               )}
             </button>
@@ -368,11 +378,11 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-5 py-2.5 sm:py-4 transition-colors ${getTurnBgClass(
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-5 py-2 sm:py-3.5 transition-colors ${getTurnBgClass(
         activePlayer,
       )}`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Top Row: Progress + Station Picker */}
         <div className="w-full flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
@@ -416,7 +426,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
                 e.stopPropagation();
                 speak('queueslide_intro', true);
               }}
-              className="kid-btn rounded-xl bg-white border-2 border-sky-200 p-1.5 text-sky-600 cursor-pointer"
+              className="kid-btn rounded-xl bg-white border-2 border-amber-300 p-1.5 text-amber-700 cursor-pointer"
               aria-label="Replay voice"
             >
               <Volume2 className="w-4 h-4" />
@@ -447,14 +457,14 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
         </div>
 
         {/* Station Stage */}
-        <div className="w-full flex-1 min-h-0 flex items-center justify-center">
+        <div className="w-full flex-1 min-h-0 flex items-stretch justify-center">
           {renderStationScene()}
         </div>
 
-        {/* Split Left (Pink) & Right (Blue) Sister Controls */}
+        {/* Split Left (Pink) & Right (Yellow) Controls */}
         <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full shrink-0 pb-1">
           {renderSeatPanel('pink')}
-          {renderSeatPanel('blue')}
+          {renderSeatPanel('yellow')}
         </div>
 
         {completed && (
@@ -462,7 +472,7 @@ export const QueueSlideGame: React.FC<QueueSlideGameProps> = ({
             mascot={mascot}
             starsEarned={TOTAL_TURNS}
             title={tUi('queueDoneTitle', lang)}
-            subtitle={`🩷 ${pinkTurns} ⭐ · 💙 ${blueTurns} ⭐`}
+            subtitle={`🩷 ${pinkTurns} ⭐ · 💛 ${yellowTurns} ⭐`}
             onPlayAgain={handlePlayAgain}
             onOpenPhotoBooth={onOpenPhotoBooth}
             onGoHome={onGoHome}

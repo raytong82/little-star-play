@@ -77,7 +77,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
 
   const langRef = useRef(lang);
@@ -100,7 +100,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
       setCurrentPrompt(questionClip);
       if (isTurnMode) {
         playVoiceSequence(
-          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', questionClip],
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', questionClip],
           langRef.current,
         );
       } else {
@@ -132,7 +132,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   }, [turnMode, startRound]);
@@ -151,7 +151,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
       onEarnStar();
       if (turnMode) {
         if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-        else setBlueStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
       }
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
       playRandomPraise(lang);
@@ -163,7 +163,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
           const nextIdx = roundIdx + 1;
           const nextPlayer: TwinPlayer = turnMode
             ? activePlayer === 'pink'
-              ? 'blue'
+              ? 'yellow'
               : 'pink'
             : 'pink';
           setRoundIdx(nextIdx);
@@ -190,7 +190,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
     setRoundIdx(0);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   };
@@ -205,7 +205,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
       return (
         <span
           className="leading-none transition-transform"
-          style={{ fontSize: isGreater ? '6.2rem' : '2.6rem' }}
+          style={{ fontSize: isGreater ? '6.5rem' : '2.7rem' }}
         >
           {round.emoji}
         </span>
@@ -247,7 +247,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
         {Array.from({ length: segments }).map((_, i) => (
           <div
             key={i}
-            className="w-6 sm:w-9 h-8 sm:h-9 rounded-lg bg-gradient-to-b from-sky-400 to-blue-500 border-2 border-blue-600 shadow-sm"
+            className="w-6 sm:w-9 h-8 sm:h-9 rounded-lg bg-gradient-to-b from-amber-400 to-orange-500 border-2 border-orange-600 shadow-sm"
           />
         ))}
       </div>
@@ -259,11 +259,11 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2.5 sm:py-4 transition-colors ${
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2 sm:py-3.5 transition-colors ${
         turnMode ? getTurnBgClass(activePlayer) : ''
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Progress dots */}
         <div className="flex items-center gap-2 shrink-0">
           {Array.from({ length: totalRounds }).map((_, i) => (
@@ -284,12 +284,12 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
           <TurnTakingBar
             activePlayer={activePlayer}
             pinkStars={pinkStars}
-            blueStars={blueStars}
+            yellowStars={yellowStars}
             cheerCount={cheerCount}
             canSwap={roundIdx === 0 && !locked}
             onCheer={() => setCheerCount((c) => c + 1)}
             onSwapStarter={() => {
-              const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+              const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
               setActivePlayer(swapped);
               announceRound(round.questionClip, true, swapped);
             }}
@@ -317,7 +317,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
         <TryAgainBanner visible={wrongSide !== null} detailText={wrongDetail} />
 
         {/* Side-by-side comparison cards */}
-        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-2xl items-center my-1">
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-3xl items-center my-1">
           {(['left', 'right'] as const).map((side) => {
             const isWrong = wrongSide === side;
             const showHint = !locked && missCount >= 2 && side === round.correctSide;
@@ -329,7 +329,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
                   e.stopPropagation();
                   handlePick(side);
                 }}
-                className={`kid-btn flex items-center justify-center h-full max-h-64 sm:max-h-72 min-h-0 rounded-[2rem] sm:rounded-[2.5rem] border-4 p-3 sm:p-4 cursor-pointer overflow-hidden ${
+                className={`kid-btn flex items-center justify-center h-full max-h-96 portrait:max-h-[460px] min-h-0 rounded-[2rem] sm:rounded-[2.5rem] border-4 p-3 sm:p-4 cursor-pointer overflow-hidden ${
                   isWrong
                     ? 'animate-wiggle border-amber-400 bg-amber-50'
                     : showHint
@@ -349,7 +349,7 @@ export const ComparisonGame: React.FC<ComparisonGameProps> = ({
             starsEarned={totalRounds}
             subtitle={
               turnMode
-                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                ? `🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`
                 : undefined
             }
             onPlayAgain={handlePlayAgain}

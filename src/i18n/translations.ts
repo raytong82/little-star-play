@@ -520,12 +520,12 @@ export const VOICE_CLIPS = {
 
   // Turn-Taking, Queue, Sharing & Shared Goal
   turn_pink: {
-    yue: '依家輪到粉紅姐姐玩呀！妹妹乖乖等一等！',
-    en: "Now it's Pink Sister's turn! Blue Sister waits nicely!",
+    yue: '依家輪到粉紅禧禧玩呀！黃色悅悅乖乖等一等！',
+    en: "Now it's Pink's turn! Yellow waits nicely!",
   },
-  turn_blue: {
-    yue: '依家輪到藍色妹妹玩呀！姐姐乖乖等一等！',
-    en: "Now it's Blue Sister's turn! Pink Sister waits nicely!",
+  turn_yellow: {
+    yue: '依家輪到黃色悅悅玩呀！粉紅禧禧乖乖等一等！',
+    en: "Now it's Yellow's turn! Pink waits nicely!",
   },
   turn_cheer: {
     yue: '多謝你拍手加油呀！好乖！',
@@ -536,12 +536,12 @@ export const VOICE_CLIPS = {
     en: "Let's queue up and take turns! Number one plays, number two waits nicely!",
   },
   queue_next_pink: {
-    yue: '粉紅姐姐排第一喇！輪到姐姐玩！',
-    en: "Pink Sister is first in line! It's your turn!",
+    yue: '粉紅禧禧排第一喇！輪到禧禧玩！',
+    en: "Pink is first in line! It's Pink's turn!",
   },
-  queue_next_blue: {
-    yue: '藍色妹妹排第一喇！輪到妹妹玩！',
-    en: "Blue Sister is first in line! It's your turn!",
+  queue_next_yellow: {
+    yue: '黃色悅悅排第一喇！輪到悅悅玩！',
+    en: "Yellow is first in line! It's Yellow's turn!",
   },
   queue_wheee: {
     yue: '嘩！好好玩呀！依家排返去後面等下一輪！',
@@ -557,19 +557,19 @@ export const VOICE_CLIPS = {
   },
   share_fair_hint: {
     yue: '呢邊已經夠喇，分一個俾另一邊啦！',
-    en: 'This plate has enough! Share one with your sister!',
+    en: 'This plate has enough! Share one with the other plate!',
   },
   share_equal_yay: {
     yue: '嘩！兩邊一樣多！好公平呀！一齊開餐啦！',
     en: 'Yay! Both plates are equal! Fair share! Time to eat!',
   },
   twinstars_intro: {
-    yue: '姐姐同妹妹一齊搵星星！輪流答問題，儲滿十粒星啦！',
-    en: "Let's find stars together! Take turns and collect ten stars!",
+    yue: '粉紅禧禧同黃色悅悅一齊搵星星！輪流答問題，儲滿十粒星啦！',
+    en: "Pink and Yellow, let's find stars together! Take turns and collect ten stars!",
   },
   twinstars_coop_intro: {
-    yue: '左邊粉紅姐姐，右邊藍色妹妹，一齊搵滿十粒星啦！',
-    en: 'Pink on the left, Blue on the right! Find ten stars together!',
+    yue: '左邊粉紅禧禧，右邊黃色悅悅，一齊搵滿十粒星啦！',
+    en: 'Pink on the left, Yellow on the right! Find ten stars together!',
   },
   shared_goal_yay: {
     yue: '嘩！你哋一齊儲滿二十粒星星喇！超級犀利！',
@@ -1095,7 +1095,7 @@ export const UI_TEXT = {
   },
   parentGateWrong: { yue: '未啱呀，換條新數試多次啦！', en: 'Not quite — try this one!' },
   parentGateClear: { yue: '清除', en: 'Clear' },
-  sharedGoalLabel: { yue: '姊妹齊齊儲星目標', en: 'Twin Shared Star Goal' },
+  sharedGoalLabel: { yue: '禧禧悅悅齊齊儲星目標', en: 'Shared Star Goal' },
   sharedGoalCelebrate: {
     yue: '儲滿 20 粒星！齊齊慶祝！',
     en: '20 Stars Full! Celebrate Together!',
@@ -1106,8 +1106,8 @@ export const UI_TEXT = {
   },
   tryAgainShort: { yue: '再試下啦！', en: 'Try again!' },
   tapToCountHint: { yue: '逐個撳一撳數吓！', en: 'Tap each to count!' },
-  pinkSister: { yue: '粉紅姐姐', en: 'Pink Sister' },
-  blueSister: { yue: '藍色妹妹', en: 'Blue Sister' },
+  pinkSister: { yue: '粉紅禧禧', en: 'Pink' },
+  yellowSister: { yue: '黃色悅悅', en: 'Yellow' },
   yourTurnShort: { yue: '輪到你！', en: 'Your Turn!' },
   waitingInLine: { yue: '排隊等等', en: 'Waiting Nicely' },
   cheerSisterBtn: { yue: '拍手加油！', en: 'Cheer!' },
@@ -1124,12 +1124,13 @@ export const UI_TEXT = {
   queueHopOnBtn: { yue: '坐上木馬！', en: 'Hop On Pony!' },
   queueSpinBtn: { yue: '轉轉轉！Wheee!', en: 'Spin Around!' },
   queueDoneTitle: { yue: '排隊高手！輪流玩最開心！', en: 'Great Waiting & Taking Turns!' },
-  picnicPinkPlate: { yue: '粉紅姐姐嘅碟', en: "Pink's Plate" },
-  picnicBluePlate: { yue: '藍色妹妹嘅碟', en: "Blue's Plate" },
+  picnicPinkPlate: { yue: '粉紅禧禧嘅碟', en: "Pink's Plate" },
+  picnicYellowPlate: { yue: '黃色悅悅嘅碟', en: "Yellow's Plate" },
   picnicTapPlateHint: {
-    yue: '點一個碟分俾姐姐或妹妹！',
+    yue: '點一個碟分俾禧禧或悅悅！',
     en: 'Tap a plate to share a treat!',
   },
+  picnicThankYouBadge: { yue: '多謝！', en: 'Thank you!' },
   picnicEqualBanner: {
     yue: '一人一半，公平分享！✨',
     en: 'Half & Half — Fair Share! ✨',
@@ -1138,7 +1139,7 @@ export const UI_TEXT = {
   picnicBasketLeft: { yue: '仲有', en: 'Left' },
   picnicDoneTitle: { yue: '好識分享！野餐派對好開心！', en: 'Super Sharers! Happy Picnic!' },
   twinStarsGoal: { yue: '齊齊搵滿 10 粒星', en: 'Shared Goal: 10 Stars' },
-  twinStarsDoneTitle: { yue: '姊妹同心！儲滿 10 粒星！', en: 'Teamwork! 10 Stars Together!' },
+  twinStarsDoneTitle: { yue: '禧禧悅悅同心！儲滿 10 粒星！', en: 'Teamwork! 10 Stars Together!' },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
 } as const;
 

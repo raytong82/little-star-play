@@ -4,18 +4,18 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
 
-export type TwinPlayer = 'pink' | 'blue';
+export type TwinPlayer = 'pink' | 'yellow';
 
 export function getTurnBgClass(player: TwinPlayer): string {
   return player === 'pink'
-    ? 'bg-gradient-to-b from-pink-100/85 via-rose-50/75 to-amber-50/65'
-    : 'bg-gradient-to-b from-sky-100/85 via-cyan-50/75 to-amber-50/65';
+    ? 'bg-gradient-to-b from-pink-100/85 via-rose-50/75 to-amber-50/60'
+    : 'bg-gradient-to-b from-yellow-100/90 via-amber-50/85 to-orange-50/60';
 }
 
 interface TurnTakingBarProps {
   activePlayer: TwinPlayer;
   pinkStars: number;
-  blueStars: number;
+  yellowStars: number;
   cheerCount?: number;
   onCheer?: () => void;
   onSwapStarter?: () => void;
@@ -25,7 +25,7 @@ interface TurnTakingBarProps {
 export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
   activePlayer,
   pinkStars,
-  blueStars,
+  yellowStars,
   cheerCount = 0,
   onCheer,
   onSwapStarter,
@@ -46,14 +46,14 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
   const renderBadge = (side: TwinPlayer) => {
     const isActive = activePlayer === side;
     const isPink = side === 'pink';
-    const stars = isPink ? pinkStars : blueStars;
-    const name = isPink ? tUi('pinkSister', lang) : tUi('blueSister', lang);
+    const stars = isPink ? pinkStars : yellowStars;
+    const name = isPink ? tUi('pinkSister', lang) : tUi('yellowSister', lang);
     const activeBorder = isPink
       ? 'bg-pink-500 text-white border-pink-600 shadow-lg ring-4 ring-pink-300/80 scale-[1.03]'
-      : 'bg-sky-500 text-white border-sky-600 shadow-lg ring-4 ring-sky-300/80 scale-[1.03]';
+      : 'bg-amber-400 text-amber-950 border-amber-500 shadow-lg ring-4 ring-yellow-300/90 scale-[1.03]';
     const waitingStyle = isPink
       ? 'bg-pink-50/95 text-pink-900 border-pink-200'
-      : 'bg-sky-50/95 text-sky-900 border-sky-200';
+      : 'bg-yellow-50/95 text-amber-950 border-yellow-300';
 
     return (
       <div
@@ -65,7 +65,7 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
       >
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span className="text-xl sm:text-2xl shrink-0" aria-hidden="true">
-            {isPink ? '🩷' : '💙'}
+            {isPink ? '🩷' : '💛'}
           </span>
           <div className="min-w-0 text-left">
             <div className="font-black text-xs sm:text-base whitespace-nowrap leading-tight">
@@ -73,7 +73,7 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
             </div>
             <div
               className={`text-[10px] sm:text-xs font-extrabold whitespace-nowrap leading-tight ${
-                isActive ? 'text-white/95' : 'opacity-75'
+                isActive ? (isPink ? 'text-white/95' : 'text-amber-950/90') : 'opacity-75'
               }`}
             >
               {isActive ? `1️⃣ ${tUi('yourTurnShort', lang)}` : `2️⃣ ${tUi('waitingInLine', lang)}`}
@@ -96,7 +96,7 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
               <span className="hidden sm:inline">{tUi('cheerSisterBtn', lang)}</span>
               {cheerBurstSide === side && (
                 <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 text-base animate-bounce">
-                  💛
+                  🌟
                 </span>
               )}
             </button>
@@ -104,8 +104,10 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
           <div
             className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs sm:text-sm font-black shrink-0 ${
               isActive
-                ? 'bg-white/25 text-white'
-                : 'bg-white border border-amber-300 text-amber-700'
+                ? isPink
+                  ? 'bg-white/25 text-white'
+                  : 'bg-white/75 text-amber-950'
+                : 'bg-white border border-amber-300 text-amber-800'
             }`}
           >
             <Star className="w-3.5 h-3.5 fill-yellow-400 text-amber-500" />
@@ -120,7 +122,7 @@ export const TurnTakingBar: React.FC<TurnTakingBarProps> = ({
     <div className="w-full max-w-3xl flex flex-col items-center gap-1.5 shrink-0">
       <div className="w-full flex items-center gap-2 sm:gap-3">
         {renderBadge('pink')}
-        {renderBadge('blue')}
+        {renderBadge('yellow')}
       </div>
       {(cheerCount > 0 || (canSwap && onSwapStarter)) && (
         <div className="flex flex-wrap items-center justify-center gap-2">

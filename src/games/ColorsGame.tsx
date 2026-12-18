@@ -107,7 +107,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkStars, setPinkStars] = useState(0);
-  const [blueStars, setBlueStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
 
   const langRef = useRef(lang);
@@ -130,7 +130,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       setCurrentPrompt(questionClip);
       if (isTurnMode) {
         playVoiceSequence(
-          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_blue', questionClip],
+          [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', questionClip],
           langRef.current,
         );
       } else {
@@ -163,7 +163,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   }, [turnMode, startRound]);
@@ -184,7 +184,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       onEarnStar();
       if (turnMode) {
         if (activePlayer === 'pink') setPinkStars((s) => s + 1);
-        else setBlueStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
       }
       confetti({
         particleCount: 50,
@@ -201,7 +201,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
           const nextIdx = roundIdx + 1;
           const nextPlayer: TwinPlayer = turnMode
             ? activePlayer === 'pink'
-              ? 'blue'
+              ? 'yellow'
               : 'pink'
             : 'pink';
           setRoundIdx(nextIdx);
@@ -228,7 +228,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     setRoundIdx(0);
     setActivePlayer('pink');
     setPinkStars(0);
-    setBlueStars(0);
+    setYellowStars(0);
     setCheerCount(0);
     startRound(0, 'pink', turnMode);
   };
@@ -238,11 +238,11 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2.5 sm:py-4 transition-colors ${
+      className={`flex flex-col items-center justify-between h-full w-full px-3 sm:px-4 py-2 sm:py-3.5 transition-colors ${
         turnMode ? getTurnBgClass(activePlayer) : ''
       }`}
     >
-      <div className="flex flex-col items-center justify-between h-full w-full max-w-3xl mx-auto gap-2">
+      <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto gap-2 portrait:gap-3">
         {/* Progress bar */}
         <div className="flex items-center gap-2 shrink-0">
           {Array.from({ length: totalRounds }).map((_, i) => (
@@ -263,12 +263,12 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
           <TurnTakingBar
             activePlayer={activePlayer}
             pinkStars={pinkStars}
-            blueStars={blueStars}
+            yellowStars={yellowStars}
             cheerCount={cheerCount}
             canSwap={roundIdx === 0 && !locked}
             onCheer={() => setCheerCount((c) => c + 1)}
             onSwapStarter={() => {
-              const swapped: TwinPlayer = activePlayer === 'pink' ? 'blue' : 'pink';
+              const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
               setActivePlayer(swapped);
               announceRound(round.target.questionClip, true, swapped);
             }}
@@ -301,7 +301,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         <TryAgainBanner visible={wrongId !== null} detailText={wrongDetail} />
 
         {/* 4 Big Glossy Balloons */}
-        <div className="flex-1 min-h-0 grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-xl place-items-center my-1">
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-2xl place-items-center my-1">
           {round.options.map((item, idx) => {
             const isPopped = poppedId === item.id;
             const isWrong = wrongId === item.id;
@@ -326,7 +326,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
                 style={!isPopped && !isWrong && !showHint ? { animationDelay: `${idx * 220}ms` } : undefined}
                 aria-label={tVoice(item.nameClip, lang)}
               >
-                <svg width="128" height="150" viewBox="0 0 136 162" className="drop-shadow-lg w-28 h-32 sm:w-34 sm:h-40">
+                <svg width="150" height="176" viewBox="0 0 136 162" className="drop-shadow-lg w-32 h-40 portrait:w-40 portrait:h-48 sm:w-40 sm:h-48">
                   <path
                     d="M68 124 Q60 142 72 158"
                     fill="none"
@@ -374,7 +374,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
             starsEarned={totalRounds}
             subtitle={
               turnMode
-                ? `🩷 ${pinkStars} ⭐ · 💙 ${blueStars} ⭐`
+                ? `🩷 ${pinkStars} ⭐ · 💛 ${yellowStars} ⭐`
                 : undefined
             }
             onPlayAgain={handlePlayAgain}
