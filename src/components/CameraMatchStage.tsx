@@ -97,7 +97,16 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
+
+    if (paused) {
+      stopStream();
+      setCameraReady(false);
+      return;
+    }
 
     setCameraReady(false);
     setCameraError(false);
@@ -138,7 +147,7 @@ export const CameraMatchStage: React.FC<CameraMatchStageProps> = ({
       cancelled = true;
       stopStream();
     };
-  }, [facingMode, cameraRetryKey]);
+  }, [facingMode, cameraRetryKey, paused]);
 
   // Clear canvas overlay when paused or switching rounds
   useEffect(() => {

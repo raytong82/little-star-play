@@ -94,7 +94,16 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
+
+    if (paused) {
+      stopStream();
+      setCameraReady(false);
+      return;
+    }
 
     setCameraReady(false);
     setCameraError(false);
@@ -135,7 +144,7 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
       cancelled = true;
       stopStream();
     };
-  }, [facingMode, cameraRetryKey, highRes]);
+  }, [facingMode, cameraRetryKey, highRes, paused]);
 
   // 60 FPS canvas render loop + throttled ~10 FPS on-device vision detection
   useEffect(() => {

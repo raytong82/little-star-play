@@ -22,7 +22,9 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
   const { lang, speak } = useLanguage();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const acquiringRef = useRef(false);
   const [cameraError, setCameraError] = useState(false);
+  const [cameraRetryKey, setCameraRetryKey] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentAvatar);
   const [flash, setFlash] = useState(false);
 
@@ -31,22 +33,32 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
   };
 
   useEffect(() => {
+    if (!open) return;
+    setPreviewUrl(null);
+  }, [open]);
+
+  useEffect(() => {
     if (!open) {
+      acquiringRef.current = false;
       stopCamera();
       return;
     }
-    setPreviewUrl(null);
     setCameraError(false);
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      acquiringRef.current = false;
       setCameraError(true);
       return;
     }
 
     let cancelled = false;
+    acquiringRef.current = true;
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 } }, audio: false })
       .then((stream) => {
@@ -54,6 +66,7 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
+        acquiringRef.current = false;
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -61,14 +74,36 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
         }
       })
       .catch(() => {
-        if (!cancelled) setCameraError(true);
+        if (!cancelled) {
+          acquiringRef.current = false;
+          setCameraError(true);
+        }
       });
 
     return () => {
       cancelled = true;
+      acquiringRef.current = false;
       stopCamera();
     };
-  }, [open]);
+  }, [open, cameraRetryKey]);
+
+  useEffect(() => {
+    if (!open || previewUrl || cameraError) return;
+    const stream = streamRef.current;
+    const hasLiveTrack = Boolean(
+      stream && stream.getVideoTracks().some((t) => t.readyState === 'live'),
+    );
+    if (hasLiveTrack && stream) {
+      if (videoRef.current) {
+        if (videoRef.current.srcObject !== stream) {
+          videoRef.current.srcObject = stream;
+        }
+        videoRef.current.play().catch(() => {});
+      }
+    } else if (!acquiringRef.current) {
+      setCameraRetryKey((k) => k + 1);
+    }
+  }, [open, previewUrl, cameraError]);
 
   if (!open) return null;
 
@@ -145,24 +180,30 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
         {!cameraError ? (
           <>
             <div className="relative mx-auto w-56 h-56 rounded-full overflow-hidden border-8 border-yellow-300 shadow-lg bg-slate-900 mb-5">
-              {previewUrl ? (
-                <img src={previewUrl} alt="Selfie preview" className="w-full h-full object-cover" />
-              ) : (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover scale-x-[-1]"
+              <video
+                ref={videoRef}
+                data-testid="avatar-camera-video"
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover scale-x-[-1]"
+              />
+              {previewUrl && (
+                <img
+                  src={previewUrl}
+                  alt="Selfie preview"
+                  data-testid="avatar-preview-img"
+                  className="absolute inset-0 z-10 w-full h-full object-cover"
                 />
               )}
-              {flash && <div className="absolute inset-0 bg-white/90" />}
+              {flash && <div className="absolute inset-0 z-20 pointer-events-none bg-white/90" />}
             </div>
 
             {previewUrl ? (
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  data-testid="avatar-retake-btn"
                   onPointerDown={() => {
                     playPop(1);
                     setPreviewUrl(null);
@@ -188,6 +229,7 @@ export const AvatarCameraModal: React.FC<AvatarCameraModalProps> = ({
             ) : (
               <button
                 type="button"
+                data-testid="avatar-snap-btn"
                 onPointerDown={handleSnap}
                 className="kid-btn w-full flex items-center justify-center gap-2 rounded-3xl bg-pink-500 hover:bg-pink-400 text-white font-black text-2xl py-4 border-4 border-pink-600 cursor-pointer"
               >

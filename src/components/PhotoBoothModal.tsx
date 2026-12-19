@@ -65,6 +65,8 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
   const { lang, speak } = useLanguage();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const acquiringRef = useRef(false);
+  const nextStickerIdRef = useRef(10);
   const [frameId, setFrameId] = useState<FrameChoice>(
     decorationOverlay ? 'decoration' : defaultMascot,
   );
@@ -73,8 +75,11 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
     { id: 1, emoji: '⭐', xPct: 16, yPct: 18 },
     { id: 2, emoji: '👑', xPct: 50, yPct: 14 },
   ]);
+  const stickersRef = useRef<PlacedSticker[]>(stickers);
+  stickersRef.current = stickers;
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
+  const [cameraRetryKey, setCameraRetryKey] = useState(0);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
 
@@ -83,36 +88,52 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
   };
 
+  // 1. UI state reset when opening or changing default mascot / decoration overlay
   useEffect(() => {
-    if (!open) {
-      stopCamera();
-      return;
-    }
+    if (!open) return;
+    const id1 = ++nextStickerIdRef.current;
+    const id2 = ++nextStickerIdRef.current;
+    const initialStickers: PlacedSticker[] = decorationOverlay
+      ? [
+          { id: id1, emoji: '✨', xPct: 18, yPct: 18 },
+          { id: id2, emoji: '💖', xPct: 48, yPct: 14 },
+        ]
+      : [
+          { id: id1, emoji: '⭐', xPct: 16, yPct: 18 },
+          { id: id2, emoji: '👑', xPct: 50, yPct: 14 },
+        ];
     setFrameId(decorationOverlay ? 'decoration' : defaultMascot);
     setDecorPosition('right');
-    setStickers(
-      decorationOverlay
-        ? [
-            { id: 1, emoji: '✨', xPct: 18, yPct: 18 },
-            { id: 2, emoji: '💖', xPct: 48, yPct: 14 },
-          ]
-        : [
-            { id: 1, emoji: '⭐', xPct: 16, yPct: 18 },
-            { id: 2, emoji: '👑', xPct: 50, yPct: 14 },
-          ],
-    );
+    stickersRef.current = initialStickers;
+    setStickers(initialStickers);
     setCapturedUrl(null);
+  }, [open, defaultMascot, decorationOverlay]);
+
+  // 2. Camera stream acquisition
+  useEffect(() => {
+    if (!open) {
+      acquiringRef.current = false;
+      stopCamera();
+      setCameraReady(false);
+      return;
+    }
+
     setCameraReady(false);
     setCameraError(false);
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      acquiringRef.current = false;
       setCameraError(true);
       return;
     }
 
     let cancelled = false;
+    acquiringRef.current = true;
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } }, audio: false })
       .then((stream) => {
@@ -120,22 +141,47 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
+        acquiringRef.current = false;
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.play().catch(() => {});
-          setCameraReady(true);
         }
+        setCameraReady(true);
       })
       .catch(() => {
-        if (!cancelled) setCameraError(true);
+        if (!cancelled) {
+          acquiringRef.current = false;
+          setCameraError(true);
+        }
       });
 
     return () => {
       cancelled = true;
+      acquiringRef.current = false;
       stopCamera();
     };
-  }, [open, defaultMascot, decorationOverlay]);
+  }, [open, cameraRetryKey]);
+
+  // 3. Re-attach / resume live preview when returning from captured photo (Retake)
+  useEffect(() => {
+    if (!open || capturedUrl || cameraError) return;
+    const stream = streamRef.current;
+    const hasLiveTrack = Boolean(
+      stream && stream.getVideoTracks().some((t) => t.readyState === 'live'),
+    );
+    if (hasLiveTrack && stream) {
+      if (videoRef.current) {
+        if (videoRef.current.srcObject !== stream) {
+          videoRef.current.srcObject = stream;
+        }
+        videoRef.current.play().catch(() => {});
+      }
+      setCameraReady(true);
+    } else if (!acquiringRef.current) {
+      setCameraRetryKey((k) => k + 1);
+    }
+  }, [open, capturedUrl, cameraError]);
 
   if (!open) return null;
 
@@ -168,9 +214,20 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
 
   const handleAddSticker = (emoji: string) => {
     playPop(3);
+    const id = ++nextStickerIdRef.current;
     const xPct = 15 + Math.random() * 70;
     const yPct = 15 + Math.random() * 68;
-    setStickers((prev) => [...prev.slice(-10), { id: Date.now() + Math.random(), emoji, xPct, yPct }]);
+    const next = [...stickersRef.current.slice(-10), { id, emoji, xPct, yPct }];
+    stickersRef.current = next;
+    setStickers(next);
+  };
+
+  const handleRemoveSticker = (id: number) => {
+    if (!stickersRef.current.some((s) => s.id === id)) return;
+    const next = stickersRef.current.filter((s) => s.id !== id);
+    stickersRef.current = next;
+    playPop(0);
+    setStickers(next);
   };
 
   const handleCapture = async () => {
@@ -253,7 +310,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
     ctx.font = '76px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const s of stickers) {
+    for (const s of stickersRef.current) {
       ctx.fillText(s.emoji, (s.xPct / 100) * size, (s.yPct / 100) * size);
     }
 
@@ -275,13 +332,17 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
     const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
     setCapturedUrl(dataUrl);
 
-    await savePhoto({
-      id: `photo_${Date.now()}`,
-      dataUrl,
-      frameId: decorationOverlay ? `decor_${decorationOverlay.themeId}` : frameId,
-      createdAt: Date.now(),
-    });
-    onPhotoSaved();
+    try {
+      await savePhoto({
+        id: `photo_${Date.now()}`,
+        dataUrl,
+        frameId: decorationOverlay ? `decor_${decorationOverlay.themeId}` : frameId,
+        createdAt: Date.now(),
+      });
+      onPhotoSaved();
+    } catch {
+      // ignore storage errors so preview still renders
+    }
     playSuccessChime();
     speak('photo_saved', false);
     confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
@@ -323,37 +384,40 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
           className="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden shadow-xl bg-sky-100 mb-4"
           style={{ border: `10px solid ${activeFrame.border}` }}
         >
-          {capturedUrl ? (
-            <img src={capturedUrl} alt="Captured selfie" className="w-full h-full object-cover" />
-          ) : (
-            <>
-              {!cameraError ? (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover scale-x-[-1]"
-                />
-              ) : decorationOverlay ? (
-                <div className="w-full h-full flex flex-col items-start justify-start bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 p-3">
-                  <span className="text-2xl">✨</span>
-                  <span className="text-[11px] font-bold text-white/80 mt-1 text-left max-w-[110px]">
-                    {tUi('cameraFallback', lang)}
-                  </span>
-                </div>
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-sky-200 via-pink-100 to-yellow-100 p-4">
-                  <span className="text-7xl mb-2">{activeFrame.badge}</span>
-                  <span className="text-xs font-bold text-slate-600">{tUi('cameraFallback', lang)}</span>
-                </div>
-              )}
+          {/* Always keep <video> mounted when camera is available so Retake shows live video immediately */}
+          {!cameraError ? (
+            <video
+              ref={videoRef}
+              data-testid="photobooth-video"
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-full object-cover scale-x-[-1]"
+            />
+          ) : !capturedUrl ? (
+            decorationOverlay ? (
+              <div className="w-full h-full flex flex-col items-start justify-start bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 p-3">
+                <span className="text-2xl">✨</span>
+                <span className="text-[11px] font-bold text-white/80 mt-1 text-left max-w-[110px]">
+                  {tUi('cameraFallback', lang)}
+                </span>
+              </div>
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-sky-200 via-pink-100 to-yellow-100 p-4">
+                <span className="text-7xl mb-2">{activeFrame.badge}</span>
+                <span className="text-xs font-bold text-slate-600">{tUi('cameraFallback', lang)}</span>
+              </div>
+            )
+          ) : null}
 
+          {/* Live overlays while framing */}
+          {!capturedUrl && (
+            <>
               {/* Live decorated creation overlay */}
               {decorationOverlay && decorPosition !== 'hidden' && (
                 <div
                   data-testid="photobooth-decoration-overlay"
-                  className={`pointer-events-none absolute bottom-1 w-[46%] h-[62%] drop-shadow-xl transition-all ${
+                  className={`pointer-events-none absolute bottom-1 z-[5] w-[46%] h-[62%] drop-shadow-xl transition-all ${
                     decorPosition === 'right' ? 'right-1' : 'left-1'
                   }`}
                 >
@@ -367,19 +431,44 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
                 </div>
               )}
 
-              {/* Live sticker overlay */}
+              {/* Interactive live sticker overlay (tap to remove) */}
               {stickers.map((s) => (
-                <span
+                <button
                   key={s.id}
-                  className="pointer-events-none absolute text-4xl -translate-x-1/2 -translate-y-1/2 drop-shadow"
+                  type="button"
+                  data-testid={`photobooth-sticker-${s.id}`}
+                  data-sticker-emoji={s.emoji}
+                  aria-label={`${tUi('removeSticker', lang)} ${s.emoji}`}
+                  title={`${tUi('removeSticker', lang)} ${s.emoji}`}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleRemoveSticker(s.id);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveSticker(s.id);
+                  }}
+                  className="absolute z-10 w-12 h-12 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full text-4xl leading-none drop-shadow cursor-pointer select-none touch-manipulation transition-transform hover:scale-110 hover:bg-white/30 active:scale-90 focus:outline-none focus:ring-2 focus:ring-pink-400"
                   style={{ left: `${s.xPct}%`, top: `${s.yPct}%` }}
                 >
                   {s.emoji}
-                </span>
+                </button>
               ))}
             </>
           )}
-          {flash && <div className="absolute inset-0 bg-white/90" />}
+
+          {/* Captured photo overlays the live video without unmounting it */}
+          {capturedUrl && (
+            <img
+              src={capturedUrl}
+              alt="Captured selfie"
+              data-testid="photobooth-captured-img"
+              className="absolute inset-0 z-20 w-full h-full object-cover"
+            />
+          )}
+
+          {flash && <div className="absolute inset-0 z-30 pointer-events-none bg-white/90" />}
         </div>
 
         {!capturedUrl ? (
@@ -449,6 +538,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
                 <button
                   key={emoji}
                   type="button"
+                  data-testid={`photobooth-add-sticker-${emoji}`}
                   onPointerDown={() => handleAddSticker(emoji)}
                   className="kid-btn w-11 h-11 rounded-2xl bg-yellow-100 border-2 border-yellow-300 text-2xl flex items-center justify-center cursor-pointer"
                 >
@@ -457,9 +547,19 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
               ))}
             </div>
 
+            {stickers.length > 0 && (
+              <p
+                data-testid="photobooth-sticker-remove-hint"
+                className="text-[11px] font-bold text-slate-500 -mt-2 mb-3"
+              >
+                {tUi('tapStickerToRemove', lang)}
+              </p>
+            )}
+
             {/* Big Snap Button */}
             <button
               type="button"
+              data-testid="photobooth-snap-btn"
               onPointerDown={handleCapture}
               className="kid-btn w-full flex items-center justify-center gap-2 rounded-3xl bg-pink-500 hover:bg-pink-400 text-white font-black text-2xl py-4 border-4 border-pink-600 cursor-pointer"
             >
@@ -471,6 +571,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
+              data-testid="photobooth-retake-btn"
               onPointerDown={() => {
                 playPop(1);
                 setCapturedUrl(null);

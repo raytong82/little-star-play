@@ -1202,6 +1202,8 @@ export const UI_TEXT = {
   selfieDecorRight: { yue: '放右邊', en: 'Right' },
   selfieDecorHide: { yue: '隱藏', en: 'Hide' },
   selfieDecorFrameLabel: { yue: '我哋嘅作品相框', en: 'Our Creation Frame' },
+  tapStickerToRemove: { yue: '點相片上嘅貼紙就可以拎走！', en: 'Tap any sticker on the photo to remove it!' },
+  removeSticker: { yue: '拎走貼紙', en: 'Remove sticker' },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
 } as const;
 

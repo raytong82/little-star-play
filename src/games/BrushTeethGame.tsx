@@ -171,18 +171,54 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
     };
   }, [speak, clearTimers]);
 
-  // Mirror camera & optional FaceLandmarker AR crown setup (only when mode === 'mirror')
+  // Optional FaceLandmarker AR crown setup (kept loaded across pause/resume while in mirror mode)
   useEffect(() => {
     if (mode !== 'mirror') {
-      if (mirrorStreamRef.current) {
-        mirrorStreamRef.current.getTracks().forEach((t) => t.stop());
-        mirrorStreamRef.current = null;
-      }
       if (faceLandmarkerRef.current) {
         faceLandmarkerRef.current.close();
         faceLandmarkerRef.current = null;
       }
       crownAnchorRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    createFaceLandmarker()
+      .then((lm) => {
+        if (cancelled) {
+          lm.close();
+          return;
+        }
+        faceLandmarkerRef.current = lm;
+      })
+      .catch(() => {
+        // Mirror timer still works gracefully with floating bubbles even if AR model cannot load
+      });
+
+    return () => {
+      cancelled = true;
+      if (faceLandmarkerRef.current) {
+        faceLandmarkerRef.current.close();
+        faceLandmarkerRef.current = null;
+      }
+      crownAnchorRef.current = null;
+    };
+  }, [mode]);
+
+  // Mirror camera stream lifecycle (released when paused or completed so Selfie Booth can open camera)
+  useEffect(() => {
+    const stopMirrorStream = () => {
+      if (mirrorStreamRef.current) {
+        mirrorStreamRef.current.getTracks().forEach((t) => t.stop());
+        mirrorStreamRef.current = null;
+      }
+      if (mirrorVideoRef.current) {
+        mirrorVideoRef.current.srcObject = null;
+      }
+    };
+
+    if (mode !== 'mirror' || paused || completed) {
+      stopMirrorStream();
       setMirrorCameraReady(false);
       return;
     }
@@ -216,31 +252,11 @@ export const BrushTeethGame: React.FC<BrushTeethGameProps> = ({
       setMirrorCameraError(true);
     }
 
-    createFaceLandmarker()
-      .then((lm) => {
-        if (cancelled) {
-          lm.close();
-          return;
-        }
-        faceLandmarkerRef.current = lm;
-      })
-      .catch(() => {
-        // Mirror timer still works gracefully with floating bubbles even if AR model cannot load
-      });
-
     return () => {
       cancelled = true;
-      if (mirrorStreamRef.current) {
-        mirrorStreamRef.current.getTracks().forEach((t) => t.stop());
-        mirrorStreamRef.current = null;
-      }
-      if (faceLandmarkerRef.current) {
-        faceLandmarkerRef.current.close();
-        faceLandmarkerRef.current = null;
-      }
-      crownAnchorRef.current = null;
+      stopMirrorStream();
     };
-  }, [mode, mirrorRetryKey]);
+  }, [mode, mirrorRetryKey, paused, completed]);
 
   // Mirror countdown timer
   useEffect(() => {
