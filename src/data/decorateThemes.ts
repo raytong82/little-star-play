@@ -8,6 +8,8 @@ export const DECORATE_THEME_IDS: DecorateThemeId[] = [
   'lantern',
 ];
 
+export const DEFAULT_ENABLED_DECORATE_THEMES: DecorateThemeId[] = ['xmas_tree'];
+
 const VALID_DECORATE_THEME_SET = new Set<string>(DECORATE_THEME_IDS);
 
 export function isValidDecorateThemeId(val: unknown): val is DecorateThemeId {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../App';
 import { CATEGORY_TABS, HomeCategory, getEnabledCatalog } from '../data/gameCatalog';
+import { DEFAULT_ENABLED_DECORATE_THEMES } from '../data/decorateThemes';
 
 async function waitForTapCooldown() {
   await new Promise((r) => setTimeout(r, 500));
@@ -13,9 +14,9 @@ describe('App smoke & turn-taking integration tests', () => {
     window.sessionStorage.clear();
   });
 
-  it('renders homepage with accurate category counts and hides decorate by default', () => {
+  it('renders homepage with accurate category counts and shows Christmas Tree decorate by default', () => {
     render(<App />);
-    const defaultCatalog = getEnabledCatalog([]);
+    const defaultCatalog = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES);
     for (const tab of CATEGORY_TABS) {
       const expectedCount =
         tab.id === 'all'
@@ -26,7 +27,7 @@ describe('App smoke & turn-taking integration tests', () => {
       const badge = screen.getByTestId(`category-count-${tab.id}`);
       expect(badge.textContent).toBe(String(expectedCount));
     }
-    expect(screen.queryByTestId('game-card-decorate')).toBeNull();
+    expect(screen.getByTestId('game-card-decorate').textContent).toContain('裝飾聖誕樹');
     expect(screen.getByTestId('sensor-legend')).toBeTruthy();
     expect(screen.getByTestId('quick-picks-shelf')).toBeTruthy();
     expect(screen.getByTestId('shared-goal-bar')).toBeTruthy();
@@ -132,9 +133,10 @@ describe('App smoke & turn-taking integration tests', () => {
     });
   });
 
-  it('enables Christmas Tree in Parent Settings, decorates in 8 turns, and opens Selfie Booth with the tree', async () => {
+  it('shows Christmas Tree by default, enables Birthday Cake in Parent Settings, decorates in 8 turns, and opens Selfie Booth with the tree', async () => {
     render(<App />);
-    expect(screen.queryByTestId('game-card-decorate')).toBeNull();
+    const defaultCard = screen.getByTestId('game-card-decorate');
+    expect(defaultCard.textContent).toContain('裝飾聖誕樹');
 
     // Unlock Parent Settings
     fireEvent.click(screen.getByTestId('topbar-settings-btn'));
@@ -147,18 +149,24 @@ describe('App smoke & turn-taking integration tests', () => {
       fireEvent.click(screen.getByTestId(`parent-gate-digit-${ch}`));
     }
 
-    // Enable Christmas Tree theme
+    // Christmas Tree is ON by default; extra themes are OFF by default
     const xmasToggle = await screen.findByTestId('toggle-decorate-theme-xmas_tree');
-    expect(xmasToggle.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(xmasToggle);
+    const cakeToggle = screen.getByTestId('toggle-decorate-theme-birthday_cake');
+    const lanternToggle = screen.getByTestId('toggle-decorate-theme-lantern');
     expect(xmasToggle.getAttribute('aria-checked')).toBe('true');
+    expect(cakeToggle.getAttribute('aria-checked')).toBe('false');
+    expect(lanternToggle.getAttribute('aria-checked')).toBe('false');
+
+    // Enable Birthday Cake too
+    fireEvent.click(cakeToggle);
+    expect(cakeToggle.getAttribute('aria-checked')).toBe('true');
 
     // Close Parent Settings
     fireEvent.click(screen.getByRole('button', { name: '關閉' }));
 
-    // Decorate card now appears on Home & Take Turns tab
+    // Decorate card shows on Home & Take Turns tab
     const decorateCard = await screen.findByTestId('game-card-decorate');
-    expect(decorateCard.textContent).toContain('裝飾聖誕樹');
+    expect(decorateCard.textContent).toContain('輪流裝飾樂園');
     fireEvent.click(screen.getByTestId('category-tab-turn'));
     expect(screen.getByTestId('game-card-decorate')).toBeTruthy();
 
@@ -166,6 +174,8 @@ describe('App smoke & turn-taking integration tests', () => {
     fireEvent.click(screen.getByTestId('game-card-decorate'));
 
     await screen.findByTestId('decorate-stage');
+    expect(screen.getByLabelText('裝飾聖誕樹')).toBeTruthy();
+    expect(screen.getByLabelText('裝飾生日蛋糕')).toBeTruthy();
     expect(screen.getAllByText(/粉紅禧禧/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/黃色悅悅/).length).toBeGreaterThan(0);
 

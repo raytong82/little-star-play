@@ -1,6 +1,6 @@
 import { UiTextKey } from '../i18n/translations';
 import { GameId } from '../storage/progressStore';
-import { DecorateThemeId } from './decorateThemes';
+import { DEFAULT_ENABLED_DECORATE_THEMES, DecorateThemeId } from './decorateThemes';
 
 export type HomeCategory = 'all' | 'turn' | 'touch' | '2p' | '1p' | 'speech';
 export type SensorKind = 'camera' | 'mic';
@@ -507,7 +507,7 @@ function hashDayString(dayKey: string): number {
 
 export function getTodaysPicks(
   date: Date = new Date(),
-  catalog: GameCardDef[] = getEnabledCatalog([]),
+  catalog: GameCardDef[] = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES),
 ): GameCardDef[] {
   const yyyy = date.getFullYear();
   const mm = String(date.getMonth() + 1).padStart(2, '0');

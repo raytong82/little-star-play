@@ -16,6 +16,7 @@ import {
   toggleDecorateTheme,
   toggleFavoriteGame,
 } from '../storage/progressStore';
+import { DEFAULT_ENABLED_DECORATE_THEMES } from '../data/decorateThemes';
 import { makeNumberRound } from '../games/NumbersGame';
 import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
 
@@ -31,20 +32,23 @@ describe('GAME_CATALOG & Sensor integrity', () => {
     }
   });
 
-  it('keeps seasonal decorate game disabled by default and out of Today picks until enabled', () => {
-    expect(DEFAULT_PROGRESS.enabledDecorateThemes).toEqual([]);
-    const defaultEnabled = getEnabledCatalog([]);
-    expect(defaultEnabled.length).toBe(35);
-    expect(defaultEnabled.some((c) => c.id === 'decorate')).toBe(false);
+  it('enables Christmas Tree by default and keeps extra decorating themes disabled by default', () => {
+    expect(DEFAULT_PROGRESS.enabledDecorateThemes).toEqual(['xmas_tree']);
+    const defaultEnabled = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES);
+    expect(defaultEnabled.length).toBe(36);
+    expect(defaultEnabled.some((c) => c.id === 'decorate')).toBe(true);
+
+    const allDisabled = getEnabledCatalog([]);
+    expect(allDisabled.length).toBe(35);
+    expect(allDisabled.some((c) => c.id === 'decorate')).toBe(false);
 
     for (let day = 1; day <= 20; day++) {
-      const picks = getTodaysPicks(new Date(`2026-12-${String(day).padStart(2, '0')}T12:00:00Z`));
+      const picks = getTodaysPicks(
+        new Date(`2026-12-${String(day).padStart(2, '0')}T12:00:00Z`),
+        allDisabled,
+      );
       expect(picks.some((c) => c.id === 'decorate')).toBe(false);
     }
-
-    const withXmas = getEnabledCatalog(['xmas_tree']);
-    expect(withXmas.length).toBe(36);
-    expect(withXmas.some((c) => c.id === 'decorate')).toBe(true);
   });
 
   it('keeps the touch (No Camera) category 100% free of camera/mic games', () => {
@@ -131,11 +135,21 @@ describe('progressStore persistence helpers', () => {
     expect(state.favoriteGames).toEqual(['sharepicnic']);
 
     state = toggleDecorateTheme('xmas_tree');
-    expect(state.enabledDecorateThemes).toEqual(['xmas_tree']);
+    expect(state.enabledDecorateThemes).toEqual([]);
+    expect(state.decorateThemesConfigured).toBe(true);
+    expect(loadProgress().enabledDecorateThemes).toEqual([]);
+
     state = toggleDecorateTheme('birthday_cake');
-    expect(state.enabledDecorateThemes).toEqual(['xmas_tree', 'birthday_cake']);
-    state = toggleDecorateTheme('xmas_tree');
     expect(state.enabledDecorateThemes).toEqual(['birthday_cake']);
+    state = toggleDecorateTheme('xmas_tree');
+    expect(state.enabledDecorateThemes).toEqual(['birthday_cake', 'xmas_tree']);
+
+    // Simulate legacy persisted state from before decorateThemesConfigured existed
+    window.localStorage.setItem(
+      'little_star_play_progress_v1',
+      JSON.stringify({ ...DEFAULT_PROGRESS, enabledDecorateThemes: [], decorateThemesConfigured: false }),
+    );
+    expect(loadProgress().enabledDecorateThemes).toEqual(['xmas_tree']);
 
     state = addStars('twinstars', 3);
     expect(state.totalStars).toBe(3);
@@ -145,7 +159,8 @@ describe('progressStore persistence helpers', () => {
     expect(reset.totalStars).toBe(0);
     expect(reset.favoriteGames).toEqual([]);
     expect(reset.recentGames).toEqual([]);
-    expect(reset.enabledDecorateThemes).toEqual([]);
+    expect(reset.enabledDecorateThemes).toEqual(['xmas_tree']);
+    expect(reset.decorateThemesConfigured).toBe(false);
     expect(reset.sharedGoalCelebratedLevel).toBe(0);
     expect(Object.keys(reset.starsByGame).length).toBe(
       Object.keys(DEFAULT_PROGRESS.starsByGame).length,

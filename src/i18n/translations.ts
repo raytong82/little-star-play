@@ -1188,8 +1188,8 @@ export const UI_TEXT = {
   decorateSelfieBtnLantern: { yue: '同燈籠影自拍！', en: 'Selfie with Lantern!' },
   decorateSettingsTitle: { yue: '節日輪流裝飾遊戲', en: 'Seasonal Turn-Taking Decorate' },
   decorateSettingsDesc: {
-    yue: '預設關閉。開啟任何主題後，遊戲會喺主頁同「輪流分享」出現，裝飾完仲可以一齊影自拍！',
-    en: 'Disabled by default. Enable any theme below to show the turn-taking decorating game on Home and take a selfie with it at the end.',
+    yue: '聖誕樹預設開啟，其他節日裝飾主題預設關閉，可隨時開關；裝飾完仲可以一齊影自拍！',
+    en: 'Christmas Tree is on by default; extra decorating themes are off by default and can be toggled anytime. Take a selfie with your creation at the end!',
   },
   decorateSettingsDisabledHint: { yue: '目前全部關閉（預設）', en: 'All off by default' },
   selfieDecorLeft: { yue: '放左邊', en: 'Left' },
