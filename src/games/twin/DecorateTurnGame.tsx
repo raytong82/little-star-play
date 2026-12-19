@@ -3,9 +3,14 @@ import confetti from 'canvas-confetti';
 import { Camera, Eye, Home, RotateCw, Sparkles, Star, Volume2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { tUi } from '../../i18n/translations';
-import { MascotId } from '../../storage/progressStore';
+import {
+  DEFAULT_DECORATE_ORNAMENT_COUNT,
+  MascotId,
+  clampDecorateOrnamentCount,
+} from '../../storage/progressStore';
 import {
   DECORATE_THEME_BY_ID,
+  DecorateItemOption,
   DecoratePlacement,
   DecorateThemeId,
 } from '../../data/decorateThemes';
@@ -18,13 +23,28 @@ import { playVoiceSequence } from '../../audio/audioManager';
 interface DecorateTurnGameProps {
   mascot: MascotId;
   themeId: DecorateThemeId;
+  ornamentCount?: number;
   onEarnStar: () => void;
   onOpenPhotoBooth: (overlay: PhotoBoothDecorationOverlay) => void;
   onGoHome: () => void;
 }
 
+interface DragState {
+  item: DecorateItemOption;
+  x: number;
+  y: number;
+  isTouch: boolean;
+}
+
+function getPaletteGridClass(count: number): string {
+  if (count <= 2) return 'grid-cols-2';
+  if (count === 3 || count === 5 || count === 6) return 'grid-cols-3';
+  return 'grid-cols-4';
+}
+
 export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
   themeId,
+  ornamentCount = DEFAULT_DECORATE_ORNAMENT_COUNT,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
@@ -33,83 +53,176 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
   const theme = DECORATE_THEME_BY_ID[themeId];
   const regularSpots = useMemo(() => theme.spots.filter((s) => !s.isTopper), [theme]);
   const totalSpots = theme.spots.length;
+  const clampedCount = clampDecorateOrnamentCount(ornamentCount);
+
+  const visibleOrnaments = useMemo(
+    () => theme.ornaments.slice(0, clampedCount),
+    [theme.ornaments, clampedCount],
+  );
+  const visibleToppers = useMemo(
+    () => theme.toppers.slice(0, Math.min(theme.toppers.length, Math.max(2, clampedCount))),
+    [theme.toppers, clampedCount],
+  );
 
   const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
   const [pinkTurns, setPinkTurns] = useState(0);
   const [yellowTurns, setYellowTurns] = useState(0);
   const [cheerCount, setCheerCount] = useState(0);
   const [placements, setPlacements] = useState<DecoratePlacement[]>([]);
-  const [selectedItemId, setSelectedItemId] = useState<string>(theme.ornaments[0].id);
   const [completed, setCompleted] = useState(false);
   const [showCompleteCard, setShowCompleteCard] = useState(false);
   const [jingleSpotId, setJingleSpotId] = useState<string | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [hoveredSpotId, setHoveredSpotId] = useState<string | null>(null);
+  const [paletteHintPulse, setPaletteHintPulse] = useState(false);
 
   const mountedRef = useRef(true);
   const completeTimerRef = useRef<number | null>(null);
   const jingleTimerRef = useRef<number | null>(null);
+  const hintTimerRef = useRef<number | null>(null);
+  const spotRefs = useRef<Record<string, SVGGElement | null>>({});
+  const activeDragCleanupRef = useRef<(() => void) | null>(null);
+
   const langRef = useRef(lang);
+  const placementsRef = useRef<DecoratePlacement[]>(placements);
+  const activePlayerRef = useRef<TwinPlayer>(activePlayer);
+  const completedRef = useRef(completed);
+  const isTopperTurnRef = useRef(false);
+
+  const placedCount = placements.length;
+  const isTopperTurn = placedCount === regularSpots.length && !completed;
+  const activePalette = isTopperTurn ? visibleToppers : visibleOrnaments;
 
   useEffect(() => {
     langRef.current = lang;
   }, [lang]);
 
   useEffect(() => {
+    placementsRef.current = placements;
+  }, [placements]);
+
+  useEffect(() => {
+    activePlayerRef.current = activePlayer;
+  }, [activePlayer]);
+
+  useEffect(() => {
+    completedRef.current = completed;
+  }, [completed]);
+
+  useEffect(() => {
+    isTopperTurnRef.current = isTopperTurn;
+  }, [isTopperTurn]);
+
+  useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      activeDragCleanupRef.current?.();
+      activeDragCleanupRef.current = null;
       if (completeTimerRef.current !== null) window.clearTimeout(completeTimerRef.current);
       if (jingleTimerRef.current !== null) window.clearTimeout(jingleTimerRef.current);
+      if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
     };
   }, []);
 
   // Reset state whenever theme changes
   useEffect(() => {
+    activeDragCleanupRef.current?.();
+    activeDragCleanupRef.current = null;
     if (completeTimerRef.current !== null) {
       window.clearTimeout(completeTimerRef.current);
       completeTimerRef.current = null;
     }
+    if (hintTimerRef.current !== null) {
+      window.clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = null;
+    }
     setActivePlayer('pink');
+    activePlayerRef.current = 'pink';
     setPinkTurns(0);
     setYellowTurns(0);
     setCheerCount(0);
     setPlacements([]);
-    setSelectedItemId(theme.ornaments[0].id);
+    placementsRef.current = [];
     setCompleted(false);
+    completedRef.current = false;
     setShowCompleteCard(false);
     setJingleSpotId(null);
+    setDragState(null);
+    setHoveredSpotId(null);
+    setPaletteHintPulse(false);
     setCurrentPrompt(theme.introClip);
     speak(theme.introClip, true);
   }, [themeId, theme, setCurrentPrompt, speak]);
 
-  const placedCount = placements.length;
-  const isTopperTurn = placedCount === regularSpots.length && !completed;
-  const activePalette = isTopperTurn ? theme.toppers : theme.ornaments;
+  const registerSpotRef = (spotId: string, el: SVGGElement | null) => {
+    if (el) {
+      spotRefs.current[spotId] = el;
+    } else {
+      delete spotRefs.current[spotId];
+    }
+  };
 
-  // Ensure selectedItemId always belongs to the active palette
-  const selectedItem =
-    activePalette.find((item) => item.id === selectedItemId) ?? activePalette[0];
+  const findSpotUnderPoint = (x: number, y: number): string | null => {
+    const pad = 28;
+    const currentPlacements = placementsRef.current;
+    const topperUnlocked = currentPlacements.length === regularSpots.length;
+    let bestId: string | null = null;
+    let bestDistSq = Infinity;
 
-  const handleTapSpot = (spotId: string) => {
-    if (completed) return;
-    if (placements.some((p) => p.spotId === spotId)) return;
+    for (const spot of theme.spots) {
+      if (currentPlacements.some((p) => p.spotId === spot.id)) continue;
+      if (spot.isTopper && !topperUnlocked) continue;
+      if (!spot.isTopper && topperUnlocked) continue;
+
+      const el = spotRefs.current[spot.id];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+
+      if (
+        x >= rect.left - pad &&
+        x <= rect.right + pad &&
+        y >= rect.top - pad &&
+        y <= rect.bottom + pad
+      ) {
+        const cx = (rect.left + rect.right) / 2;
+        const cy = (rect.top + rect.bottom) / 2;
+        const distSq = (x - cx) ** 2 + (y - cy) ** 2;
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestId = spot.id;
+        }
+      }
+    }
+    return bestId;
+  };
+
+  const placeItemOnSpot = (item: DecorateItemOption, spotId: string) => {
+    if (completedRef.current) return;
+    const currentPlacements = placementsRef.current;
+    if (currentPlacements.some((p) => p.spotId === spotId)) return;
 
     const spot = theme.spots.find((s) => s.id === spotId);
     if (!spot) return;
-    if (spot.isTopper && !isTopperTurn) return;
+    const topperTurnNow = currentPlacements.length === regularSpots.length;
+    if (spot.isTopper && !topperTurnNow) return;
 
+    const currentPlayer = activePlayerRef.current;
     const nextPlacement: DecoratePlacement = {
       spotId,
-      itemId: selectedItem.id,
-      emoji: selectedItem.emoji,
-      placedBy: activePlayer,
-      badgeBg: selectedItem.badgeBg,
-      badgeBorder: selectedItem.badgeBorder,
+      itemId: item.id,
+      emoji: item.emoji,
+      placedBy: currentPlayer,
+      badgeBg: item.badgeBg,
+      badgeBorder: item.badgeBorder,
     };
 
-    const nextPlacements = [...placements, nextPlacement];
+    const nextPlacements = [...currentPlacements, nextPlacement];
+    placementsRef.current = nextPlacements;
     setPlacements(nextPlacements);
 
-    if (activePlayer === 'pink') setPinkTurns((c) => c + 1);
+    if (currentPlayer === 'pink') setPinkTurns((c) => c + 1);
     else setYellowTurns((c) => c + 1);
 
     playPop(4);
@@ -122,6 +235,7 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
     });
 
     if (nextPlacements.length >= totalSpots) {
+      completedRef.current = true;
       setCompleted(true);
       playFanfare();
       speak(theme.doneClip, false);
@@ -133,27 +247,109 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
       return;
     }
 
-    const nextPlayer: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
+    const nextPlayer: TwinPlayer = currentPlayer === 'pink' ? 'yellow' : 'pink';
     const enteringTopper = nextPlacements.length === regularSpots.length;
-
+    activePlayerRef.current = nextPlayer;
     setActivePlayer(nextPlayer);
+
     if (enteringTopper) {
-      setSelectedItemId(theme.toppers[0].id);
       setCurrentPrompt('decorate_topper_prompt');
       playVoiceSequence(
         [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow', 'decorate_topper_prompt'],
         langRef.current,
       );
     } else {
-      // Pre-select a fresh ornament for the next sister
-      const usedIds = new Set(nextPlacements.map((p) => p.itemId));
-      const nextUnused = theme.ornaments.find((item) => !usedIds.has(item.id));
-      setSelectedItemId(nextUnused?.id ?? theme.ornaments[nextPlacements.length % theme.ornaments.length].id);
       playVoiceSequence(
         [nextPlayer === 'pink' ? 'turn_pink' : 'turn_yellow'],
         langRef.current,
       );
     }
+  };
+
+  const handleItemPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    item: DecorateItemOption,
+  ) => {
+    if (completedRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    activeDragCleanupRef.current?.();
+    activeDragCleanupRef.current = null;
+
+    const pointerId = e.pointerId;
+    const isTouch = e.pointerType === 'touch';
+    const captureTarget = e.currentTarget;
+    try {
+      captureTarget.setPointerCapture(pointerId);
+    } catch {
+      // Ignore synthetic events without active pointer capture support
+    }
+
+    playPop(isTopperTurnRef.current ? 4 : 2);
+    setPaletteHintPulse(false);
+
+    const findHit = (x: number, y: number) =>
+      findSpotUnderPoint(x, y) ?? (isTouch ? findSpotUnderPoint(x, y - 28) : null);
+
+    setDragState({ item, x: e.clientX, y: e.clientY, isTouch });
+    setHoveredSpotId(findHit(e.clientX, e.clientY));
+
+    const handleMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      setDragState({ item, x: ev.clientX, y: ev.clientY, isTouch });
+      setHoveredSpotId(findHit(ev.clientX, ev.clientY));
+    };
+
+    const cleanupListeners = () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+      if (activeDragCleanupRef.current === cleanupListeners) {
+        activeDragCleanupRef.current = null;
+      }
+      try {
+        if (captureTarget.hasPointerCapture?.(pointerId)) {
+          captureTarget.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore if capture already released
+      }
+    };
+
+    const handleUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      cleanupListeners();
+      const hitSpotId = findHit(ev.clientX, ev.clientY);
+      setDragState(null);
+      setHoveredSpotId(null);
+      if (hitSpotId) {
+        placeItemOnSpot(item, hitSpotId);
+      }
+    };
+
+    const handleCancel = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      cleanupListeners();
+      setDragState(null);
+      setHoveredSpotId(null);
+    };
+
+    activeDragCleanupRef.current = cleanupListeners;
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+  };
+
+  // Gently pulse the ornament tray when a child taps an empty spot directly (reminding them to drag!)
+  const handleTapEmptySpot = () => {
+    playPop(1);
+    setPaletteHintPulse(true);
+    if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+    hintTimerRef.current = window.setTimeout(() => {
+      hintTimerRef.current = null;
+      if (mountedRef.current) setPaletteHintPulse(false);
+    }, 650);
   };
 
   const handleTapPlaced = (spotId: string) => {
@@ -167,19 +363,26 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
   };
 
   const handlePlayAgain = () => {
+    activeDragCleanupRef.current?.();
+    activeDragCleanupRef.current = null;
     if (completeTimerRef.current !== null) {
       window.clearTimeout(completeTimerRef.current);
       completeTimerRef.current = null;
     }
     setActivePlayer('pink');
+    activePlayerRef.current = 'pink';
     setPinkTurns(0);
     setYellowTurns(0);
     setCheerCount(0);
     setPlacements([]);
-    setSelectedItemId(theme.ornaments[0].id);
+    placementsRef.current = [];
     setCompleted(false);
+    completedRef.current = false;
     setShowCompleteCard(false);
     setJingleSpotId(null);
+    setDragState(null);
+    setHoveredSpotId(null);
+    setPaletteHintPulse(false);
     setCurrentPrompt(theme.introClip);
     speak(theme.introClip, true);
   };
@@ -199,9 +402,11 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
     onOpenPhotoBooth(buildSelfieOverlay());
   };
 
+  const paletteGridClass = getPaletteGridClass(activePalette.length);
+
   return (
     <div
-      className={`relative flex flex-col items-center justify-between h-full w-full px-2.5 sm:px-5 py-2 sm:py-3 transition-colors ${getTurnBgClass(
+      className={`relative flex flex-col items-center justify-between h-full w-full px-2.5 sm:px-5 py-2 sm:py-3 transition-colors select-none ${getTurnBgClass(
         activePlayer,
       )}`}
     >
@@ -215,6 +420,7 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
           onCheer={() => setCheerCount((c) => c + 1)}
           onSwapStarter={() => {
             const swapped: TwinPlayer = activePlayer === 'pink' ? 'yellow' : 'pink';
+            activePlayerRef.current = swapped;
             setActivePlayer(swapped);
             playVoiceSequence([swapped === 'pink' ? 'turn_pink' : 'turn_yellow'], lang);
           }}
@@ -259,7 +465,7 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
         {/* Expanded Center Decorating Stage */}
         <div
           data-testid="decorate-stage"
-          className={`flex-1 min-h-0 w-full max-w-2xl rounded-[2rem] bg-gradient-to-b ${theme.stageBg} border-4 ${theme.cardBorder} shadow-xl p-1.5 sm:p-3 flex items-center justify-center overflow-hidden`}
+          className={`flex-1 min-h-0 w-full max-w-2xl rounded-[2rem] bg-gradient-to-b ${theme.stageBg} border-4 ${theme.cardBorder} shadow-xl p-1.5 sm:p-3 flex items-center justify-center overflow-hidden touch-none`}
         >
           <DecoratedSceneSvg
             themeId={themeId}
@@ -267,14 +473,16 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
             litUp={completed}
             interactiveSpots={true}
             activePlayer={activePlayer}
+            hoveredSpotId={hoveredSpotId}
             jingleSpotId={jingleSpotId}
-            onTapSpot={handleTapSpot}
+            onSpotElRef={registerSpotRef}
+            onTapEmptySpot={handleTapEmptySpot}
             onTapPlaced={handleTapPlaced}
             className="w-full h-full max-h-full max-w-full"
           />
         </div>
 
-        {/* Bottom Ornament / Topper Picker Tray (or quick Selfie bar when viewing finished tree) */}
+        {/* Bottom Draggable Ornament / Topper Tray (or quick Selfie bar when viewing finished tree) */}
         {completed ? (
           <div className="w-full max-w-2xl shrink-0 flex items-center gap-2.5 pb-1">
             <button
@@ -304,34 +512,31 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
         ) : (
           <div
             data-testid="decorate-palette"
-            className={`w-full max-w-2xl shrink-0 rounded-2xl bg-white/95 border-3 p-2 shadow-md ${
+            className={`w-full max-w-2xl shrink-0 rounded-2xl bg-white/95 border-3 p-2 shadow-md transition-all touch-none ${
               activePlayer === 'pink' ? 'border-pink-300' : 'border-amber-400'
-            }`}
+            } ${paletteHintPulse ? 'ring-4 ring-emerald-400 scale-[1.02]' : ''}`}
           >
-            <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+            <div className={`grid ${paletteGridClass} gap-1.5 sm:gap-2`}>
               {activePalette.map((item) => {
-                const isSelected = selectedItem.id === item.id;
-                const activeRing =
+                const isBeingDragged = dragState?.item.id === item.id;
+                const ownerStyle =
                   activePlayer === 'pink'
-                    ? 'bg-pink-100 border-pink-500 ring-2 ring-pink-300 scale-[1.03]'
-                    : 'bg-yellow-100 border-amber-500 ring-2 ring-yellow-300 scale-[1.03]';
+                    ? 'bg-pink-50 border-pink-300 hover:bg-pink-100'
+                    : 'bg-yellow-50 border-amber-300 hover:bg-yellow-100';
                 return (
                   <button
                     key={item.id}
                     type="button"
                     data-testid={`decorate-item-${item.id}`}
-                    aria-pressed={isSelected}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      playPop(isTopperTurn ? 4 : 2);
-                      setSelectedItemId(item.id);
-                    }}
-                    className={`kid-btn flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 min-h-[54px] portrait:min-h-[64px] cursor-pointer transition-all ${
-                      isSelected ? activeRing : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                    onPointerDown={(e) => handleItemPointerDown(e, item)}
+                    className={`kid-btn flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-2 min-h-[58px] portrait:min-h-[68px] cursor-grab active:cursor-grabbing touch-none select-none transition-all ${ownerStyle} ${
+                      isBeingDragged ? 'opacity-40 scale-95' : ''
                     }`}
                   >
-                    <span className="text-2xl sm:text-3xl leading-none">{item.emoji}</span>
-                    <span className="text-[10px] sm:text-xs font-black text-slate-800 leading-tight truncate max-w-full">
+                    <span className="text-2xl sm:text-3xl leading-none pointer-events-none">
+                      {item.emoji}
+                    </span>
+                    <span className="text-[10px] sm:text-xs font-black text-slate-800 leading-tight truncate max-w-full pointer-events-none">
                       {item.label[lang]}
                     </span>
                   </button>
@@ -341,6 +546,25 @@ export const DecorateTurnGame: React.FC<DecorateTurnGameProps> = ({
           </div>
         )}
       </div>
+
+      {/* Floating Ornament Drag Ghost */}
+      {dragState && (
+        <div
+          data-testid="decorate-drag-ghost"
+          aria-hidden="true"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full shadow-2xl border-4"
+          style={{
+            left: dragState.x,
+            top: dragState.isTouch ? dragState.y - 28 : dragState.y,
+            width: 72,
+            height: 72,
+            backgroundColor: dragState.item.badgeBg,
+            borderColor: activePlayer === 'pink' ? '#ec4899' : '#eab308',
+          }}
+        >
+          <span className="text-4xl leading-none drop-shadow">{dragState.item.emoji}</span>
+        </div>
+      )}
 
       {/* Custom Celebration Card Showing Their Exact Decorated Creation + Selfie Button */}
       {completed && showCompleteCard && (

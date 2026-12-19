@@ -17,11 +17,13 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import {
   MAX_BUBBLE_DURATION_SECONDS,
+  MAX_DECORATE_ORNAMENT_COUNT,
   MAX_MEMORY_PAIRS,
   MAX_MEMORY_PREVIEW_SECONDS,
   MAX_SPOT_DIFF_SECONDS,
   MAX_WHACK_SHOW_SECONDS,
   MIN_BUBBLE_DURATION_SECONDS,
+  MIN_DECORATE_ORNAMENT_COUNT,
   MIN_MEMORY_PAIRS,
   MIN_MEMORY_PREVIEW_SECONDS,
   MIN_SPOT_DIFF_SECONDS,
@@ -48,6 +50,7 @@ interface ParentSettingsModalProps {
   spotDiffSeconds: number;
   talkPlaceSkipDemo: boolean;
   enabledDecorateThemes: DecorateThemeId[];
+  decorateOrnamentCount: number;
   soundCards: SessionSoundCard[];
   onChangeArOpacityPct: (pct: number) => void;
   onChangeBubbleDuration: (seconds: number) => void;
@@ -57,6 +60,7 @@ interface ParentSettingsModalProps {
   onChangeSpotDiffSeconds: (seconds: number) => void;
   onChangeTalkPlaceSkipDemo: (skip: boolean) => void;
   onToggleDecorateTheme: (themeId: DecorateThemeId) => void;
+  onChangeDecorateOrnamentCount: (count: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onOpenVoiceStudio: () => void;
@@ -70,6 +74,7 @@ const MEMORY_PAIR_PRESETS = [2, 3, 4, 5, 6];
 const MEMORY_PREVIEW_PRESETS = [0, 3, 5, 8, 10];
 const WHACK_SHOW_PRESETS = [1.5, 2, 3, 4, 5];
 const SPOT_DIFF_PRESETS = [15, 30, 45, 60, 90];
+const DECORATE_ORNAMENT_PRESETS = [2, 4, 6, 8];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
@@ -81,6 +86,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   spotDiffSeconds,
   talkPlaceSkipDemo,
   enabledDecorateThemes,
+  decorateOrnamentCount,
   soundCards,
   onChangeArOpacityPct,
   onChangeBubbleDuration,
@@ -90,6 +96,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeSpotDiffSeconds,
   onChangeTalkPlaceSkipDemo,
   onToggleDecorateTheme,
+  onChangeDecorateOrnamentCount,
   onAddSoundCard,
   onDeleteSoundCard,
   onOpenVoiceStudio,
@@ -201,6 +208,86 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
                 </div>
               );
             })}
+          </div>
+
+          {/* Ornament Choices Count Setting (default 4, range 2–8) */}
+          <div
+            data-testid="decorate-ornament-count-setting"
+            className="mt-3 pt-3 border-t border-emerald-200/90"
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs sm:text-sm font-black text-emerald-950">
+                {tUi('decorateOrnamentCountSetting', lang)}
+              </span>
+              <span className="rounded-full bg-white border border-emerald-200 px-2 py-0.5 text-[11px] font-black text-emerald-800">
+                {decorateOrnamentCount} {tUi('decorateOrnamentUnit', lang)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5 mb-2">
+              {DECORATE_ORNAMENT_PRESETS.map((count) => {
+                const active = decorateOrnamentCount === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    data-testid={`decorate-ornament-preset-${count}`}
+                    onClick={() => {
+                      playPop(2);
+                      onChangeDecorateOrnamentCount(count);
+                    }}
+                    className={`rounded-xl py-1.5 font-black text-xs sm:text-sm border-2 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-emerald-500 text-white border-emerald-600 shadow'
+                        : 'bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {count}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 bg-white rounded-xl border-2 border-emerald-200 px-3 py-1.5">
+              <button
+                type="button"
+                data-testid="decorate-ornament-minus"
+                disabled={decorateOrnamentCount <= MIN_DECORATE_ORNAMENT_COUNT}
+                onClick={() => {
+                  playPop(1);
+                  onChangeDecorateOrnamentCount(decorateOrnamentCount - 1);
+                }}
+                className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 hover:bg-emerald-200 disabled:opacity-40 text-emerald-900 font-black cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Decrease ornament choices"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+
+              <span
+                data-testid="decorate-ornament-value"
+                className="font-black text-lg text-emerald-950"
+              >
+                {decorateOrnamentCount}
+              </span>
+
+              <button
+                type="button"
+                data-testid="decorate-ornament-plus"
+                disabled={decorateOrnamentCount >= MAX_DECORATE_ORNAMENT_COUNT}
+                onClick={() => {
+                  playPop(3);
+                  onChangeDecorateOrnamentCount(decorateOrnamentCount + 1);
+                }}
+                className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 hover:bg-emerald-200 disabled:opacity-40 text-emerald-900 font-black cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Increase ornament choices"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-[11px] text-emerald-900/80 font-semibold mt-1.5 leading-snug">
+              {tUi('decorateOrnamentCountNote', lang)}
+            </p>
           </div>
         </div>
 

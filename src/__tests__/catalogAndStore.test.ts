@@ -10,11 +10,13 @@ import {
   DEFAULT_PROGRESS,
   VALID_GAME_IDS,
   addStars,
+  clampDecorateOrnamentCount,
   loadProgress,
   recordRecentGame,
   resetProgress,
   toggleDecorateTheme,
   toggleFavoriteGame,
+  updateProgress,
 } from '../storage/progressStore';
 import { DEFAULT_ENABLED_DECORATE_THEMES } from '../data/decorateThemes';
 import { makeNumberRound } from '../games/NumbersGame';
@@ -151,6 +153,13 @@ describe('progressStore persistence helpers', () => {
     );
     expect(loadProgress().enabledDecorateThemes).toEqual(['xmas_tree']);
 
+    expect(DEFAULT_PROGRESS.decorateOrnamentCount).toBe(4);
+    expect(clampDecorateOrnamentCount(1)).toBe(2);
+    expect(clampDecorateOrnamentCount(9)).toBe(8);
+    expect(clampDecorateOrnamentCount(6)).toBe(6);
+    updateProgress({ decorateOrnamentCount: 6 });
+    expect(loadProgress().decorateOrnamentCount).toBe(6);
+
     state = addStars('twinstars', 3);
     expect(state.totalStars).toBe(3);
     expect(state.starsByGame.twinstars).toBe(3);
@@ -161,6 +170,7 @@ describe('progressStore persistence helpers', () => {
     expect(reset.recentGames).toEqual([]);
     expect(reset.enabledDecorateThemes).toEqual(['xmas_tree']);
     expect(reset.decorateThemesConfigured).toBe(false);
+    expect(reset.decorateOrnamentCount).toBe(4);
     expect(reset.sharedGoalCelebratedLevel).toBe(0);
     expect(Object.keys(reset.starsByGame).length).toBe(
       Object.keys(DEFAULT_PROGRESS.starsByGame).length,

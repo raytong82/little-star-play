@@ -7,6 +7,11 @@ let currentSfxTimer: number | null = null;
 let muted = false;
 let playToken = 0;
 
+const AUDIO_CACHE_BUST =
+  typeof __APP_BUILD_COMMIT__ === 'string' && __APP_BUILD_COMMIT__
+    ? `?v=${encodeURIComponent(__APP_BUILD_COMMIT__)}`
+    : '?v=3';
+
 export function setAudioMuted(isMuted: boolean) {
   muted = isMuted;
   if (muted) {
@@ -120,7 +125,7 @@ export async function playVoice(
 
   stopVoice();
   const myToken = playToken;
-  const src = `/audio/${lang}/${clipId}.mp3`;
+  const src = `/audio/${lang}/${clipId}.mp3${AUDIO_CACHE_BUST}`;
   const fallbackText = VOICE_CLIPS[clipId][lang];
 
   return new Promise((resolve) => {
@@ -183,7 +188,7 @@ function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: n
   unlockSfx();
   if (muted || playToken !== expectedToken) return Promise.resolve();
 
-  const src = `/audio/${lang}/${clipId}.mp3`;
+  const src = `/audio/${lang}/${clipId}.mp3${AUDIO_CACHE_BUST}`;
   const fallbackText = VOICE_CLIPS[clipId][lang];
 
   return new Promise((resolve) => {

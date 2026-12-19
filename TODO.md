@@ -88,5 +88,6 @@
 ## Phase 11: Extensible Turn-Taking Decorating Game & Selfie Overlay
 - [x] Create extensible theme registry (`src/data/decorateThemes.ts`) with **Christmas Tree (`裝飾聖誕樹`)**, **Birthday Cake (`裝飾生日蛋糕`)**, and **Mid-Autumn Lantern (`裝飾中秋燈籠`)** themes + pure SVG & Canvas 2D renderers (`src/components/DecoratedItemArt.tsx`)
 - [x] Enable **Christmas Tree (`裝飾聖誕樹`)** by default while keeping extra extendable themes (**Birthday Cake**, **Mid-Autumn Lantern**) disabled by default under **Parent Settings** (`decorateThemesConfigured` flag preserves explicit parent off-state), with dynamic Home/category filtering and TopBar theme switcher when multiple themes are enabled
-- [x] Build `DecorateTurnGame` (Pink `粉紅禧禧` & Yellow `黃色悅悅` alternating 7 ornaments + 1 unlocked topper) + 14 new bilingual MP3 clips (`609` total) + **PhotoBoothModal** live overlay, Left/Right/Hide toggle, and Canvas 2D selfie compositing
+- [x] Build `DecorateTurnGame` (Pink `粉紅禧禧` & Yellow `黃色悅悅` alternating **drag-and-drop** for 7 ornaments + 1 unlocked topper, configurable **2–8 ornament choices defaulting to 4** under Parent Settings) + 14 new bilingual MP3 clips (`609` total) + **PhotoBoothModal** live overlay, Left/Right/Hide toggle, and Canvas 2D selfie compositing
+- [x] Add build-version `?v=<commit>` cache-busting in `src/audio/audioManager.ts` and relax `/audio/*` `Cache-Control` in `vercel.json` so updated Cantonese clips (`粉紅禧禧` / `黃色悅悅` & drag prompts) always replace stale cached audio
 

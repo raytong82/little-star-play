@@ -114,6 +114,18 @@ export function clampBubbleDuration(seconds: number): number {
   );
 }
 
+export const DEFAULT_DECORATE_ORNAMENT_COUNT = 4;
+export const MIN_DECORATE_ORNAMENT_COUNT = 2;
+export const MAX_DECORATE_ORNAMENT_COUNT = 8;
+
+export function clampDecorateOrnamentCount(count: number): number {
+  if (!Number.isFinite(count)) return DEFAULT_DECORATE_ORNAMENT_COUNT;
+  return Math.min(
+    MAX_DECORATE_ORNAMENT_COUNT,
+    Math.max(MIN_DECORATE_ORNAMENT_COUNT, Math.round(count)),
+  );
+}
+
 export const DEFAULT_TALK_PLACE_SKIP_DEMO = false;
 
 function normalizeTalkPlaceTheme(val: unknown): TalkPlaceThemePref {
@@ -185,6 +197,7 @@ export interface ProgressState {
   sharedGoalCelebratedLevel: number;
   enabledDecorateThemes: DecorateThemeId[];
   decorateThemesConfigured: boolean;
+  decorateOrnamentCount: number;
   avatarDataUrl: string | null;
   memoryPairs: number;
   memoryPreviewSeconds: number;
@@ -255,6 +268,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   sharedGoalCelebratedLevel: 0,
   enabledDecorateThemes: [...DEFAULT_ENABLED_DECORATE_THEMES],
   decorateThemesConfigured: false,
+  decorateOrnamentCount: DEFAULT_DECORATE_ORNAMENT_COUNT,
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -374,6 +388,9 @@ export function loadProgress(): ProgressState {
       sharedGoalCelebratedLevel: normalizeNonNegativeInt(parsed.sharedGoalCelebratedLevel, 0),
       enabledDecorateThemes,
       decorateThemesConfigured,
+      decorateOrnamentCount: clampDecorateOrnamentCount(
+        parsed.decorateOrnamentCount ?? DEFAULT_DECORATE_ORNAMENT_COUNT,
+      ),
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
       memoryPreviewSeconds: clampMemoryPreviewSeconds(
         parsed.memoryPreviewSeconds ?? DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -445,6 +462,9 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
         : current.enabledDecorateThemes,
     decorateThemesConfigured:
       patch.decorateThemesConfigured ?? current.decorateThemesConfigured,
+    decorateOrnamentCount: clampDecorateOrnamentCount(
+      patch.decorateOrnamentCount ?? current.decorateOrnamentCount,
+    ),
     memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
     memoryPreviewSeconds: clampMemoryPreviewSeconds(
       patch.memoryPreviewSeconds ?? current.memoryPreviewSeconds,
@@ -553,6 +573,7 @@ export function resetProgress(): ProgressState {
     sharedGoalCelebratedLevel: 0,
     enabledDecorateThemes: [...DEFAULT_ENABLED_DECORATE_THEMES],
     decorateThemesConfigured: false,
+    decorateOrnamentCount: DEFAULT_DECORATE_ORNAMENT_COUNT,
     language: loadProgress().language,
     lastPlayed: Date.now(),
   };

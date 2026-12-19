@@ -108,18 +108,18 @@ export const DECORATE_THEMES: DecorateThemeConfig[] = [
         badgeBorder: '#eab308',
       },
       {
-        id: 'candy',
-        emoji: '🍬',
-        label: { yue: '糖果', en: 'Candy' },
-        badgeBg: '#ffedd5',
-        badgeBorder: '#f97316',
-      },
-      {
         id: 'gift',
         emoji: '🎁',
         label: { yue: '禮物仔', en: 'Gift' },
         badgeBg: '#dcfce7',
         badgeBorder: '#16a34a',
+      },
+      {
+        id: 'candy',
+        emoji: '🍬',
+        label: { yue: '糖果', en: 'Candy' },
+        badgeBg: '#ffedd5',
+        badgeBorder: '#f97316',
       },
       {
         id: 'snowflake',

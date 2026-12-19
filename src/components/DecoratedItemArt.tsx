@@ -11,8 +11,10 @@ interface DecoratedSceneSvgProps {
   litUp?: boolean;
   interactiveSpots?: boolean;
   activePlayer?: 'pink' | 'yellow';
+  hoveredSpotId?: string | null;
   jingleSpotId?: string | null;
-  onTapSpot?: (spotId: string) => void;
+  onSpotElRef?: (spotId: string, el: SVGGElement | null) => void;
+  onTapEmptySpot?: (spotId: string) => void;
   onTapPlaced?: (spotId: string) => void;
   className?: string;
   transparentBg?: boolean;
@@ -42,8 +44,10 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
   litUp = false,
   interactiveSpots = false,
   activePlayer = 'pink',
+  hoveredSpotId = null,
   jingleSpotId = null,
-  onTapSpot,
+  onSpotElRef,
+  onTapEmptySpot,
   onTapPlaced,
   className = '',
   transparentBg = false,
@@ -335,6 +339,9 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
           return (
             <g
               key={spot.id}
+              ref={() => {
+                onSpotElRef?.(spot.id, null);
+              }}
               data-testid={`decorate-spot-${spot.id}`}
               data-placed="true"
               transform={`translate(${cx}, ${cy}) scale(${scale * (isJiggling ? 1.18 : 1)})`}
@@ -375,21 +382,33 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
 
         if (!interactiveSpots) return null;
 
+        const isHovered = hoveredSpotId === spot.id && !isSpotLocked;
+
         return (
           <g
             key={spot.id}
+            ref={(el) => onSpotElRef?.(spot.id, el)}
             data-testid={`decorate-spot-${spot.id}`}
             data-placed="false"
             data-locked={isSpotLocked ? 'true' : 'false'}
-            transform={`translate(${cx}, ${cy}) scale(${scale})`}
+            data-hovered={isHovered ? 'true' : 'false'}
+            transform={`translate(${cx}, ${cy}) scale(${scale * (isHovered ? 1.2 : 1)})`}
             onPointerDown={(e) => {
-              if (!onTapSpot || isSpotLocked) return;
+              if (!onTapEmptySpot || isSpotLocked) return;
               e.stopPropagation();
-              onTapSpot(spot.id);
+              onTapEmptySpot(spot.id);
             }}
-            style={{ cursor: isSpotLocked ? 'default' : 'pointer' }}
+            style={{ cursor: isSpotLocked ? 'default' : 'pointer', transition: 'transform 120ms ease' }}
           >
-            {isUnlockedTopper && (
+            {isHovered && (
+              <circle
+                cx="0"
+                cy="0"
+                r={baseRadius + 14}
+                fill={activePlayer === 'pink' ? 'rgba(244,114,182,0.45)' : 'rgba(250,204,21,0.55)'}
+              />
+            )}
+            {isUnlockedTopper && !isHovered && (
               <circle
                 cx="0"
                 cy="0"
@@ -398,7 +417,7 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
                 className="animate-pulse"
               />
             )}
-            {!isSpotLocked && !isUnlockedTopper && (
+            {!isSpotLocked && !isUnlockedTopper && !isHovered && (
               <circle
                 cx="0"
                 cy="0"
@@ -412,10 +431,28 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
               cx="0"
               cy="0"
               r={baseRadius}
-              fill={isSpotLocked ? 'rgba(255,255,255,0.28)' : isUnlockedTopper ? '#fef9c3' : spotFillColor}
-              stroke={isSpotLocked ? 'rgba(255,255,255,0.55)' : isUnlockedTopper ? '#eab308' : spotRingColor}
-              strokeWidth={isUnlockedTopper ? '4.5' : '3.5'}
-              strokeDasharray={isSpotLocked ? '5 5' : '7 4'}
+              fill={
+                isSpotLocked
+                  ? 'rgba(255,255,255,0.28)'
+                  : isHovered
+                    ? '#ffffff'
+                    : isUnlockedTopper
+                      ? '#fef9c3'
+                      : spotFillColor
+              }
+              stroke={
+                isSpotLocked
+                  ? 'rgba(255,255,255,0.55)'
+                  : isHovered
+                    ? activePlayer === 'pink'
+                      ? '#db2777'
+                      : '#ca8a04'
+                    : isUnlockedTopper
+                      ? '#eab308'
+                      : spotRingColor
+              }
+              strokeWidth={isHovered || isUnlockedTopper ? '5' : '3.5'}
+              strokeDasharray={isHovered ? undefined : isSpotLocked ? '5 5' : '7 4'}
             />
             <text
               x="0"
@@ -425,7 +462,7 @@ export const DecoratedSceneSvg: React.FC<DecoratedSceneSvgProps> = ({
               dominantBaseline="central"
               opacity={isSpotLocked ? 0.55 : 0.95}
             >
-              {spot.isTopper ? (isUnlockedTopper ? '🌟' : '👑') : '➕'}
+              {spot.isTopper ? (isUnlockedTopper ? '🌟' : '👑') : isHovered ? '✨' : '➕'}
             </text>
           </g>
         );

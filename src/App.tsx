@@ -7,6 +7,7 @@ import {
   ProgressState,
   addStars,
   clampBubbleDuration,
+  clampDecorateOrnamentCount,
   clampMemoryPairs,
   clampMemoryPreviewSeconds,
   clampSpotDiffSeconds,
@@ -531,6 +532,10 @@ const AppShell: React.FC = () => {
     }
   };
 
+  const handleChangeDecorateOrnamentCount = (count: number) => {
+    setProgress(updateProgress({ decorateOrnamentCount: clampDecorateOrnamentCount(count) }));
+  };
+
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
     const newCard = await createSessionSoundCard(imageFile, audioFile, label);
     setSoundCards((prev) => [...prev, newCard]);
@@ -743,6 +748,7 @@ const AppShell: React.FC = () => {
               <DecorateTurnGame
                 mascot={progress.mascot}
                 themeId={activeDecorateTheme}
+                ornamentCount={progress.decorateOrnamentCount}
                 onEarnStar={() => handleEarnStar('decorate')}
                 onOpenPhotoBooth={(overlay) => {
                   setPhotoBoothDecoration(overlay);
@@ -1240,6 +1246,7 @@ const AppShell: React.FC = () => {
         spotDiffSeconds={progress.spotDiffSeconds}
         talkPlaceSkipDemo={progress.talkPlaceSkipDemo}
         enabledDecorateThemes={progress.enabledDecorateThemes}
+        decorateOrnamentCount={progress.decorateOrnamentCount}
         arOpacityPct={arOpacityPct}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
@@ -1249,6 +1256,7 @@ const AppShell: React.FC = () => {
         onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
         onChangeTalkPlaceSkipDemo={handleChangeTalkPlaceSkipDemo}
         onToggleDecorateTheme={handleToggleDecorateTheme}
+        onChangeDecorateOrnamentCount={handleChangeDecorateOrnamentCount}
         onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}

@@ -157,6 +157,13 @@ describe('App smoke & turn-taking integration tests', () => {
     expect(cakeToggle.getAttribute('aria-checked')).toBe('false');
     expect(lanternToggle.getAttribute('aria-checked')).toBe('false');
 
+    // Ornament count defaults to 4; verify preset 6 then back to 4
+    expect(screen.getByTestId('decorate-ornament-value').textContent).toBe('4');
+    fireEvent.click(screen.getByTestId('decorate-ornament-preset-6'));
+    expect(screen.getByTestId('decorate-ornament-value').textContent).toBe('6');
+    fireEvent.click(screen.getByTestId('decorate-ornament-preset-4'));
+    expect(screen.getByTestId('decorate-ornament-value').textContent).toBe('4');
+
     // Enable Birthday Cake too
     fireEvent.click(cakeToggle);
     expect(cakeToggle.getAttribute('aria-checked')).toBe('true');
@@ -179,21 +186,70 @@ describe('App smoke & turn-taking integration tests', () => {
     expect(screen.getAllByText(/粉紅禧禧/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/黃色悅悅/).length).toBeGreaterThan(0);
 
+    // Default palette displays exactly 4 ornaments
+    const palette = screen.getByTestId('decorate-palette');
+    expect(palette.querySelectorAll('button').length).toBe(4);
+    expect(screen.getByTestId('decorate-item-red_bauble')).toBeTruthy();
+    expect(screen.getByTestId('decorate-item-pink_bauble')).toBeTruthy();
+    expect(screen.getByTestId('decorate-item-gold_bell')).toBeTruthy();
+    expect(screen.getByTestId('decorate-item-gift')).toBeTruthy();
+
     // Topper spot starts locked until the 7 regular spots are placed
     expect(screen.getByTestId('decorate-spot-topper').getAttribute('data-locked')).toBe('true');
 
-    // Place 7 regular ornaments alternating pink/yellow
+    // Mock non-zero bounding rects for SVG spot hit-testing in jsdom
+    const spotRects = new Map<string, DOMRect>();
+    const spotIds = ['spot-1', 'spot-2', 'spot-3', 'spot-4', 'spot-5', 'spot-6', 'spot-7', 'topper'];
+    spotIds.forEach((id, idx) => {
+      const el = screen.getByTestId(`decorate-spot-${id}`);
+      const left = 100 + (idx % 4) * 80;
+      const top = 120 + Math.floor(idx / 4) * 100;
+      const rect = {
+        x: left,
+        y: top,
+        left,
+        top,
+        right: left + 50,
+        bottom: top + 50,
+        width: 50,
+        height: 50,
+        toJSON: () => ({}),
+      } as DOMRect;
+      spotRects.set(id, rect);
+      el.getBoundingClientRect = () => rect;
+    });
+
+    // Direct tap on an empty spot must NOT place an ornament (drag & drop required)
+    fireEvent.pointerDown(screen.getByTestId('decorate-spot-spot-1'));
+    expect(screen.getByTestId('decorate-spot-spot-1').getAttribute('data-placed')).toBe('false');
+
+    const dragItemToSpot = (itemTestId: string, spotId: string) => {
+      const itemBtn = screen.getByTestId(itemTestId);
+      const rect = spotRects.get(spotId)!;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      fireEvent.pointerDown(itemBtn, { pointerId: 1, clientX: 50, clientY: 700, pointerType: 'mouse' });
+      expect(screen.getByTestId('decorate-drag-ghost')).toBeTruthy();
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: cx, clientY: cy, pointerType: 'mouse' });
+      expect(screen.getByTestId(`decorate-spot-${spotId}`).getAttribute('data-hovered')).toBe('true');
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: cx, clientY: cy, pointerType: 'mouse' });
+    };
+
+    const ornamentCycle = ['decorate-item-red_bauble', 'decorate-item-pink_bauble', 'decorate-item-gold_bell', 'decorate-item-gift'];
+
+    // Drag 7 regular ornaments alternating pink/yellow
     for (let i = 1; i <= 7; i++) {
       const expectedPlayer = i % 2 === 1 ? 'pink' : 'yellow';
       expect(screen.getByTestId(`turn-badge-${expectedPlayer}`).getAttribute('data-active')).toBe('true');
-      fireEvent.pointerDown(screen.getByTestId(`decorate-spot-spot-${i}`));
+      dragItemToSpot(ornamentCycle[(i - 1) % ornamentCycle.length], `spot-${i}`);
+      expect(screen.getByTestId(`decorate-spot-spot-${i}`).getAttribute('data-placed')).toBe('true');
     }
 
     // Final turn 8: topper unlocked for Yellow
     expect(screen.getByTestId('turn-badge-yellow').getAttribute('data-active')).toBe('true');
     const topperSpot = screen.getByTestId('decorate-spot-topper');
     expect(topperSpot.getAttribute('data-locked')).toBe('false');
-    fireEvent.pointerDown(topperSpot);
+    dragItemToSpot('decorate-item-top_star', 'topper');
 
     // Completion card shows Selfie button
     const selfieBtn = await screen.findByTestId('decorate-selfie-btn', {}, { timeout: 2500 });

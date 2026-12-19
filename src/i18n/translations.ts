@@ -576,20 +576,20 @@ export const VOICE_CLIPS = {
     en: 'Whoa! You collected twenty stars together! Super teamwork!',
   },
   decorate_intro_xmas_tree: {
-    yue: '粉紅禧禧同黃色悅悅輪流裝飾聖誕樹啦！揀個裝飾再撳發光嘅位置！',
-    en: "Pink and Yellow, let's take turns decorating the Christmas tree! Pick an ornament and tap a glowing spot!",
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾聖誕樹啦！用手指拉個裝飾去發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the Christmas tree! Drag an ornament to a glowing spot!",
   },
   decorate_intro_birthday_cake: {
-    yue: '粉紅禧禧同黃色悅悅輪流裝飾生日蛋糕啦！揀個裝飾再撳發光嘅位置！',
-    en: "Pink and Yellow, let's take turns decorating the birthday cake! Pick a topping and tap a glowing spot!",
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾生日蛋糕啦！用手指拉個裝飾去發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the birthday cake! Drag a topping to a glowing spot!",
   },
   decorate_intro_lantern: {
-    yue: '粉紅禧禧同黃色悅悅輪流裝飾中秋燈籠啦！揀個裝飾再撳發光嘅位置！',
-    en: "Pink and Yellow, let's take turns decorating the festive lantern! Pick a charm and tap a glowing spot!",
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾中秋燈籠啦！用手指拉個裝飾去發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the festive lantern! Drag a charm to a glowing spot!",
   },
   decorate_topper_prompt: {
-    yue: '最後一步喇！揀一個頂飾放喺最上面啦！',
-    en: 'Final step! Pick a special topper to place at the very top!',
+    yue: '最後一步喇！拉一個頂飾去最上面啦！',
+    en: 'Final step! Drag a special topper to the very top!',
   },
   decorate_done_xmas_tree: {
     yue: '嘩！聖誕樹著燈喇，好靚呀！一齊同聖誕樹影張自拍啦！',
@@ -1176,12 +1176,12 @@ export const UI_TEXT = {
   decorateDoneBirthdayCake: { yue: '生日蛋糕好靚呀！', en: 'Yummy Pretty Cake!' },
   decorateDoneLantern: { yue: '燈籠發光好靚呀！', en: 'Glowing Pretty Lantern!' },
   decoratePickHint: {
-    yue: '揀一個裝飾，再撳發光位掛上去！',
-    en: 'Pick an ornament, then tap a glowing spot!',
+    yue: '拉一個裝飾去發光位掛上去！',
+    en: 'Drag an ornament to a glowing spot!',
   },
   decorateTopperHint: {
-    yue: '最後一步！揀一粒頂飾放喺最上面！',
-    en: 'Final step! Pick a topper for the top!',
+    yue: '最後一步！拉一粒頂飾去最上面！',
+    en: 'Final step! Drag a topper to the top!',
   },
   decorateSelfieBtnXmasTree: { yue: '同聖誕樹影自拍！', en: 'Selfie with Tree!' },
   decorateSelfieBtnBirthdayCake: { yue: '同蛋糕影自拍！', en: 'Selfie with Cake!' },
@@ -1192,6 +1192,12 @@ export const UI_TEXT = {
     en: 'Christmas Tree is on by default; extra decorating themes are off by default and can be toggled anytime. Take a selfie with your creation at the end!',
   },
   decorateSettingsDisabledHint: { yue: '目前全部關閉（預設）', en: 'All off by default' },
+  decorateOrnamentCountSetting: { yue: '裝飾品種類數量', en: 'Ornament Choices' },
+  decorateOrnamentCountNote: {
+    yue: '預設 4 種（可揀 2 至 8 種），較少選項更適合幼兒拖曳掛裝飾。',
+    en: 'Defaults to 4 (2–8 choices). Fewer choices make dragging easier for toddlers.',
+  },
+  decorateOrnamentUnit: { yue: '種', en: 'items' },
   selfieDecorLeft: { yue: '放左邊', en: 'Left' },
   selfieDecorRight: { yue: '放右邊', en: 'Right' },
   selfieDecorHide: { yue: '隱藏', en: 'Hide' },
