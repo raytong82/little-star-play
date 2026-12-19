@@ -33,6 +33,7 @@ import {
   MIN_AR_OPACITY_PCT,
 } from '../storage/arOpacityStore';
 import { SessionSoundCard } from '../storage/sessionSoundCards';
+import { DECORATE_THEMES, DecorateThemeId } from '../data/decorateThemes';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SoundCardManagerPanel } from './SoundCardStudioModal';
 import { playPop } from '../audio/sfx';
@@ -46,6 +47,7 @@ interface ParentSettingsModalProps {
   whackShowSeconds: number;
   spotDiffSeconds: number;
   talkPlaceSkipDemo: boolean;
+  enabledDecorateThemes: DecorateThemeId[];
   soundCards: SessionSoundCard[];
   onChangeArOpacityPct: (pct: number) => void;
   onChangeBubbleDuration: (seconds: number) => void;
@@ -54,6 +56,7 @@ interface ParentSettingsModalProps {
   onChangeWhackShowSeconds: (seconds: number) => void;
   onChangeSpotDiffSeconds: (seconds: number) => void;
   onChangeTalkPlaceSkipDemo: (skip: boolean) => void;
+  onToggleDecorateTheme: (themeId: DecorateThemeId) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onDeleteSoundCard: (id: string) => void;
   onOpenVoiceStudio: () => void;
@@ -77,6 +80,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   whackShowSeconds,
   spotDiffSeconds,
   talkPlaceSkipDemo,
+  enabledDecorateThemes,
   soundCards,
   onChangeArOpacityPct,
   onChangeBubbleDuration,
@@ -85,6 +89,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeWhackShowSeconds,
   onChangeSpotDiffSeconds,
   onChangeTalkPlaceSkipDemo,
+  onToggleDecorateTheme,
   onAddSoundCard,
   onDeleteSoundCard,
   onOpenVoiceStudio,
@@ -135,6 +140,68 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
             {tUi('buildDeployLabel', lang)}: {formattedBuildTime}
             {__APP_BUILD_COMMIT__ ? ` (${__APP_BUILD_COMMIT__})` : ''}
           </span>
+        </div>
+
+        {/* 0. Seasonal Turn-Taking Decorating Themes (disabled by default) */}
+        <div
+          data-testid="decorate-themes-setting"
+          className="mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 text-left"
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-2 text-emerald-950 font-black text-sm sm:text-base">
+              <span className="text-lg leading-none" aria-hidden="true">🎄</span>
+              <span>{tUi('decorateSettingsTitle', lang)}</span>
+            </div>
+            {enabledDecorateThemes.length === 0 && (
+              <span className="shrink-0 rounded-full bg-white border border-emerald-200 px-2 py-0.5 text-[10px] font-black text-slate-500">
+                {tUi('settingOff', lang)}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-emerald-900/85 font-semibold mb-3 leading-snug">
+            {tUi('decorateSettingsDesc', lang)}
+          </p>
+
+          <div className="space-y-2">
+            {DECORATE_THEMES.map((theme) => {
+              const enabled = enabledDecorateThemes.includes(theme.id);
+              return (
+                <div
+                  key={theme.id}
+                  className="rounded-xl bg-white/95 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xl shrink-0" aria-hidden="true">{theme.emoji}</span>
+                    <span className="text-xs sm:text-sm font-black text-emerald-950 truncate">
+                      {tUi(theme.titleKey, lang)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    data-testid={`toggle-decorate-theme-${theme.id}`}
+                    onClick={() => {
+                      playPop(enabled ? 1 : 3);
+                      onToggleDecorateTheme(theme.id);
+                    }}
+                    className={`shrink-0 flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-black text-xs border-2 transition-colors cursor-pointer ${
+                      enabled
+                        ? 'bg-emerald-500 border-emerald-600 text-white'
+                        : 'bg-slate-200 border-slate-300 text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+                        enabled ? 'translate-x-0.5' : ''
+                      }`}
+                    />
+                    <span>{tUi(enabled ? 'settingOn' : 'settingOff', lang)}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* 1. AR Object Visibility / Opacity Setting */}

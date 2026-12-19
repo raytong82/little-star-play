@@ -14,6 +14,7 @@ import {
   loadProgress,
   recordRecentGame,
   resetProgress,
+  toggleDecorateTheme,
   toggleFavoriteGame,
   updateProgress,
 } from './storage/progressStore';
@@ -30,6 +31,8 @@ import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
 import { clearAllCustomSongVoices } from './storage/songVoiceDb';
 import { resetSeatFit } from './storage/seatFitStore';
 import { GAME_BY_ID, HomeCategory, SensorKind, getRequiredSensors } from './data/gameCatalog';
+import { DECORATE_THEME_BY_ID, DecorateThemeId, isValidDecorateThemeId } from './data/decorateThemes';
+import type { PhotoBoothDecorationOverlay } from './components/PhotoBoothModal';
 import { TopBar } from './components/TopBar';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { AUTO_REPLAY_KEY } from './components/RoundCompleteOverlay';
@@ -74,6 +77,9 @@ const SharePicnicGame = lazy(() =>
 );
 const TwinStarsGame = lazy(() =>
   import('./games/twin/TwinStarsGame').then((m) => ({ default: m.TwinStarsGame })),
+);
+const DecorateTurnGame = lazy(() =>
+  import('./games/twin/DecorateTurnGame').then((m) => ({ default: m.DecorateTurnGame })),
 );
 
 const NumbersGame = lazy(() =>
@@ -358,6 +364,8 @@ const AppShell: React.FC = () => {
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [photoBoothOpen, setPhotoBoothOpen] = useState(false);
+  const [photoBoothDecoration, setPhotoBoothDecoration] =
+    useState<PhotoBoothDecorationOverlay | null>(null);
   const [photoAlbumOpen, setPhotoAlbumOpen] = useState(false);
   const [parentGateOpen, setParentGateOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -508,6 +516,21 @@ const AppShell: React.FC = () => {
     setProgress(updateProgress({ talkPlaceSkipDemo: skip }));
   };
 
+  const handleToggleDecorateTheme = (themeId: DecorateThemeId) => {
+    const next = toggleDecorateTheme(themeId);
+    setProgress(next);
+    if (activeGame === 'decorate') {
+      if (next.enabledDecorateThemes.length === 0) {
+        setCurrentPrompt(null);
+        setPhotoBoothDecoration(null);
+        setActiveGame(null);
+        setGameMode('');
+      } else if (!next.enabledDecorateThemes.includes(gameMode as DecorateThemeId)) {
+        setGameMode(next.enabledDecorateThemes[0]);
+      }
+    }
+  };
+
   const handleAddSoundCard = async (imageFile: File, audioFile: File, label: string) => {
     const newCard = await createSessionSoundCard(imageFile, audioFile, label);
     setSoundCards((prev) => [...prev, newCard]);
@@ -560,12 +583,33 @@ const AppShell: React.FC = () => {
     stopAnimalAudio();
     setCurrentPrompt(null);
     setExitModalOpen(false);
+    setPhotoBoothDecoration(null);
     setActiveGame(null);
     setGameMode('');
   }, [setCurrentPrompt]);
 
-  const modeCfg = activeGame ? GAME_MODE_OPTIONS[activeGame] : undefined;
+  const decorateModeCfg =
+    activeGame === 'decorate' && progress.enabledDecorateThemes.length > 1
+      ? {
+          defaultMode: progress.enabledDecorateThemes[0],
+          options: progress.enabledDecorateThemes.map((id) => {
+            const theme = DECORATE_THEME_BY_ID[id];
+            return { id, emoji: theme.emoji, labelKey: theme.titleKey };
+          }),
+        }
+      : undefined;
+
+  const modeCfg =
+    activeGame === 'decorate'
+      ? decorateModeCfg
+      : activeGame
+        ? GAME_MODE_OPTIONS[activeGame]
+        : undefined;
   const activeMode = gameMode || modeCfg?.defaultMode || '';
+  const activeDecorateTheme: DecorateThemeId = isValidDecorateThemeId(activeMode)
+    ? activeMode
+    : progress.enabledDecorateThemes[0] ?? 'xmas_tree';
+
   const modeSelector = modeCfg ? (
     <div
       className="flex items-center gap-0.5 rounded-xl bg-sky-100 p-0.5 border-2 border-sky-300 shadow-inner shrink-0"
@@ -621,6 +665,13 @@ const AppShell: React.FC = () => {
 
   const pendingGameDef = pendingSensorLaunch ? GAME_BY_ID[pendingSensorLaunch.game] : undefined;
 
+  const topBarTitle =
+    activeGame === 'decorate'
+      ? tUi(DECORATE_THEME_BY_ID[activeDecorateTheme].titleKey, lang)
+      : activeGame
+        ? tUi(GAME_BY_ID[activeGame].titleKey, lang)
+        : undefined;
+
   return (
     <div className="flex flex-col w-full h-[100dvh] bg-gradient-to-b from-sky-100 via-sky-50 to-amber-50 overflow-hidden">
       <MultiTouchLayer />
@@ -629,7 +680,7 @@ const AppShell: React.FC = () => {
         showBack={activeGame !== null}
         onRequestBack={() => setExitModalOpen(true)}
         totalStars={progress.totalStars}
-        title={activeGame ? tUi(GAME_BY_ID[activeGame].titleKey, lang) : undefined}
+        title={topBarTitle}
         compactLandscape={compactLandscape && activeGame !== null}
         modeSelector={modeSelector}
         onRequestSettings={() => setParentGateOpen(true)}
@@ -684,6 +735,19 @@ const AppShell: React.FC = () => {
                 mode={activeMode === 'coop' ? 'coop' : 'turns'}
                 onEarnStar={() => handleEarnStar('twinstars')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'decorate' && (
+              <DecorateTurnGame
+                mascot={progress.mascot}
+                themeId={activeDecorateTheme}
+                onEarnStar={() => handleEarnStar('decorate')}
+                onOpenPhotoBooth={(overlay) => {
+                  setPhotoBoothDecoration(overlay);
+                  setPhotoBoothOpen(true);
+                }}
                 onGoHome={handleConfirmGoHome}
               />
             )}
@@ -1151,7 +1215,11 @@ const AppShell: React.FC = () => {
           <PhotoBoothModal
             open={photoBoothOpen}
             defaultMascot={progress.mascot}
-            onClose={() => setPhotoBoothOpen(false)}
+            decorationOverlay={photoBoothDecoration}
+            onClose={() => {
+              setPhotoBoothOpen(false);
+              setPhotoBoothDecoration(null);
+            }}
             onPhotoSaved={() => setAlbumRefreshKey((k) => k + 1)}
           />
         )}
@@ -1171,6 +1239,7 @@ const AppShell: React.FC = () => {
         whackShowSeconds={progress.whackShowSeconds}
         spotDiffSeconds={progress.spotDiffSeconds}
         talkPlaceSkipDemo={progress.talkPlaceSkipDemo}
+        enabledDecorateThemes={progress.enabledDecorateThemes}
         arOpacityPct={arOpacityPct}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
@@ -1179,6 +1248,7 @@ const AppShell: React.FC = () => {
         onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
         onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
         onChangeTalkPlaceSkipDemo={handleChangeTalkPlaceSkipDemo}
+        onToggleDecorateTheme={handleToggleDecorateTheme}
         onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
         onDeleteSoundCard={handleDeleteSoundCard}

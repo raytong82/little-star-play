@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../App';
-import { CATEGORY_TABS, GAME_CATALOG, HomeCategory } from '../data/gameCatalog';
+import { CATEGORY_TABS, HomeCategory, getEnabledCatalog } from '../data/gameCatalog';
 
 async function waitForTapCooldown() {
   await new Promise((r) => setTimeout(r, 500));
@@ -13,18 +13,20 @@ describe('App smoke & turn-taking integration tests', () => {
     window.sessionStorage.clear();
   });
 
-  it('renders homepage with accurate category counts and wrapped tabs', () => {
+  it('renders homepage with accurate category counts and hides decorate by default', () => {
     render(<App />);
+    const defaultCatalog = getEnabledCatalog([]);
     for (const tab of CATEGORY_TABS) {
       const expectedCount =
         tab.id === 'all'
-          ? GAME_CATALOG.length
-          : GAME_CATALOG.filter((c) =>
+          ? defaultCatalog.length
+          : defaultCatalog.filter((c) =>
               c.categories.includes(tab.id as Exclude<HomeCategory, 'all'>),
             ).length;
       const badge = screen.getByTestId(`category-count-${tab.id}`);
       expect(badge.textContent).toBe(String(expectedCount));
     }
+    expect(screen.queryByTestId('game-card-decorate')).toBeNull();
     expect(screen.getByTestId('sensor-legend')).toBeTruthy();
     expect(screen.getByTestId('quick-picks-shelf')).toBeTruthy();
     expect(screen.getByTestId('shared-goal-bar')).toBeTruthy();
@@ -128,5 +130,69 @@ describe('App smoke & turn-taking integration tests', () => {
     await waitFor(() => {
       expect(screen.getByTestId('twinstars-shared-bar').textContent).toContain('1 / 10');
     });
+  });
+
+  it('enables Christmas Tree in Parent Settings, decorates in 8 turns, and opens Selfie Booth with the tree', async () => {
+    render(<App />);
+    expect(screen.queryByTestId('game-card-decorate')).toBeNull();
+
+    // Unlock Parent Settings
+    fireEvent.click(screen.getByTestId('topbar-settings-btn'));
+    await screen.findByTestId('parent-gate-modal');
+    const questionText = screen.getByTestId('parent-gate-question').textContent || '';
+    const match = questionText.match(/(\d+)\s*\+\s*(\d+)/);
+    expect(match).not.toBeNull();
+    const sumStr = String(Number(match![1]) + Number(match![2]));
+    for (const ch of sumStr) {
+      fireEvent.click(screen.getByTestId(`parent-gate-digit-${ch}`));
+    }
+
+    // Enable Christmas Tree theme
+    const xmasToggle = await screen.findByTestId('toggle-decorate-theme-xmas_tree');
+    expect(xmasToggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(xmasToggle);
+    expect(xmasToggle.getAttribute('aria-checked')).toBe('true');
+
+    // Close Parent Settings
+    fireEvent.click(screen.getByRole('button', { name: '關閉' }));
+
+    // Decorate card now appears on Home & Take Turns tab
+    const decorateCard = await screen.findByTestId('game-card-decorate');
+    expect(decorateCard.textContent).toContain('裝飾聖誕樹');
+    fireEvent.click(screen.getByTestId('category-tab-turn'));
+    expect(screen.getByTestId('game-card-decorate')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-decorate'));
+
+    await screen.findByTestId('decorate-stage');
+    expect(screen.getAllByText(/粉紅禧禧/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/黃色悅悅/).length).toBeGreaterThan(0);
+
+    // Topper spot starts locked until the 7 regular spots are placed
+    expect(screen.getByTestId('decorate-spot-topper').getAttribute('data-locked')).toBe('true');
+
+    // Place 7 regular ornaments alternating pink/yellow
+    for (let i = 1; i <= 7; i++) {
+      const expectedPlayer = i % 2 === 1 ? 'pink' : 'yellow';
+      expect(screen.getByTestId(`turn-badge-${expectedPlayer}`).getAttribute('data-active')).toBe('true');
+      fireEvent.pointerDown(screen.getByTestId(`decorate-spot-spot-${i}`));
+    }
+
+    // Final turn 8: topper unlocked for Yellow
+    expect(screen.getByTestId('turn-badge-yellow').getAttribute('data-active')).toBe('true');
+    const topperSpot = screen.getByTestId('decorate-spot-topper');
+    expect(topperSpot.getAttribute('data-locked')).toBe('false');
+    fireEvent.pointerDown(topperSpot);
+
+    // Completion card shows Selfie button
+    const selfieBtn = await screen.findByTestId('decorate-selfie-btn', {}, { timeout: 2500 });
+    fireEvent.pointerDown(selfieBtn);
+
+    // PhotoBooth opens with the live decorated Christmas tree overlay
+    const overlay = await screen.findByTestId('photobooth-decoration-overlay');
+    expect(overlay).toBeTruthy();
+    fireEvent.pointerDown(screen.getByTestId('selfie-decor-pos-left'));
+    expect(screen.getByTestId('photobooth-decoration-overlay')).toBeTruthy();
   });
 });

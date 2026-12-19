@@ -7,13 +7,14 @@ import { GameId, MascotId, ProgressState } from '../storage/progressStore';
 import {
   CATEGORY_TABS,
   GAME_BY_ID,
-  GAME_CATALOG,
   GameCardDef,
   HomeCategory,
+  getEnabledCatalog,
   getSensorBadgeText,
   getTodaysPicks,
   isValidHomeCategory,
 } from '../data/gameCatalog';
+import { DECORATE_THEME_BY_ID } from '../data/decorateThemes';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playFanfare, playPop } from '../audio/sfx';
 
@@ -109,22 +110,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     onSelectTab(next);
   };
 
-  const todaysPicks = useMemo(() => getTodaysPicks(), []);
+  const enabledCatalog = useMemo(() => {
+    const raw = getEnabledCatalog(progress.enabledDecorateThemes);
+    if (progress.enabledDecorateThemes.length !== 1) return raw;
+    const soloTheme = DECORATE_THEME_BY_ID[progress.enabledDecorateThemes[0]];
+    return raw.map((card) =>
+      card.id === 'decorate'
+        ? {
+            ...card,
+            titleKey: soloTheme.titleKey,
+            emoji: soloTheme.emoji,
+            gradient: soloTheme.cardGradient,
+            border: soloTheme.cardBorder,
+          }
+        : card,
+    );
+  }, [progress.enabledDecorateThemes]);
+
+  const enabledCardById = useMemo(() => {
+    const map = new Map<GameId, GameCardDef>();
+    enabledCatalog.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [enabledCatalog]);
+
+  const todaysPicks = useMemo(() => getTodaysPicks(new Date(), enabledCatalog), [enabledCatalog]);
 
   const quickCards: GameCardDef[] = useMemo(() => {
     if (quickTab === 'fav') {
-      return progress.favoriteGames.map((id) => GAME_BY_ID[id]).filter(Boolean);
+      return progress.favoriteGames
+        .map((id) => enabledCardById.get(id) ?? (id !== 'decorate' ? GAME_BY_ID[id] : undefined))
+        .filter((c): c is GameCardDef => Boolean(c));
     }
     if (quickTab === 'recent') {
-      return progress.recentGames.map((id) => GAME_BY_ID[id]).filter(Boolean);
+      return progress.recentGames
+        .map((id) => enabledCardById.get(id) ?? (id !== 'decorate' ? GAME_BY_ID[id] : undefined))
+        .filter((c): c is GameCardDef => Boolean(c));
     }
     return todaysPicks;
-  }, [quickTab, progress.favoriteGames, progress.recentGames, todaysPicks]);
+  }, [quickTab, progress.favoriteGames, progress.recentGames, enabledCardById, todaysPicks]);
 
   const visibleCards =
     activeTab === 'all'
-      ? GAME_CATALOG
-      : GAME_CATALOG.filter((c) => c.categories.includes(activeTab));
+      ? enabledCatalog
+      : enabledCatalog.filter((c) => c.categories.includes(activeTab));
 
   const launchCard = (card: GameCardDef, fromTab?: HomeCategory) => {
     if (!readyForTapRef.current || didScrollRef.current) return;
@@ -401,8 +429,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {CATEGORY_TABS.map((ct) => {
               const count =
                 ct.id === 'all'
-                  ? GAME_CATALOG.length
-                  : GAME_CATALOG.filter((c) =>
+                  ? enabledCatalog.length
+                  : enabledCatalog.filter((c) =>
                       c.categories.includes(ct.id as Exclude<HomeCategory, 'all'>),
                     ).length;
               const active = activeTab === ct.id;

@@ -575,6 +575,34 @@ export const VOICE_CLIPS = {
     yue: '嘩！你哋一齊儲滿二十粒星星喇！超級犀利！',
     en: 'Whoa! You collected twenty stars together! Super teamwork!',
   },
+  decorate_intro_xmas_tree: {
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾聖誕樹啦！揀個裝飾再撳發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the Christmas tree! Pick an ornament and tap a glowing spot!",
+  },
+  decorate_intro_birthday_cake: {
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾生日蛋糕啦！揀個裝飾再撳發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the birthday cake! Pick a topping and tap a glowing spot!",
+  },
+  decorate_intro_lantern: {
+    yue: '粉紅禧禧同黃色悅悅輪流裝飾中秋燈籠啦！揀個裝飾再撳發光嘅位置！',
+    en: "Pink and Yellow, let's take turns decorating the festive lantern! Pick a charm and tap a glowing spot!",
+  },
+  decorate_topper_prompt: {
+    yue: '最後一步喇！揀一個頂飾放喺最上面啦！',
+    en: 'Final step! Pick a special topper to place at the very top!',
+  },
+  decorate_done_xmas_tree: {
+    yue: '嘩！聖誕樹著燈喇，好靚呀！一齊同聖誕樹影張自拍啦！',
+    en: 'Whoa! The Christmas tree is glowing! Let us take a selfie with it!',
+  },
+  decorate_done_birthday_cake: {
+    yue: '嘩！生日蛋糕裝飾好喇，好靚好想食呀！一齊影張自拍啦！',
+    en: 'Yay! Our birthday cake looks so pretty! Let us take a selfie with it!',
+  },
+  decorate_done_lantern: {
+    yue: '嘩！中秋燈籠發光喇，好靚呀！一齊同燈籠影張自拍啦！',
+    en: 'Yay! Our lantern is glowing bright! Let us take a selfie with it!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1140,6 +1168,34 @@ export const UI_TEXT = {
   picnicDoneTitle: { yue: '好識分享！野餐派對好開心！', en: 'Super Sharers! Happy Picnic!' },
   twinStarsGoal: { yue: '齊齊搵滿 10 粒星', en: 'Shared Goal: 10 Stars' },
   twinStarsDoneTitle: { yue: '禧禧悅悅同心！儲滿 10 粒星！', en: 'Teamwork! 10 Stars Together!' },
+  decorate: { yue: '輪流裝飾樂園', en: 'Decorate Together' },
+  decorateThemeXmasTree: { yue: '裝飾聖誕樹', en: 'Decorate Christmas Tree' },
+  decorateThemeBirthdayCake: { yue: '裝飾生日蛋糕', en: 'Decorate Birthday Cake' },
+  decorateThemeLantern: { yue: '裝飾中秋燈籠', en: 'Decorate Lantern' },
+  decorateDoneXmasTree: { yue: '聖誕樹好靚呀！', en: 'Our Tree Shines!' },
+  decorateDoneBirthdayCake: { yue: '生日蛋糕好靚呀！', en: 'Yummy Pretty Cake!' },
+  decorateDoneLantern: { yue: '燈籠發光好靚呀！', en: 'Glowing Pretty Lantern!' },
+  decoratePickHint: {
+    yue: '揀一個裝飾，再撳發光位掛上去！',
+    en: 'Pick an ornament, then tap a glowing spot!',
+  },
+  decorateTopperHint: {
+    yue: '最後一步！揀一粒頂飾放喺最上面！',
+    en: 'Final step! Pick a topper for the top!',
+  },
+  decorateSelfieBtnXmasTree: { yue: '同聖誕樹影自拍！', en: 'Selfie with Tree!' },
+  decorateSelfieBtnBirthdayCake: { yue: '同蛋糕影自拍！', en: 'Selfie with Cake!' },
+  decorateSelfieBtnLantern: { yue: '同燈籠影自拍！', en: 'Selfie with Lantern!' },
+  decorateSettingsTitle: { yue: '節日輪流裝飾遊戲', en: 'Seasonal Turn-Taking Decorate' },
+  decorateSettingsDesc: {
+    yue: '預設關閉。開啟任何主題後，遊戲會喺主頁同「輪流分享」出現，裝飾完仲可以一齊影自拍！',
+    en: 'Disabled by default. Enable any theme below to show the turn-taking decorating game on Home and take a selfie with it at the end.',
+  },
+  decorateSettingsDisabledHint: { yue: '目前全部關閉（預設）', en: 'All off by default' },
+  selfieDecorLeft: { yue: '放左邊', en: 'Left' },
+  selfieDecorRight: { yue: '放右邊', en: 'Right' },
+  selfieDecorHide: { yue: '隱藏', en: 'Hide' },
+  selfieDecorFrameLabel: { yue: '我哋嘅作品相框', en: 'Our Creation Frame' },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
 } as const;
 

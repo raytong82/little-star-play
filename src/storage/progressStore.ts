@@ -1,10 +1,12 @@
 import { Language } from '../i18n/translations';
+import { DecorateThemeId, isValidDecorateThemeId } from '../data/decorateThemes';
 
 export type MascotId = 'finny' | 'mimi' | 'pip';
 export type GameId =
   | 'queueslide'
   | 'sharepicnic'
   | 'twinstars'
+  | 'decorate'
   | 'numbers'
   | 'colors'
   | 'shapes'
@@ -155,6 +157,19 @@ function normalizePongSpeed(val: unknown): PongSpeedLevelPref {
   return 2;
 }
 
+function normalizeDecorateThemes(val: unknown): DecorateThemeId[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<DecorateThemeId>();
+  const out: DecorateThemeId[] = [];
+  for (const item of val) {
+    if (isValidDecorateThemeId(item) && !seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
 export interface ProgressState {
   language: Language;
   muted: boolean;
@@ -164,6 +179,7 @@ export interface ProgressState {
   favoriteGames: GameId[];
   recentGames: GameId[];
   sharedGoalCelebratedLevel: number;
+  enabledDecorateThemes: DecorateThemeId[];
   avatarDataUrl: string | null;
   memoryPairs: number;
   memoryPreviewSeconds: number;
@@ -195,6 +211,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     queueslide: 0,
     sharepicnic: 0,
     twinstars: 0,
+    decorate: 0,
     numbers: 0,
     colors: 0,
     shapes: 0,
@@ -231,6 +248,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   favoriteGames: [],
   recentGames: [],
   sharedGoalCelebratedLevel: 0,
+  enabledDecorateThemes: [],
   avatarDataUrl: null,
   memoryPairs: DEFAULT_MEMORY_PAIRS,
   memoryPreviewSeconds: DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -334,6 +352,7 @@ export function loadProgress(): ProgressState {
       favoriteGames: normalizeGameIdList(parsed.favoriteGames),
       recentGames: normalizeGameIdList(parsed.recentGames, 4),
       sharedGoalCelebratedLevel: normalizeNonNegativeInt(parsed.sharedGoalCelebratedLevel, 0),
+      enabledDecorateThemes: normalizeDecorateThemes(parsed.enabledDecorateThemes),
       memoryPairs: clampMemoryPairs(parsed.memoryPairs ?? DEFAULT_MEMORY_PAIRS),
       memoryPreviewSeconds: clampMemoryPreviewSeconds(
         parsed.memoryPreviewSeconds ?? DEFAULT_MEMORY_PREVIEW_SECONDS,
@@ -399,6 +418,10 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
       patch.sharedGoalCelebratedLevel !== undefined
         ? normalizeNonNegativeInt(patch.sharedGoalCelebratedLevel, current.sharedGoalCelebratedLevel)
         : current.sharedGoalCelebratedLevel,
+    enabledDecorateThemes:
+      patch.enabledDecorateThemes !== undefined
+        ? normalizeDecorateThemes(patch.enabledDecorateThemes)
+        : current.enabledDecorateThemes,
     memoryPairs: clampMemoryPairs(patch.memoryPairs ?? current.memoryPairs),
     memoryPreviewSeconds: clampMemoryPreviewSeconds(
       patch.memoryPreviewSeconds ?? current.memoryPreviewSeconds,
@@ -465,6 +488,15 @@ export function toggleFavoriteGame(game: GameId): ProgressState {
   return updateProgress({ favoriteGames: nextFavs });
 }
 
+export function toggleDecorateTheme(themeId: DecorateThemeId): ProgressState {
+  const current = loadProgress();
+  const exists = current.enabledDecorateThemes.includes(themeId);
+  const nextThemes = exists
+    ? current.enabledDecorateThemes.filter((id) => id !== themeId)
+    : [...current.enabledDecorateThemes, themeId];
+  return updateProgress({ enabledDecorateThemes: nextThemes });
+}
+
 export function addStars(game: GameId, amount = 1): ProgressState {
   const current = loadProgress();
   const next: ProgressState = {
@@ -493,6 +525,7 @@ export function resetProgress(): ProgressState {
     favoriteGames: [],
     recentGames: [],
     sharedGoalCelebratedLevel: 0,
+    enabledDecorateThemes: [],
     language: loadProgress().language,
     lastPlayed: Date.now(),
   };

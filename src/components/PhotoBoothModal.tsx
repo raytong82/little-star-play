@@ -6,10 +6,30 @@ import { tUi } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
 import { savePhoto } from '../storage/photoDb';
 import { playPop, playShutter, playSuccessChime } from '../audio/sfx';
+import {
+  DECORATE_THEME_BY_ID,
+  DecoratePlacement,
+  DecorateThemeId,
+} from '../data/decorateThemes';
+import { DecoratedSceneSvg, drawDecoratedItemToCanvas } from './DecoratedItemArt';
+
+export interface PhotoBoothDecorationOverlay {
+  themeId: DecorateThemeId;
+  placements: DecoratePlacement[];
+  label: { yue: string; en: string };
+  frameBorderColor: string;
+  badge: string;
+  pinkCount: number;
+  yellowCount: number;
+}
+
+type FrameChoice = MascotId | 'decoration';
+type DecorPosition = 'right' | 'left' | 'hidden';
 
 interface PhotoBoothModalProps {
   open: boolean;
   defaultMascot: MascotId;
+  decorationOverlay?: PhotoBoothDecorationOverlay | null;
   onClose: () => void;
   onPhotoSaved: () => void;
 }
@@ -21,24 +41,34 @@ interface PlacedSticker {
   yPct: number;
 }
 
-const FRAMES: { id: MascotId; border: string; accent: string; badge: string; label: { yue: string; en: string } }[] = [
+const MASCOT_FRAMES: {
+  id: MascotId;
+  border: string;
+  accent: string;
+  badge: string;
+  label: { yue: string; en: string };
+}[] = [
   { id: 'finny', border: '#38bdf8', accent: '#0284c7', badge: '🦈', label: { yue: '小鯊魚相框', en: 'Finny Frame' } },
   { id: 'mimi', border: '#c084fc', accent: '#7e22ce', badge: '🐰', label: { yue: '米米兔相框', en: 'Mimi Frame' } },
   { id: 'pip', border: '#fb7185', accent: '#be123c', badge: '🦊', label: { yue: '星星狐相框', en: 'Pip Frame' } },
 ];
 
-const STICKERS = ['⭐', '👑', '🌈', '💖', '🦈', '🐰', '🦊', '🎉'];
+const DEFAULT_STICKERS = ['⭐', '👑', '🌈', '💖', '🦈', '🐰', '🦊', '🎉'];
 
 export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
   open,
   defaultMascot,
+  decorationOverlay = null,
   onClose,
   onPhotoSaved,
 }) => {
   const { lang, speak } = useLanguage();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [frameId, setFrameId] = useState<MascotId>(defaultMascot);
+  const [frameId, setFrameId] = useState<FrameChoice>(
+    decorationOverlay ? 'decoration' : defaultMascot,
+  );
+  const [decorPosition, setDecorPosition] = useState<DecorPosition>('right');
   const [stickers, setStickers] = useState<PlacedSticker[]>([
     { id: 1, emoji: '⭐', xPct: 16, yPct: 18 },
     { id: 2, emoji: '👑', xPct: 50, yPct: 14 },
@@ -60,7 +90,19 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
       stopCamera();
       return;
     }
-    setFrameId(defaultMascot);
+    setFrameId(decorationOverlay ? 'decoration' : defaultMascot);
+    setDecorPosition('right');
+    setStickers(
+      decorationOverlay
+        ? [
+            { id: 1, emoji: '✨', xPct: 18, yPct: 18 },
+            { id: 2, emoji: '💖', xPct: 48, yPct: 14 },
+          ]
+        : [
+            { id: 1, emoji: '⭐', xPct: 16, yPct: 18 },
+            { id: 2, emoji: '👑', xPct: 50, yPct: 14 },
+          ],
+    );
     setCapturedUrl(null);
     setCameraReady(false);
     setCameraError(false);
@@ -93,11 +135,36 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
       cancelled = true;
       stopCamera();
     };
-  }, [open, defaultMascot]);
+  }, [open, defaultMascot, decorationOverlay]);
 
   if (!open) return null;
 
-  const activeFrame = FRAMES.find((f) => f.id === frameId) || FRAMES[0];
+  const frames: {
+    id: FrameChoice;
+    border: string;
+    accent: string;
+    badge: string;
+    label: { yue: string; en: string };
+  }[] = decorationOverlay
+    ? [
+        {
+          id: 'decoration',
+          border: decorationOverlay.frameBorderColor,
+          accent: decorationOverlay.frameBorderColor,
+          badge: decorationOverlay.badge,
+          label: {
+            yue: tUi('selfieDecorFrameLabel', 'yue'),
+            en: tUi('selfieDecorFrameLabel', 'en'),
+          },
+        },
+        ...MASCOT_FRAMES,
+      ]
+    : MASCOT_FRAMES;
+
+  const activeFrame = frames.find((f) => f.id === frameId) || frames[0];
+  const stickerPalette = decorationOverlay
+    ? DECORATE_THEME_BY_ID[decorationOverlay.themeId].selfieStickers
+    : DEFAULT_STICKERS;
 
   const handleAddSticker = (emoji: string) => {
     playPop(3);
@@ -129,6 +196,16 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
       ctx.scale(-1, 1);
       ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, size, size);
       ctx.restore();
+    } else if (decorationOverlay) {
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#1e293b');
+      grad.addColorStop(0.55, '#0f172a');
+      grad.addColorStop(1, '#064e3b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      ctx.font = '44px sans-serif';
+      ctx.fillText('✨', 90, 120);
+      ctx.fillText('❄️', 620, 150);
     } else {
       // Fun rainbow gradient card fallback if no camera available
       const grad = ctx.createLinearGradient(0, 0, size, size);
@@ -141,6 +218,24 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(activeFrame.badge, size / 2, size / 2);
+    }
+
+    // Draw twins' decorated creation onto the selfie canvas
+    if (decorationOverlay && decorPosition !== 'hidden') {
+      const dw = 310;
+      const dh = 380;
+      const dx = decorPosition === 'right' ? size - dw - 24 : 24;
+      const dy = size - dh - 92;
+      drawDecoratedItemToCanvas(
+        ctx,
+        decorationOverlay.themeId,
+        decorationOverlay.placements,
+        dx,
+        dy,
+        dw,
+        dh,
+        true,
+      );
     }
 
     // Draw colorful cartoon frame border
@@ -164,11 +259,15 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
 
     // Bottom celebration ribbon
     ctx.fillStyle = activeFrame.border;
-    ctx.fillRect(110, size - 96, size - 220, 62);
+    ctx.fillRect(72, size - 96, size - 144, 62);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px sans-serif';
+    ctx.font = 'bold 30px sans-serif';
     ctx.fillText(
-      lang === 'yue' ? `⭐ 小星星樂園 ${activeFrame.badge}` : `⭐ Little Star Play ${activeFrame.badge}`,
+      decorationOverlay
+        ? decorationOverlay.label[lang]
+        : lang === 'yue'
+          ? `⭐ 小星星樂園 ${activeFrame.badge}`
+          : `⭐ Little Star Play ${activeFrame.badge}`,
       size / 2,
       size - 64,
     );
@@ -179,7 +278,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
     await savePhoto({
       id: `photo_${Date.now()}`,
       dataUrl,
-      frameId,
+      frameId: decorationOverlay ? `decor_${decorationOverlay.themeId}` : frameId,
       createdAt: Date.now(),
     });
     onPhotoSaved();
@@ -236,10 +335,35 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
                   muted
                   className="w-full h-full object-cover scale-x-[-1]"
                 />
+              ) : decorationOverlay ? (
+                <div className="w-full h-full flex flex-col items-start justify-start bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 p-3">
+                  <span className="text-2xl">✨</span>
+                  <span className="text-[11px] font-bold text-white/80 mt-1 text-left max-w-[110px]">
+                    {tUi('cameraFallback', lang)}
+                  </span>
+                </div>
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-sky-200 via-pink-100 to-yellow-100 p-4">
                   <span className="text-7xl mb-2">{activeFrame.badge}</span>
                   <span className="text-xs font-bold text-slate-600">{tUi('cameraFallback', lang)}</span>
+                </div>
+              )}
+
+              {/* Live decorated creation overlay */}
+              {decorationOverlay && decorPosition !== 'hidden' && (
+                <div
+                  data-testid="photobooth-decoration-overlay"
+                  className={`pointer-events-none absolute bottom-1 w-[46%] h-[62%] drop-shadow-xl transition-all ${
+                    decorPosition === 'right' ? 'right-1' : 'left-1'
+                  }`}
+                >
+                  <DecoratedSceneSvg
+                    themeId={decorationOverlay.themeId}
+                    placements={decorationOverlay.placements}
+                    litUp={true}
+                    transparentBg={true}
+                    className="w-full h-full"
+                  />
                 </div>
               )}
 
@@ -260,9 +384,47 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
 
         {!capturedUrl ? (
           <>
+            {/* Decoration Position Controls when opened from DecorateTurnGame */}
+            {decorationOverlay && (
+              <div
+                className="flex items-center justify-center gap-1.5 mb-2.5"
+                role="group"
+                aria-label="Decoration position"
+              >
+                {(['left', 'right', 'hidden'] as DecorPosition[]).map((pos) => {
+                  const active = decorPosition === pos;
+                  const labelKey =
+                    pos === 'left'
+                      ? 'selfieDecorLeft'
+                      : pos === 'right'
+                        ? 'selfieDecorRight'
+                        : 'selfieDecorHide';
+                  return (
+                    <button
+                      key={pos}
+                      type="button"
+                      data-testid={`selfie-decor-pos-${pos}`}
+                      onPointerDown={() => {
+                        playPop(2);
+                        setDecorPosition(pos);
+                      }}
+                      className={`px-3 py-1 rounded-xl font-black text-xs border-2 cursor-pointer transition-all ${
+                        active
+                          ? 'bg-emerald-500 text-white border-emerald-600 shadow'
+                          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {pos === 'left' ? '⬅️ ' : pos === 'right' ? '➡️ ' : '🙈 '}
+                      {tUi(labelKey, lang)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Frame Selector */}
-            <div className="flex justify-center gap-2 mb-3">
-              {FRAMES.map((f) => (
+            <div className="flex flex-wrap justify-center gap-2 mb-3">
+              {frames.map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -270,7 +432,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
                     playPop(2);
                     setFrameId(f.id);
                   }}
-                  className={`px-3 py-2 rounded-2xl font-black text-sm border-2 cursor-pointer transition-all ${
+                  className={`px-3 py-2 rounded-2xl font-black text-xs sm:text-sm border-2 cursor-pointer transition-all ${
                     frameId === f.id
                       ? 'bg-pink-500 text-white border-pink-600 scale-105 shadow'
                       : 'bg-slate-100 text-slate-700 border-slate-200'
@@ -283,7 +445,7 @@ export const PhotoBoothModal: React.FC<PhotoBoothModalProps> = ({
 
             {/* Sticker Bar */}
             <div className="flex flex-wrap justify-center gap-2 mb-4">
-              {STICKERS.map((emoji) => (
+              {stickerPalette.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"

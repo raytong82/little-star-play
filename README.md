@@ -11,13 +11,14 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 
 ## Features
 - **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages at any moment—even mid-game—and the active prompt immediately replays in the selected language.
-- **Pre-Generated Friendly Voice Audio**: **595 bundled MP3 clips** (215 Cantonese `zh-HK-HiuMaanNeural`, 215 English `en-US-AnaNeural`, 8 real animal recordings, 92 speech-token clips, and 65 Cantonese nursery-rhyme phrase clips) plus Web Audio sound effects and automatic Web Speech API fallback.
+- **Pre-Generated Friendly Voice Audio**: **609 bundled MP3 clips** (222 Cantonese `zh-HK-HiuMaanNeural`, 222 English `en-US-AnaNeural`, 8 real animal recordings, 92 speech-token clips, and 65 Cantonese nursery-rhyme phrase clips) plus Web Audio sound effects and automatic Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (小鯊魚芬尼), Mimi (米米兔), and Pip (星星狐皮皮).
-- **35 Educational & Twin-Friendly Games** across 5 overlapping categories (`輪流分享 Take Turns`, `唔使鏡頭 No Camera`, `雙人玩 2 Players`, `單人鏡頭 1P Camera`, `言語兒歌 Speech & Songs`):
+- **36 Educational & Twin-Friendly Games** across 5 overlapping categories (`輪流分享 Take Turns`, `唔使鏡頭 No Camera`, `雙人玩 2 Players`, `單人鏡頭 1P Camera`, `言語兒歌 Speech & Songs`):
   - **2-Girl Turn-Taking, Sharing & Queue Suite (No Camera)**:
     1. **Queue & Slide (排隊滑梯樂園)** — rotating 1st/2nd queue badges across Slide, Ice Cream Truck, and Carousel with a Cheer button for the waiting sister.
     2. **Share Picnic (齊齊分點心)** — take turns sharing treats fairly onto Pink's (`粉紅禧禧`) and Yellow's (`黃色悅悅`) plates.
     3. **Twin Star Quest (齊齊搵星星)** — collect 10 shared stars together in either **Turn-Taking** (`輪流`) or **Side-by-Side Co-op** (`一齊玩`) portrait-friendly split-screen mode.
+    4. **Decorate Together (輪流裝飾樂園)** *(disabled by default in Parent Settings)* — extensible seasonal themes (**Christmas Tree `裝飾聖誕樹`**, **Birthday Cake `裝飾生日蛋糕`**, **Mid-Autumn Lantern `裝飾中秋燈籠`**) where Pink (`粉紅禧禧`) and Yellow (`黃色悅悅`) take turns placing 7 ornaments + 1 crown topper, then snap a **Selfie Booth** photo with their exact decorated creation composited into the frame.
   - **Core Touch Learning Games** (all 5 quizzes support **1P** and **2-Girl Turn-Taking `👭 輪流`** modes, plus visible `"再試下啦！"` banners): **Numbers (數數字)** with tap-to-count & ±2 distractors, **Colors (認顏色)** avoiding confusable early pairs, **Shapes (認形狀)**, **Compare (比一比)**, **Animals (動物朋友)** with sound & muted visual clues, **Coloring Studio (開心填色)**, **Touch Party (彩虹派對)**, **Memory (記憶配對)**, **Whack-a-Mole (打地鼠)**, and **Spot Diff (搵唔同)**.
   - **Speech & Song Games**: **Talk & Place (聽指令擺一擺)** with custom Voice Studio, **Sound Cards (聲音卡片)** with local photo/voice recording, **Sing Along (齊齊唱兒歌)** (mic + tap fallback), and **Magic Blow & Shout (吹風大叫魔法)** (1P mic / 2P rocket).
   - **1P & 2P Camera Games (`@mediapipe/tasks-vision`, 100% On-Device)**: Brush Teeth, Finger Match, Pose Match, Air Bubbles, Color Hunt, Silly Faces (1P/2P), Freeze Dance (1P/2P), Air Music Band (1P/2P), Yummy Chomp (1P/2P), Balloon Rally / Keep-Up / Pass Present, Magic High-Five, Bubble Wash, Twin Peekaboo, Row the Boat, Silly Hat Stack, Butterfly Meadow, Reach Fireworks, and Star Catchers.

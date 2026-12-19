@@ -1,5 +1,6 @@
 import { UiTextKey } from '../i18n/translations';
 import { GameId } from '../storage/progressStore';
+import { DecorateThemeId } from './decorateThemes';
 
 export type HomeCategory = 'all' | 'turn' | 'touch' | '2p' | '1p' | 'speech';
 export type SensorKind = 'camera' | 'mic';
@@ -16,6 +17,7 @@ export interface GameCardDef {
   dual1p2p?: boolean;
   supportsTurnMode?: boolean;
   dedicatedTurnGame?: boolean;
+  requiresSetting?: boolean;
 }
 
 export const GAME_CATALOG: GameCardDef[] = [
@@ -52,6 +54,18 @@ export const GAME_CATALOG: GameCardDef[] = [
     players: '2p',
     categories: ['turn', '2p', 'touch'],
     dedicatedTurnGame: true,
+  },
+  {
+    id: 'decorate',
+    titleKey: 'decorate',
+    emoji: '🎄',
+    gradient: 'from-emerald-500 via-teal-500 to-rose-500',
+    border: 'border-emerald-600',
+    sensors: [],
+    players: '2p',
+    categories: ['turn', '2p', 'touch'],
+    dedicatedTurnGame: true,
+    requiresSetting: true,
   },
 
   // Classic Quiz Games (Pure Touch + Optional Turn-Taking Mode)
@@ -453,7 +467,23 @@ export function getSensorBadgeText(card: GameCardDef): string {
   return '👆';
 }
 
-const TURN_PICK_IDS: GameId[] = ['queueslide', 'sharepicnic', 'twinstars'];
+export function isGameEnabled(
+  gameId: GameId,
+  enabledDecorateThemes: DecorateThemeId[],
+): boolean {
+  if (gameId === 'decorate') {
+    return enabledDecorateThemes.length > 0;
+  }
+  return true;
+}
+
+export function getEnabledCatalog(
+  enabledDecorateThemes: DecorateThemeId[],
+): GameCardDef[] {
+  return GAME_CATALOG.filter((card) => isGameEnabled(card.id, enabledDecorateThemes));
+}
+
+const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars'];
 const TOUCH_PICK_IDS: GameId[] = [
   'numbers',
   'colors',
@@ -475,18 +505,40 @@ function hashDayString(dayKey: string): number {
   return hash;
 }
 
-export function getTodaysPicks(date: Date = new Date()): GameCardDef[] {
+export function getTodaysPicks(
+  date: Date = new Date(),
+  catalog: GameCardDef[] = getEnabledCatalog([]),
+): GameCardDef[] {
   const yyyy = date.getFullYear();
   const mm = String(date.getMonth() + 1).padStart(2, '0');
   const dd = String(date.getDate()).padStart(2, '0');
   const seed = hashDayString(`${yyyy}-${mm}-${dd}`);
 
-  const turnId = TURN_PICK_IDS[seed % TURN_PICK_IDS.length];
-  const touchId = TOUCH_PICK_IDS[(seed >> 2) % TOUCH_PICK_IDS.length];
+  const availableIds = new Set(catalog.map((c) => c.id));
+  const turnPool = TURN_PICK_IDS.filter((id) => availableIds.has(id));
+  const touchPool = TOUCH_PICK_IDS.filter((id) => availableIds.has(id));
 
-  const used = new Set<GameId>([turnId, touchId]);
-  const remaining = GAME_CATALOG.filter((c) => !used.has(c.id));
-  const thirdCard = remaining[(seed >> 4) % remaining.length];
+  const picked: GameCardDef[] = [];
+  const used = new Set<GameId>();
 
-  return [GAME_BY_ID[turnId], GAME_BY_ID[touchId], thirdCard].filter(Boolean);
+  if (turnPool.length > 0) {
+    const turnId = turnPool[seed % turnPool.length];
+    picked.push(GAME_BY_ID[turnId]);
+    used.add(turnId);
+  }
+  if (touchPool.length > 0) {
+    const touchId = touchPool[(seed >> 2) % touchPool.length];
+    if (!used.has(touchId)) {
+      picked.push(GAME_BY_ID[touchId]);
+      used.add(touchId);
+    }
+  }
+
+  const remaining = catalog.filter((c) => !used.has(c.id));
+  if (remaining.length > 0 && picked.length < 3) {
+    const thirdCard = remaining[(seed >> 4) % remaining.length];
+    picked.push(thirdCard);
+  }
+
+  return picked.filter(Boolean);
 }
