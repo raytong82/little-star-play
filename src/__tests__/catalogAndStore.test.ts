@@ -6,6 +6,7 @@ import {
   getRequiredSensors,
   getTodaysPicks,
 } from '../data/gameCatalog';
+import { tUi } from '../i18n/translations';
 import {
   DEFAULT_PROGRESS,
   VALID_GAME_IDS,
@@ -31,6 +32,15 @@ describe('GAME_CATALOG & Sensor integrity', () => {
     expect(uniqueIds.size).toBe(VALID_GAME_IDS.length);
     for (const id of VALID_GAME_IDS) {
       expect(uniqueIds.has(id)).toBe(true);
+    }
+  });
+
+  it('gives every game a unique emoji and non-empty Cantonese and English titles', () => {
+    const emojis = GAME_CATALOG.map((c) => c.emoji);
+    expect(new Set(emojis).size).toBe(GAME_CATALOG.length);
+    for (const card of GAME_CATALOG) {
+      expect(tUi(card.titleKey, 'yue').trim().length).toBeGreaterThan(0);
+      expect(tUi(card.titleKey, 'en').trim().length).toBeGreaterThan(0);
     }
   });
 

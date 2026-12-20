@@ -10,3 +10,52 @@ At the end of every coding or content task in this repository:
 2. **Keep the Diff Clean**: Check `git status --short`. Restore incidental build caches (for example `git checkout -- tsconfig.tsbuildinfo` when only modified by type-checking) and never commit temporary scratch scripts, build artifacts, or secrets.
 3. **Always Commit & Push**: Stage all intended files, create a clear commit message, and push to `origin main` (or the active working branch if you are working on a feature branch) automatically — **do not** leave verified changes unpushed waiting for separate confirmation unless the user explicitly asks not to push.
 4. **Report Clearly**: Verify `git status --short` is clean after pushing, and include the commit hash and pushed branch in your final summary. If `git push` fails (e.g., remote rejection or disconnected GitHub), leave the commit ready locally and report the exact error.
+
+---
+
+# AI-Assisted Development Reference
+
+## Key Entry Docs
+- **[README.md](README.md)** — Quick overview, libraries, directory layout, scripts, CI/CD & Vercel deployment.
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — App shell, shared components, camera/vision pipeline, i18n/audio, persistence, and tests.
+- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 36 `GameId` entries (45 components), names, emojis, sensors, modes, and settings.
+
+## Critical Codebase Invariants
+1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **36** catalog games).
+2. **`touch` Category Purity**: Every game in `categories: ['touch']` must have `sensors: []`.
+3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 36 SVGs mount simultaneously on the `All` tab.
+4. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward.
+5. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.
+6. **React StrictMode Safety**: Never trigger audio (`playPop`), storage writes, or other side effects inside React `setState` updater callbacks.
+7. **100% On-Device Privacy**: Never upload camera frames, microphone audio, photos, or child data to any server. All persistence stays in `localStorage`, `sessionStorage`, or `IndexedDB`.
+8. **Single Accessible Close Button in `ParentSettingsModal`**: Keep only one button named `tUi('close', lang)` (the sticky footer button) so automated tests querying `getByRole('button', { name: '關閉' })` remain unambiguous.
+
+## Common Development Recipes
+
+### Adding a New Game
+1. Add the new `GameId` to `GameId`, `VALID_GAME_IDS`, and `DEFAULT_PROGRESS.starsByGame` in `src/storage/progressStore.ts`.
+2. Add bilingual title (`yue` / `en`) and voice prompts to `src/i18n/translations.ts`.
+3. Add a `GameCardDef` with a **unique emoji** and accurate `sensors`/`categories` in `src/data/gameCatalog.ts`.
+4. Add a custom SVG thumbnail case in `src/components/GameThumbnail.tsx` (prefix any `<defs>` IDs with `gt-${gameId}-`).
+5. Create the game component in `src/games/` (or `src/games/twin/` using `TwinShell`) and lazy-load it in `src/App.tsx`.
+6. Update `src/__tests__/catalogAndStore.test.ts` (count if changed) and `docs/GAMES.md`.
+
+### Adding a Parent Setting
+1. Add persisted field, default, and clamp helper in `src/storage/progressStore.ts` (plus reset behavior in `resetProgress()`).
+2. Add bilingual UI strings in `src/i18n/translations.ts`.
+3. Wire state handler in `src/App.tsx` and pass props into `src/components/ParentSettingsModal.tsx`.
+4. Place the control inside the right tab in `ParentSettingsModal.tsx`:
+   - `general`: Global display, AR opacity, seasonal/home visibility toggles.
+   - `gameplay`: Timers, difficulty, pair/duration settings.
+   - `audio`: Voice studios, speech toggles, custom sound cards (`active={open && activeTab === 'audio'}`).
+   - `system`: Build info, privacy, destructive data actions.
+
+### Adding or Updating Voice Clips
+1. Update `VOICE_CLIPS` in `src/i18n/translations.ts` (or `src/data/speechGameData.ts` / `src/data/songs.ts`).
+2. Run the relevant generator script (`npm run generate-audio`, `npm run generate-speech-tokens`, or `npm run generate-song-audio`).
+
+## Verification Checklist
+1. `npm test` — All Vitest files must pass.
+2. `npm run build` — `tsc -b && vite build` must exit 0.
+3. Browser UI check — Run against `npm run preview -- --port 4174 --host 127.0.0.1` (compiled JS avoids dev-server module proxy issues in sandboxed browsers).
+4. `git checkout -- tsconfig.tsbuildinfo` if modified only by type-checking, then commit and push per the rule above.

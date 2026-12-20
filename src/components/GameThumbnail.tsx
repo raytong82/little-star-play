@@ -1,0 +1,1006 @@
+import React from 'react';
+import { GameId } from '../storage/progressStore';
+import { DecorateThemeId } from '../data/decorateThemes';
+
+interface GameThumbnailProps {
+  gameId: GameId;
+  decorateThemeId?: DecorateThemeId;
+  className?: string;
+}
+
+function renderStarPoints(cx: number, cy: number, outerR: number, innerR: number, points = 5): string {
+  const coords: string[] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (Math.PI * i) / points - Math.PI / 2;
+    coords.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+  }
+  return coords.join(' ');
+}
+
+function renderDecorateArt(themeId?: DecorateThemeId): React.ReactNode {
+  if (themeId === 'xmas_tree') {
+    return (
+      <>
+        <defs>
+          <linearGradient id="gt-decorate-xmas-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1e1b4b" />
+            <stop offset="100%" stopColor="#064e3b" />
+          </linearGradient>
+        </defs>
+        <rect width="160" height="100" fill="url(#gt-decorate-xmas-bg)" />
+        {/* Snowflakes */}
+        <circle cx="24" cy="20" r="2.2" fill="#ffffff" opacity="0.8" />
+        <circle cx="136" cy="18" r="2.5" fill="#ffffff" opacity="0.8" />
+        <circle cx="42" cy="40" r="1.6" fill="#e0f2fe" opacity="0.7" />
+        <circle cx="122" cy="42" r="1.8" fill="#e0f2fe" opacity="0.7" />
+        <circle cx="22" cy="70" r="2" fill="#bae6fd" opacity="0.6" />
+        <circle cx="138" cy="68" r="2" fill="#bae6fd" opacity="0.6" />
+        {/* Snow base */}
+        <ellipse cx="80" cy="92" rx="68" ry="14" fill="#f1f5f9" />
+        {/* Trunk & pot */}
+        <rect x="72" y="76" width="16" height="13" rx="2" fill="#78350f" />
+        <rect x="66" y="83" width="28" height="9" rx="3" fill="#dc2626" />
+        {/* Pine tiers */}
+        <polygon points="80,22 44,58 116,58" fill="#15803d" stroke="#14532d" strokeWidth="2" />
+        <polygon points="80,38 38,76 122,76" fill="#16a34a" stroke="#14532d" strokeWidth="2" />
+        <polygon points="80,14 55,40 105,40" fill="#22c55e" stroke="#15803d" strokeWidth="2" />
+        {/* Garland */}
+        <path d="M58 46 Q80 54 102 46" stroke="#fde047" strokeWidth="2.5" fill="none" strokeDasharray="4 3" />
+        <path d="M48 66 Q80 76 112 66" stroke="#fde047" strokeWidth="2.5" fill="none" strokeDasharray="4 3" />
+        {/* Ornaments */}
+        <circle cx="68" cy="36" r="4.5" fill="#fb7185" stroke="#fff" strokeWidth="1" />
+        <circle cx="92" cy="38" r="4.5" fill="#facc15" stroke="#fff" strokeWidth="1" />
+        <circle cx="60" cy="56" r="5" fill="#38bdf8" stroke="#fff" strokeWidth="1" />
+        <circle cx="80" cy="54" r="5" fill="#f472b6" stroke="#fff" strokeWidth="1" />
+        <circle cx="100" cy="57" r="5" fill="#ef4444" stroke="#fff" strokeWidth="1" />
+        <circle cx="52" cy="72" r="5" fill="#facc15" stroke="#fff" strokeWidth="1" />
+        <circle cx="106" cy="72" r="5" fill="#a855f7" stroke="#fff" strokeWidth="1" />
+        {/* Gift boxes */}
+        <rect x="30" y="76" width="18" height="14" rx="2" fill="#f43f5e" />
+        <rect x="37" y="76" width="4" height="14" fill="#fde047" />
+        <rect x="112" y="77" width="16" height="13" rx="2" fill="#38bdf8" />
+        <rect x="118" y="77" width="4" height="13" fill="#fff" />
+        {/* Topper star */}
+        <polygon points={renderStarPoints(80, 14, 10, 4.5)} fill="#fde047" stroke="#f59e0b" strokeWidth="1.5" />
+      </>
+    );
+  }
+
+  if (themeId === 'birthday_cake') {
+    return (
+      <>
+        <defs>
+          <linearGradient id="gt-decorate-cake-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fdf2f8" />
+            <stop offset="100%" stopColor="#fef3c7" />
+          </linearGradient>
+        </defs>
+        <rect width="160" height="100" fill="url(#gt-decorate-cake-bg)" />
+        {/* Confetti dots */}
+        <circle cx="24" cy="20" r="4" fill="#f472b6" />
+        <circle cx="136" cy="24" r="4" fill="#38bdf8" />
+        <circle cx="34" cy="48" r="3" fill="#facc15" />
+        <circle cx="128" cy="52" r="3.5" fill="#a78bfa" />
+        {/* Plate */}
+        <ellipse cx="80" cy="86" rx="58" ry="9" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.5" />
+        {/* Bottom tier */}
+        <rect x="38" y="56" width="84" height="28" rx="8" fill="#fbcfe8" stroke="#ec4899" strokeWidth="2" />
+        {/* Bottom frosting */}
+        <path d="M38 62 Q48 70 58 62 T78 62 T98 62 T122 62 L122 56 Q122 50 114 50 L46 50 Q38 50 38 56 Z" fill="#fff" />
+        {/* Top tier */}
+        <rect x="52" y="34" width="56" height="22" rx="7" fill="#fde68a" stroke="#f59e0b" strokeWidth="2" />
+        <path d="M52 40 Q61 47 70 40 T88 40 T108 40 L108 35 Q108 29 101 29 L59 29 Q52 29 52 35 Z" fill="#fdf2f8" />
+        {/* Strawberries */}
+        <circle cx="62" cy="72" r="4.5" fill="#ef4444" />
+        <circle cx="80" cy="74" r="4.5" fill="#f43f5e" />
+        <circle cx="98" cy="72" r="4.5" fill="#ef4444" />
+        {/* Candles */}
+        <rect x="64" y="16" width="5" height="14" rx="1.5" fill="#38bdf8" />
+        <rect x="77.5" y="12" width="5" height="18" rx="1.5" fill="#f472b6" />
+        <rect x="91" y="16" width="5" height="14" rx="1.5" fill="#a78bfa" />
+        <ellipse cx="66.5" cy="12" rx="3" ry="4.5" fill="#facc15" />
+        <ellipse cx="80" cy="8" rx="3.2" ry="5" fill="#fb923c" />
+        <ellipse cx="93.5" cy="12" rx="3" ry="4.5" fill="#facc15" />
+      </>
+    );
+  }
+
+  if (themeId === 'lantern') {
+    return (
+      <>
+        <defs>
+          <linearGradient id="gt-decorate-lantern-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#312e81" />
+            <stop offset="100%" stopColor="#581c87" />
+          </linearGradient>
+          <radialGradient id="gt-decorate-lantern-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fde047" />
+            <stop offset="70%" stopColor="#fb923c" />
+            <stop offset="100%" stopColor="#ef4444" />
+          </radialGradient>
+        </defs>
+        <rect width="160" height="100" fill="url(#gt-decorate-lantern-bg)" />
+        {/* Moon & stars */}
+        <circle cx="130" cy="24" r="14" fill="#fef08a" />
+        <polygon points={renderStarPoints(28, 22, 6, 2.5)} fill="#fef08a" />
+        <polygon points={renderStarPoints(114, 48, 4.5, 2)} fill="#fde68a" />
+        {/* Hanging cord */}
+        <line x1="80" y1="0" x2="80" y2="18" stroke="#fde047" strokeWidth="2.5" />
+        {/* Lantern body */}
+        <rect x="66" y="16" width="28" height="7" rx="3" fill="#f59e0b" />
+        <ellipse cx="80" cy="50" rx="32" ry="27" fill="url(#gt-decorate-lantern-glow)" stroke="#fde047" strokeWidth="2" />
+        <ellipse cx="80" cy="50" rx="18" ry="26" fill="none" stroke="#fef08a" strokeWidth="1.5" opacity="0.65" />
+        <rect x="66" y="75" width="28" height="6" rx="2.5" fill="#f59e0b" />
+        {/* Tassel */}
+        <line x1="80" y1="81" x2="80" y2="96" stroke="#fde047" strokeWidth="3.5" strokeLinecap="round" />
+        <line x1="75" y1="84" x2="72" y2="95" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" />
+        <line x1="85" y1="84" x2="88" y2="95" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" />
+        {/* Festive charm star */}
+        <polygon points={renderStarPoints(80, 50, 9, 4)} fill="#fff7ed" />
+      </>
+    );
+  }
+
+  // Multi-theme montage when multiple decorating themes are enabled
+  return (
+    <>
+      <defs>
+        <linearGradient id="gt-decorate-multi-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#1e1b4b" />
+          <stop offset="55%" stopColor="#065f46" />
+          <stop offset="100%" stopColor="#701a75" />
+        </linearGradient>
+      </defs>
+      <rect width="160" height="100" fill="url(#gt-decorate-multi-bg)" />
+      {/* Mini tree left */}
+      <polygon points="34,26 14,56 54,56" fill="#16a34a" stroke="#bbf7d0" strokeWidth="1.5" />
+      <polygon points="34,42 10,74 58,74" fill="#15803d" stroke="#bbf7d0" strokeWidth="1.5" />
+      <rect x="29" y="74" width="10" height="10" fill="#78350f" />
+      <polygon points={renderStarPoints(34, 24, 6.5, 3)} fill="#fde047" />
+      <circle cx="28" cy="52" r="3" fill="#fb7185" />
+      <circle cx="42" cy="64" r="3" fill="#38bdf8" />
+      {/* Mini cake center */}
+      <ellipse cx="80" cy="84" rx="26" ry="5" fill="#e2e8f0" />
+      <rect x="60" y="60" width="40" height="22" rx="5" fill="#fbcfe8" stroke="#ec4899" strokeWidth="1.5" />
+      <rect x="66" y="46" width="28" height="16" rx="4" fill="#fde68a" stroke="#f59e0b" strokeWidth="1.5" />
+      <rect x="78" y="34" width="4" height="12" fill="#38bdf8" />
+      <ellipse cx="80" cy="31" rx="2.5" ry="4" fill="#fb923c" />
+      {/* Mini lantern right */}
+      <line x1="126" y1="0" x2="126" y2="28" stroke="#fde047" strokeWidth="2" />
+      <ellipse cx="126" cy="48" rx="18" ry="18" fill="#fb923c" stroke="#fde047" strokeWidth="1.8" />
+      <rect x="118" y="27" width="16" height="5" rx="2" fill="#f59e0b" />
+      <rect x="118" y="64" width="16" height="5" rx="2" fill="#f59e0b" />
+      <line x1="126" y1="69" x2="126" y2="85" stroke="#fde047" strokeWidth="3" strokeLinecap="round" />
+      {/* Sparkles */}
+      <polygon points={renderStarPoints(80, 16, 6, 2.5)} fill="#fef08a" />
+      <circle cx="58" cy="22" r="2.2" fill="#fde047" />
+      <circle cx="102" cy="20" r="2.2" fill="#fde047" />
+    </>
+  );
+}
+
+export const GameThumbnail: React.FC<GameThumbnailProps> = ({
+  gameId,
+  decorateThemeId,
+  className = '',
+}) => {
+  const renderScene = (): React.ReactNode => {
+    switch (gameId) {
+      case 'queueslide':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-queueslide-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#bae6fd" />
+                <stop offset="100%" stopColor="#fef9c3" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-queueslide-bg)" />
+            <rect y="78" width="160" height="22" fill="#86efac" />
+            {/* Slide ladder & chute */}
+            <rect x="64" y="26" width="8" height="54" rx="2" fill="#0284c7" />
+            <path d="M72 30 Q108 32 132 78 L146 78 Q122 24 72 22 Z" fill="#f472b6" stroke="#be185d" strokeWidth="2" />
+            <path d="M68 24 H84" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" />
+            {/* Kid #1 (Pink) */}
+            <circle cx="48" cy="54" r="10" fill="#fde68a" stroke="#ec4899" strokeWidth="2" />
+            <circle cx="45" cy="53" r="1.4" fill="#1e293b" />
+            <circle cx="51" cy="53" r="1.4" fill="#1e293b" />
+            <path d="M44 58 Q48 61 52 58" stroke="#be123c" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            <rect x="40" y="64" width="16" height="18" rx="6" fill="#ec4899" />
+            <circle cx="48" cy="34" r="8.5" fill="#ec4899" stroke="#fff" strokeWidth="1.5" />
+            <text x="48" y="38" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="900">1</text>
+            {/* Kid #2 (Yellow) */}
+            <circle cx="22" cy="56" r="10" fill="#fde68a" stroke="#eab308" strokeWidth="2" />
+            <circle cx="19" cy="55" r="1.4" fill="#1e293b" />
+            <circle cx="25" cy="55" r="1.4" fill="#1e293b" />
+            <path d="M18 60 Q22 63 26 60" stroke="#92400e" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            <rect x="14" y="66" width="16" height="17" rx="6" fill="#eab308" />
+            <circle cx="22" cy="36" r="8.5" fill="#f59e0b" stroke="#fff" strokeWidth="1.5" />
+            <text x="22" y="40" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="900">2</text>
+            {/* Star sparkles */}
+            <polygon points={renderStarPoints(124, 24, 7, 3)} fill="#fde047" />
+            <polygon points={renderStarPoints(142, 42, 5, 2)} fill="#f472b6" />
+          </>
+        );
+
+      case 'sharepicnic':
+        return (
+          <>
+            <rect width="160" height="100" fill="#bbf7d0" />
+            {/* Picnic checkered blanket */}
+            <rect x="14" y="30" width="132" height="58" rx="10" fill="#fef3c7" stroke="#f59e0b" strokeWidth="2.5" />
+            <rect x="14" y="30" width="132" height="14" rx="4" fill="#fca5a5" opacity="0.45" />
+            <rect x="14" y="58" width="132" height="14" fill="#fca5a5" opacity="0.45" />
+            <rect x="44" y="30" width="18" height="58" fill="#fca5a5" opacity="0.35" />
+            <rect x="98" y="30" width="18" height="58" fill="#fca5a5" opacity="0.35" />
+            {/* Basket top */}
+            <path d="M62 28 Q80 6 98 28" stroke="#92400e" strokeWidth="4" fill="none" />
+            <rect x="56" y="24" width="48" height="18" rx="5" fill="#d97706" stroke="#78350f" strokeWidth="1.8" />
+            {/* Pink plate left */}
+            <circle cx="46" cy="64" r="20" fill="#fff" stroke="#ec4899" strokeWidth="4" />
+            {/* Strawberry on pink plate */}
+            <path d="M46 54 C38 54 38 68 46 74 C54 68 54 54 46 54 Z" fill="#ef4444" />
+            <path d="M41 55 Q46 51 51 55" stroke="#16a34a" strokeWidth="3" fill="none" strokeLinecap="round" />
+            {/* Yellow plate right */}
+            <circle cx="114" cy="64" r="20" fill="#fff" stroke="#eab308" strokeWidth="4" />
+            {/* Strawberry on yellow plate */}
+            <path d="M114 54 C106 54 106 68 114 74 C122 68 122 54 114 54 Z" fill="#ef4444" />
+            <path d="M109 55 Q114 51 119 55" stroke="#16a34a" strokeWidth="3" fill="none" strokeLinecap="round" />
+            {/* Heart share */}
+            <path d="M80 68 C80 68 70 60 70 53 C70 49 75 47 80 52 C85 47 90 49 90 53 C90 60 80 68 80 68 Z" fill="#fb7185" />
+          </>
+        );
+
+      case 'twinstars':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-twinstars-bg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#f472b6" />
+                <stop offset="50%" stopColor="#fde68a" />
+                <stop offset="100%" stopColor="#facc15" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-twinstars-bg)" />
+            <line x1="80" y1="10" x2="80" y2="90" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 5" opacity="0.8" />
+            {/* Big twin stars */}
+            <polygon points={renderStarPoints(42, 46, 22, 10)} fill="#fef08a" stroke="#ec4899" strokeWidth="3" />
+            <polygon points={renderStarPoints(118, 46, 22, 10)} fill="#fef08a" stroke="#d97706" strokeWidth="3" />
+            {/* Cute eyes */}
+            <circle cx="38" cy="44" r="2" fill="#1e293b" />
+            <circle cx="46" cy="44" r="2" fill="#1e293b" />
+            <path d="M38 50 Q42 54 46 50" stroke="#be123c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            <circle cx="114" cy="44" r="2" fill="#1e293b" />
+            <circle cx="122" cy="44" r="2" fill="#1e293b" />
+            <path d="M114 50 Q118 54 122 50" stroke="#92400e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            {/* Center heart */}
+            <path d="M80 62 C80 62 67 52 67 43 C67 38 73 36 80 42 C87 36 93 38 93 43 C93 52 80 62 80 62 Z" fill="#fb7185" stroke="#fff" strokeWidth="2" />
+            {/* Small sparkles */}
+            <polygon points={renderStarPoints(22, 20, 6, 2.5)} fill="#fff" />
+            <polygon points={renderStarPoints(138, 22, 6, 2.5)} fill="#fff" />
+            <rect x="44" y="78" width="72" height="10" rx="5" fill="#fff" opacity="0.85" />
+            <rect x="46" y="80" width="44" height="6" rx="3" fill="#f59e0b" />
+          </>
+        );
+
+      case 'decorate':
+        return renderDecorateArt(decorateThemeId);
+
+      case 'numbers':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fef3c7" />
+            {/* Number blocks 1 2 3 */}
+            <rect x="14" y="42" width="38" height="44" rx="8" fill="#fb7185" stroke="#be123c" strokeWidth="2.5" />
+            <text x="33" y="73" textAnchor="middle" fill="#fff" fontSize="28" fontWeight="900">1</text>
+            <rect x="61" y="34" width="38" height="52" rx="8" fill="#38bdf8" stroke="#0284c7" strokeWidth="2.5" />
+            <text x="80" y="69" textAnchor="middle" fill="#fff" fontSize="28" fontWeight="900">2</text>
+            <rect x="108" y="42" width="38" height="44" rx="8" fill="#4ade80" stroke="#15803d" strokeWidth="2.5" />
+            <text x="127" y="73" textAnchor="middle" fill="#fff" fontSize="28" fontWeight="900">3</text>
+            {/* Countable red apples */}
+            <circle cx="33" cy="24" r="9" fill="#ef4444" />
+            <rect x="31.5" y="12" width="3" height="6" rx="1" fill="#78350f" />
+            <circle cx="71" cy="18" r="8" fill="#ef4444" />
+            <circle cx="89" cy="18" r="8" fill="#ef4444" />
+            <circle cx="115" cy="24" r="7" fill="#f97316" />
+            <circle cx="127" cy="16" r="7" fill="#f97316" />
+            <circle cx="139" cy="24" r="7" fill="#f97316" />
+          </>
+        );
+
+      case 'colors':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fce7f3" />
+            {/* Paint splashes */}
+            <circle cx="28" cy="24" r="10" fill="#ef4444" opacity="0.85" />
+            <circle cx="136" cy="22" r="11" fill="#38bdf8" opacity="0.85" />
+            <circle cx="138" cy="76" r="9" fill="#facc15" opacity="0.9" />
+            {/* Painter palette */}
+            <path d="M80 18 C46 18 26 36 28 58 C30 78 52 86 72 82 C82 80 86 72 82 64 C78 56 88 52 100 56 C116 60 132 52 132 38 C132 24 108 18 80 18 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="3" />
+            {/* Color swatches */}
+            <circle cx="52" cy="40" r="8" fill="#ef4444" />
+            <circle cx="74" cy="30" r="8" fill="#facc15" />
+            <circle cx="98" cy="32" r="8" fill="#22c55e" />
+            <circle cx="116" cy="42" r="7" fill="#3b82f6" />
+            <circle cx="48" cy="60" r="8" fill="#a855f7" />
+            <circle cx="68" cy="68" r="7" fill="#f472b6" />
+            {/* Brush */}
+            <rect x="94" y="54" width="38" height="8" rx="4" transform="rotate(28 113 58)" fill="#92400e" />
+            <ellipse cx="96" cy="50" rx="6" ry="9" transform="rotate(28 96 50)" fill="#3b82f6" />
+          </>
+        );
+
+      case 'shapes':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ccfbf1" />
+            {/* Circle */}
+            <circle cx="38" cy="36" r="19" fill="#fb7185" stroke="#fff" strokeWidth="3" />
+            <circle cx="33" cy="34" r="2" fill="#1e293b" />
+            <circle cx="43" cy="34" r="2" fill="#1e293b" />
+            <path d="M33 41 Q38 45 43 41" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Triangle */}
+            <polygon points="84,14 60,54 108,54" fill="#facc15" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+            <circle cx="79" cy="39" r="2" fill="#1e293b" />
+            <circle cx="89" cy="39" r="2" fill="#1e293b" />
+            {/* Square */}
+            <rect x="104" y="52" width="36" height="36" rx="6" fill="#38bdf8" stroke="#fff" strokeWidth="3" />
+            <circle cx="116" cy="67" r="2" fill="#1e293b" />
+            <circle cx="128" cy="67" r="2" fill="#1e293b" />
+            <path d="M116 74 Q122 79 128 74" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Star */}
+            <polygon points={renderStarPoints(54, 72, 20, 9.5)} fill="#a78bfa" stroke="#fff" strokeWidth="2.5" />
+          </>
+        );
+
+      case 'comparison':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ede9fe" />
+            <rect y="82" width="160" height="18" fill="#c4b5fd" />
+            {/* Big blue elephant */}
+            <circle cx="52" cy="48" r="24" fill="#60a5fa" stroke="#1d4ed8" strokeWidth="2" />
+            <ellipse cx="28" cy="46" rx="13" ry="18" fill="#93c5fd" stroke="#1d4ed8" strokeWidth="2" />
+            <ellipse cx="76" cy="46" rx="11" ry="16" fill="#93c5fd" stroke="#1d4ed8" strokeWidth="2" />
+            <circle cx="52" cy="50" r="17" fill="#60a5fa" />
+            <path d="M56 54 Q68 62 66 74 Q65 78 60 76" stroke="#2563eb" strokeWidth="9" fill="none" strokeLinecap="round" />
+            <circle cx="46" cy="45" r="2.6" fill="#0f172a" />
+            <circle cx="59" cy="45" r="2.6" fill="#0f172a" />
+            <rect x="34" y="68" width="10" height="16" rx="4" fill="#3b82f6" />
+            <rect x="52" y="68" width="10" height="16" rx="4" fill="#3b82f6" />
+            {/* Tiny pink mouse */}
+            <circle cx="118" cy="68" r="7" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.5" />
+            <circle cx="132" cy="68" r="7" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.5" />
+            <circle cx="125" cy="75" r="10" fill="#f472b6" stroke="#be185d" strokeWidth="1.5" />
+            <circle cx="122" cy="74" r="1.5" fill="#0f172a" />
+            <circle cx="128" cy="74" r="1.5" fill="#0f172a" />
+            <circle cx="125" cy="78" r="1.8" fill="#be123c" />
+            {/* Scale arrows */}
+            <path d="M90 36 L98 28 L106 36" stroke="#7c3aed" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <text x="98" y="50" textAnchor="middle" fill="#6d28d9" fontSize="14" fontWeight="900">?</text>
+          </>
+        );
+
+      case 'animals':
+        return (
+          <>
+            <rect width="160" height="100" fill="#dbeafe" />
+            <rect y="78" width="160" height="22" fill="#86efac" />
+            {/* Puppy left */}
+            <ellipse cx="32" cy="48" rx="9" ry="18" fill="#b45309" transform="rotate(-14 32 48)" />
+            <ellipse cx="70" cy="48" rx="9" ry="18" fill="#b45309" transform="rotate(14 70 48)" />
+            <circle cx="51" cy="52" r="20" fill="#fcd34d" stroke="#b45309" strokeWidth="2" />
+            <circle cx="44" cy="49" r="2.8" fill="#1e293b" />
+            <circle cx="58" cy="49" r="2.8" fill="#1e293b" />
+            <ellipse cx="51" cy="57" rx="5" ry="3.5" fill="#78350f" />
+            <path d="M46 63 Q51 67 56 63" stroke="#78350f" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Cute duckling right */}
+            <ellipse cx="116" cy="68" rx="18" ry="14" fill="#fde047" stroke="#eab308" strokeWidth="2" />
+            <circle cx="110" cy="48" r="14" fill="#fde047" stroke="#eab308" strokeWidth="2" />
+            <circle cx="107" cy="45" r="2.3" fill="#1e293b" />
+            <polygon points="122,47 134,51 122,55" fill="#f97316" />
+            {/* Sound waves */}
+            <path d="M78 24 Q86 32 78 40" stroke="#0284c7" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <path d="M86 18 Q98 32 86 46" stroke="#38bdf8" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </>
+        );
+
+      case 'butterfly':
+        return (
+          <>
+            <rect width="160" height="100" fill="#e0f2fe" />
+            {/* Coloring paper sheet */}
+            <rect x="20" y="12" width="120" height="76" rx="10" fill="#fff" stroke="#6366f1" strokeWidth="3" />
+            {/* Butterfly left wing colored */}
+            <ellipse cx="64" cy="42" rx="19" ry="15" fill="#f472b6" stroke="#334155" strokeWidth="2" />
+            <ellipse cx="66" cy="62" rx="13" ry="11" fill="#fde047" stroke="#334155" strokeWidth="2" />
+            {/* Butterfly right wing outline ready to color */}
+            <ellipse cx="96" cy="42" rx="19" ry="15" fill="#f1f5f9" stroke="#334155" strokeWidth="2" strokeDasharray="4 2" />
+            <ellipse cx="94" cy="62" rx="13" ry="11" fill="#e0f2fe" stroke="#334155" strokeWidth="2" strokeDasharray="4 2" />
+            {/* Body */}
+            <rect x="76" y="30" width="8" height="44" rx="4" fill="#4f46e5" />
+            {/* Rainbow crayon */}
+            <rect x="106" y="42" width="38" height="10" rx="3" transform="rotate(-38 125 47)" fill="#fb7185" stroke="#be123c" strokeWidth="1.5" />
+            <polygon points="103,64 111,55 117,62" fill="#fde68a" stroke="#be123c" strokeWidth="1.5" />
+            {/* Color dots bottom */}
+            <circle cx="36" cy="78" r="5" fill="#ef4444" />
+            <circle cx="50" cy="78" r="5" fill="#facc15" />
+            <circle cx="64" cy="78" r="5" fill="#22c55e" />
+            <circle cx="78" cy="78" r="5" fill="#3b82f6" />
+          </>
+        );
+
+      case 'party':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-party-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fdf4ff" />
+                <stop offset="50%" stopColor="#e0f2fe" />
+                <stop offset="100%" stopColor="#fef9c3" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-party-bg)" />
+            {/* Big iridescent bubbles */}
+            <circle cx="40" cy="36" r="20" fill="#f472b6" opacity="0.5" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="33" cy="29" r="5" fill="#fff" opacity="0.8" />
+            <circle cx="116" cy="38" r="23" fill="#38bdf8" opacity="0.5" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="108" cy="30" r="6" fill="#fff" opacity="0.8" />
+            <circle cx="80" cy="62" r="24" fill="#a855f7" opacity="0.45" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="72" cy="53" r="6" fill="#fff" opacity="0.8" />
+            <circle cx="128" cy="78" r="13" fill="#facc15" opacity="0.65" stroke="#fff" strokeWidth="2" />
+            <circle cx="28" cy="76" r="14" fill="#4ade80" opacity="0.55" stroke="#fff" strokeWidth="2" />
+            {/* Tap ripples */}
+            <circle cx="80" cy="62" r="30" fill="none" stroke="#ec4899" strokeWidth="2" strokeDasharray="4 4" />
+            <polygon points={renderStarPoints(80, 62, 10, 4.5)} fill="#fde047" />
+          </>
+        );
+
+      case 'memory':
+        return (
+          <>
+            <rect width="160" height="100" fill="#e0e7ff" />
+            {/* 2x2 grid of cards */}
+            <rect x="26" y="10" width="48" height="36" rx="8" fill="#6366f1" stroke="#312e81" strokeWidth="2" />
+            <polygon points={renderStarPoints(50, 28, 10, 4.5)} fill="#fde047" />
+            <rect x="86" y="10" width="48" height="36" rx="8" fill="#fff" stroke="#ec4899" strokeWidth="2.5" />
+            <path d="M110 38 C110 38 98 29 98 22 C98 18 104 16 110 21 C116 16 122 18 122 22 C122 29 110 38 110 38 Z" fill="#f43f5e" />
+            <rect x="26" y="54" width="48" height="36" rx="8" fill="#fff" stroke="#ec4899" strokeWidth="2.5" />
+            <path d="M50 82 C50 82 38 73 38 66 C38 62 44 60 50 65 C56 60 62 62 62 66 C62 73 50 82 50 82 Z" fill="#f43f5e" />
+            <rect x="86" y="54" width="48" height="36" rx="8" fill="#6366f1" stroke="#312e81" strokeWidth="2" />
+            <polygon points={renderStarPoints(110, 72, 10, 4.5)} fill="#fde047" />
+          </>
+        );
+
+      case 'whack':
+        return (
+          <>
+            <rect width="160" height="100" fill="#dcfce7" />
+            <rect y="58" width="160" height="42" fill="#4ade80" />
+            {/* Holes */}
+            <ellipse cx="38" cy="76" rx="22" ry="9" fill="#78350f" />
+            <ellipse cx="122" cy="76" rx="22" ry="9" fill="#78350f" />
+            <ellipse cx="80" cy="64" rx="26" ry="10" fill="#78350f" />
+            {/* Happy mole popping up center */}
+            <path d="M60 64 Q60 28 80 28 Q100 28 100 64 Z" fill="#a16207" stroke="#713f12" strokeWidth="2" />
+            <circle cx="72" cy="44" r="2.8" fill="#1e293b" />
+            <circle cx="88" cy="44" r="2.8" fill="#1e293b" />
+            <ellipse cx="80" cy="51" rx="6" ry="4" fill="#fbcfe8" />
+            <circle cx="80" cy="49.5" r="2.2" fill="#be123c" />
+            {/* Soft mallet */}
+            <rect x="108" y="28" width="32" height="8" rx="4" transform="rotate(-32 124 32)" fill="#f59e0b" />
+            <rect x="95" y="14" width="22" height="15" rx="5" transform="rotate(-32 106 21)" fill="#ef4444" stroke="#991b1b" strokeWidth="2" />
+            {/* Pop stars */}
+            <polygon points={renderStarPoints(52, 26, 7, 3)} fill="#facc15" />
+          </>
+        );
+
+      case 'spotdiff':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fef9c3" />
+            {/* Left frame */}
+            <rect x="12" y="14" width="62" height="72" rx="8" fill="#bae6fd" stroke="#0284c7" strokeWidth="2.5" />
+            <rect x="12" y="64" width="62" height="22" rx="6" fill="#86efac" />
+            <circle cx="42" cy="36" r="10" fill="#facc15" />
+            <circle cx="30" cy="64" r="8" fill="#fb7185" />
+            <circle cx="54" cy="64" r="8" fill="#38bdf8" />
+            {/* Right frame with 1 difference (extra star!) */}
+            <rect x="86" y="14" width="62" height="72" rx="8" fill="#bae6fd" stroke="#0284c7" strokeWidth="2.5" />
+            <rect x="86" y="64" width="62" height="22" rx="6" fill="#86efac" />
+            <circle cx="116" cy="36" r="10" fill="#facc15" />
+            <polygon points={renderStarPoints(104, 64, 9, 4)} fill="#a855f7" />
+            <circle cx="128" cy="64" r="8" fill="#38bdf8" />
+            {/* Magnifying glass */}
+            <circle cx="104" cy="64" r="16" fill="none" stroke="#ef4444" strokeWidth="4" />
+            <line x1="115" y1="75" x2="128" y2="88" stroke="#78350f" strokeWidth="6" strokeLinecap="round" />
+          </>
+        );
+
+      case 'talkplace':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ccfbf1" />
+            {/* Speech bubble */}
+            <rect x="14" y="12" width="68" height="34" rx="12" fill="#fff" stroke="#0d9488" strokeWidth="2.5" />
+            <polygon points="38,46 48,46 34,56" fill="#fff" stroke="#0d9488" strokeWidth="2" />
+            {/* Sound wave inside speech bubble */}
+            <path d="M30 29 Q36 22 42 29 T54 29 T66 29" stroke="#14b8a6" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            {/* Arrow guiding placement */}
+            <path d="M84 36 Q106 36 112 52" stroke="#f59e0b" strokeWidth="4" fill="none" strokeDasharray="5 4" strokeLinecap="round" />
+            {/* Plate / recipient target */}
+            <ellipse cx="114" cy="76" rx="30" ry="12" fill="#fff" stroke="#0284c7" strokeWidth="3" />
+            {/* Cute red apple placed */}
+            <circle cx="114" cy="62" r="14" fill="#ef4444" />
+            <rect x="112" y="43" width="4" height="8" rx="2" fill="#78350f" />
+            <ellipse cx="122" cy="46" rx="6" ry="3.5" fill="#22c55e" transform="rotate(-25 122 46)" />
+            {/* Little teddy head left */}
+            <circle cx="24" cy="68" r="6" fill="#d97706" />
+            <circle cx="46" cy="68" r="6" fill="#d97706" />
+            <circle cx="35" cy="76" r="14" fill="#f59e0b" />
+            <circle cx="30" cy="74" r="2" fill="#1e293b" />
+            <circle cx="40" cy="74" r="2" fill="#1e293b" />
+            <ellipse cx="35" cy="80" rx="5" ry="3.5" fill="#fef3c7" />
+          </>
+        );
+
+      case 'soundcards':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ffedd5" />
+            {/* Card */}
+            <rect x="24" y="14" width="76" height="72" rx="12" fill="#fff" stroke="#f43f5e" strokeWidth="3" />
+            <circle cx="62" cy="44" r="18" fill="#fde047" />
+            <circle cx="56" cy="42" r="2.2" fill="#1e293b" />
+            <circle cx="68" cy="42" r="2.2" fill="#1e293b" />
+            <path d="M56 50 Q62 55 68 50" stroke="#be123c" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <rect x="38" y="68" width="48" height="8" rx="4" fill="#fda4af" />
+            {/* Speaker icon & waves */}
+            <polygon points="108,42 118,42 128,32 128,68 118,58 108,58" fill="#f43f5e" />
+            <path d="M134 40 Q142 50 134 60" stroke="#fb923c" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            <path d="M142 32 Q154 50 142 68" stroke="#f43f5e" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          </>
+        );
+
+      case 'singalong':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-singalong-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fbcfe8" />
+                <stop offset="100%" stopColor="#e9d5ff" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-singalong-bg)" />
+            {/* Microphone */}
+            <g transform="rotate(-24 72 56)">
+              <rect x="65" y="42" width="14" height="44" rx="6" fill="#ec4899" stroke="#9d174d" strokeWidth="2" />
+              <circle cx="72" cy="34" r="18" fill="#cbd5e1" stroke="#475569" strokeWidth="2.5" />
+              <line x1="56" y1="34" x2="88" y2="34" stroke="#64748b" strokeWidth="2" />
+              <line x1="60" y1="26" x2="84" y2="26" stroke="#64748b" strokeWidth="1.5" />
+              <line x1="60" y1="42" x2="84" y2="42" stroke="#64748b" strokeWidth="1.5" />
+            </g>
+            {/* Musical notes */}
+            <text x="108" y="38" fill="#9333ea" fontSize="28" fontWeight="900">♪</text>
+            <text x="128" y="64" fill="#db2777" fontSize="24" fontWeight="900">♫</text>
+            <text x="26" y="42" fill="#f59e0b" fontSize="22" fontWeight="900">♪</text>
+            <polygon points={renderStarPoints(34, 72, 8, 3.5)} fill="#fde047" />
+          </>
+        );
+
+      case 'magicblow':
+        return (
+          <>
+            <rect width="160" height="100" fill="#e0f2fe" />
+            {/* Wind swirls left */}
+            <path d="M12 40 H54 Q66 40 66 30 Q66 22 56 22" stroke="#0284c7" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+            <path d="M16 54 H68 Q78 54 78 64 Q78 72 68 72" stroke="#38bdf8" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+            <path d="M10 68 H46" stroke="#06b6d4" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            {/* Pinwheel right */}
+            <line x1="120" y1="48" x2="120" y2="90" stroke="#78350f" strokeWidth="5" strokeLinecap="round" />
+            <path d="M120 48 L120 20 Q138 24 136 40 Z" fill="#ef4444" />
+            <path d="M120 48 L148 48 Q144 66 128 64 Z" fill="#facc15" />
+            <path d="M120 48 L120 76 Q102 72 104 56 Z" fill="#22c55e" />
+            <path d="M120 48 L92 48 Q96 30 112 32 Z" fill="#a855f7" />
+            <circle cx="120" cy="48" r="5" fill="#fff" stroke="#334155" strokeWidth="1.5" />
+          </>
+        );
+
+      case 'brushteeth':
+        return (
+          <>
+            <rect width="160" height="100" fill="#cffafe" />
+            {/* Cute sparkling tooth */}
+            <path d="M44 26 Q44 12 62 14 Q74 16 80 22 Q86 16 98 14 Q116 12 116 26 Q116 48 106 72 Q102 86 92 84 Q84 82 80 62 Q76 82 68 84 Q58 86 54 72 Q44 48 44 26 Z" fill="#fff" stroke="#06b6d4" strokeWidth="3" />
+            <circle cx="68" cy="42" r="3" fill="#0f172a" />
+            <circle cx="92" cy="42" r="3" fill="#0f172a" />
+            <path d="M72 52 Q80 59 88 52" stroke="#0891b2" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {/* Toothbrush */}
+            <rect x="64" y="62" width="76" height="9" rx="4.5" transform="rotate(-22 102 66)" fill="#f43f5e" />
+            <rect x="64" y="50" width="22" height="11" rx="3" transform="rotate(-22 75 55)" fill="#e0f2fe" stroke="#0284c7" strokeWidth="1.5" />
+            {/* Sparkles & foam */}
+            <circle cx="34" cy="30" r="8" fill="#fff" stroke="#38bdf8" strokeWidth="1.5" />
+            <circle cx="24" cy="46" r="5" fill="#fff" stroke="#38bdf8" strokeWidth="1.5" />
+            <polygon points={renderStarPoints(126, 24, 9, 3.5)} fill="#fde047" />
+            <polygon points={renderStarPoints(134, 48, 6, 2.5)} fill="#38bdf8" />
+          </>
+        );
+
+      case 'fingermatch':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ffedd5" />
+            {/* Camera frame brackets */}
+            <path d="M18 28 V14 H34 M126 14 H142 V28 M18 72 V86 H34 M126 86 H142 V72" stroke="#f97316" strokeWidth="4" fill="none" strokeLinecap="round" />
+            {/* Hand holding up 3 fingers */}
+            <rect x="58" y="48" width="44" height="36" rx="16" fill="#fed7aa" stroke="#ea580c" strokeWidth="2.5" />
+            <rect x="62" y="20" width="10" height="32" rx="5" fill="#fed7aa" stroke="#ea580c" strokeWidth="2" />
+            <rect x="75" y="14" width="10" height="38" rx="5" fill="#fed7aa" stroke="#ea580c" strokeWidth="2" />
+            <rect x="88" y="22" width="10" height="30" rx="5" fill="#fed7aa" stroke="#ea580c" strokeWidth="2" />
+            {/* Number badge */}
+            <circle cx="122" cy="30" r="14" fill="#f97316" stroke="#fff" strokeWidth="2" />
+            <text x="122" y="36" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="900">3</text>
+          </>
+        );
+
+      case 'posematch':
+        return (
+          <>
+            <rect width="160" height="100" fill="#e0f2fe" />
+            <path d="M18 26 V12 H34 M126 12 H142 V26 M18 74 V88 H34 M126 88 H142 V74" stroke="#4f46e5" strokeWidth="4" fill="none" strokeLinecap="round" />
+            {/* Star-jump kid figure */}
+            <circle cx="80" cy="24" r="11" fill="#fde047" stroke="#312e81" strokeWidth="2" />
+            <line x1="80" y1="35" x2="80" y2="62" stroke="#4f46e5" strokeWidth="10" strokeLinecap="round" />
+            <line x1="80" y1="42" x2="48" y2="24" stroke="#ec4899" strokeWidth="8" strokeLinecap="round" />
+            <line x1="80" y1="42" x2="112" y2="24" stroke="#ec4899" strokeWidth="8" strokeLinecap="round" />
+            <line x1="80" y1="62" x2="54" y2="86" stroke="#0284c7" strokeWidth="8" strokeLinecap="round" />
+            <line x1="80" y1="62" x2="106" y2="86" stroke="#0284c7" strokeWidth="8" strokeLinecap="round" />
+            {/* Motion arcs */}
+            <path d="M36 32 Q32 20 44 16" stroke="#f59e0b" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <path d="M124 32 Q128 20 116 16" stroke="#f59e0b" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          </>
+        );
+
+      case 'airbubbles':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fae8ff" />
+            {/* Bubbles floating */}
+            <circle cx="40" cy="30" r="16" fill="#38bdf8" opacity="0.55" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="96" cy="26" r="18" fill="#f472b6" opacity="0.55" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="132" cy="52" r="14" fill="#a855f7" opacity="0.5" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="58" cy="60" r="12" fill="#facc15" opacity="0.6" stroke="#fff" strokeWidth="2" />
+            {/* Pop burst */}
+            <polygon points={renderStarPoints(96, 26, 8, 3.5)} fill="#fde047" />
+            {/* Waving cartoon hand reaching up */}
+            <rect x="64" y="64" width="32" height="26" rx="12" fill="#fed7aa" stroke="#9333ea" strokeWidth="2" />
+            <rect x="68" y="44" width="7" height="22" rx="3.5" fill="#fed7aa" stroke="#9333ea" strokeWidth="1.8" />
+            <rect x="78" y="40" width="7" height="26" rx="3.5" fill="#fed7aa" stroke="#9333ea" strokeWidth="1.8" />
+            <rect x="88" y="46" width="7" height="20" rx="3.5" fill="#fed7aa" stroke="#9333ea" strokeWidth="1.8" />
+          </>
+        );
+
+      case 'colorhunt':
+        return (
+          <>
+            <rect width="160" height="100" fill="#d1fae5" />
+            {/* Colorful toy blocks in background */}
+            <rect x="20" y="54" width="26" height="26" rx="5" fill="#ef4444" />
+            <circle cx="128" cy="36" r="14" fill="#facc15" />
+            <polygon points="122,82 106,58 138,58" fill="#3b82f6" />
+            {/* Camera reticle center */}
+            <rect x="44" y="16" width="72" height="68" rx="12" fill="#fff" opacity="0.55" stroke="#0d9488" strokeWidth="3" />
+            <circle cx="80" cy="50" r="22" fill="none" stroke="#ef4444" strokeWidth="4" />
+            <circle cx="80" cy="50" r="12" fill="#ef4444" />
+            <line x1="80" y1="22" x2="80" y2="34" stroke="#0f766e" strokeWidth="3" />
+            <line x1="80" y1="66" x2="80" y2="78" stroke="#0f766e" strokeWidth="3" />
+            <line x1="52" y1="50" x2="64" y2="50" stroke="#0f766e" strokeWidth="3" />
+            <line x1="96" y1="50" x2="108" y2="50" stroke="#0f766e" strokeWidth="3" />
+          </>
+        );
+
+      case 'facematch':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fce7f3" />
+            {/* Camera frame */}
+            <path d="M16 26 V12 H32 M128 12 H144 V26 M16 74 V88 H32 M128 88 H144 V74" stroke="#db2777" strokeWidth="4" fill="none" strokeLinecap="round" />
+            {/* Happy silly face left */}
+            <circle cx="54" cy="50" r="24" fill="#fde047" stroke="#db2777" strokeWidth="2.5" />
+            <circle cx="46" cy="44" r="3.2" fill="#1e293b" />
+            <circle cx="62" cy="44" r="3.2" fill="#1e293b" />
+            <path d="M43 56 Q54 68 65 56 Z" fill="#f43f5e" />
+            {/* Surprised face right */}
+            <circle cx="106" cy="50" r="24" fill="#93c5fd" stroke="#7c3aed" strokeWidth="2.5" />
+            <circle cx="98" cy="43" r="3.5" fill="#1e293b" />
+            <circle cx="114" cy="43" r="3.5" fill="#1e293b" />
+            <ellipse cx="106" cy="59" rx="7" ry="8" fill="#1e293b" />
+            <polygon points={renderStarPoints(80, 20, 7, 3)} fill="#f472b6" />
+          </>
+        );
+
+      case 'freezedance':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ecfccb" />
+            {/* Traffic light */}
+            <rect x="20" y="14" width="38" height="72" rx="12" fill="#1e293b" />
+            <circle cx="39" cy="30" r="9" fill="#ef4444" />
+            <circle cx="39" cy="50" r="9" fill="#facc15" opacity="0.45" />
+            <circle cx="39" cy="70" r="9" fill="#22c55e" />
+            {/* Dancing joyful figure */}
+            <circle cx="108" cy="26" r="11" fill="#fde047" stroke="#15803d" strokeWidth="2" />
+            <line x1="108" y1="37" x2="104" y2="62" stroke="#16a34a" strokeWidth="9" strokeLinecap="round" />
+            <line x1="106" y1="43" x2="80" y2="28" stroke="#ec4899" strokeWidth="7" strokeLinecap="round" />
+            <line x1="106" y1="43" x2="136" y2="30" stroke="#ec4899" strokeWidth="7" strokeLinecap="round" />
+            <line x1="104" y1="62" x2="82" y2="82" stroke="#0284c7" strokeWidth="7" strokeLinecap="round" />
+            <line x1="104" y1="62" x2="128" y2="84" stroke="#0284c7" strokeWidth="7" strokeLinecap="round" />
+            <text x="132" y="24" fill="#16a34a" fontSize="20" fontWeight="900">♪</text>
+            <text x="72" y="24" fill="#ec4899" fontSize="18" fontWeight="900">♫</text>
+          </>
+        );
+
+      case 'airxylophone':
+        return (
+          <>
+            <rect width="160" height="100" fill="#f3e8ff" />
+            {/* 5 rainbow xylophone bars */}
+            <rect x="18" y="24" width="21" height="60" rx="6" fill="#ef4444" stroke="#fff" strokeWidth="2" />
+            <rect x="44" y="28" width="21" height="54" rx="6" fill="#f97316" stroke="#fff" strokeWidth="2" />
+            <rect x="70" y="32" width="21" height="48" rx="6" fill="#facc15" stroke="#fff" strokeWidth="2" />
+            <rect x="96" y="36" width="21" height="42" rx="6" fill="#22c55e" stroke="#fff" strokeWidth="2" />
+            <rect x="122" y="40" width="21" height="36" rx="6" fill="#3b82f6" stroke="#fff" strokeWidth="2" />
+            {/* Mallet & notes */}
+            <line x1="90" y1="16" x2="138" y2="44" stroke="#78350f" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="88" cy="16" r="7" fill="#ec4899" stroke="#fff" strokeWidth="1.5" />
+            <text x="30" y="18" fill="#7c3aed" fontSize="18" fontWeight="900">♪</text>
+            <text x="128" y="22" fill="#ec4899" fontSize="20" fontWeight="900">♫</text>
+          </>
+        );
+
+      case 'feedmascot':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ffedd5" />
+            {/* Cute dino/mascot face opening wide */}
+            <circle cx="62" cy="54" r="30" fill="#4ade80" stroke="#15803d" strokeWidth="2.5" />
+            <circle cx="52" cy="40" r="4" fill="#fff" />
+            <circle cx="52" cy="40" r="2" fill="#0f172a" />
+            <circle cx="72" cy="40" r="4" fill="#fff" />
+            <circle cx="72" cy="40" r="2" fill="#0f172a" />
+            <ellipse cx="62" cy="64" rx="16" ry="12" fill="#991b1b" />
+            <path d="M50 70 Q62 78 74 70" fill="#fb7185" />
+            {/* Juicy flying apple & strawberry */}
+            <circle cx="122" cy="38" r="14" fill="#ef4444" />
+            <rect x="120" y="19" width="4" height="8" rx="1.5" fill="#78350f" />
+            <ellipse cx="130" cy="22" rx="6" ry="3.5" fill="#22c55e" transform="rotate(-25 130 22)" />
+            <path d="M104 48 L92 54" stroke="#f97316" strokeWidth="3.5" strokeDasharray="4 3" strokeLinecap="round" />
+            <circle cx="126" cy="74" r="10" fill="#f43f5e" />
+            <polygon points={renderStarPoints(102, 22, 6, 2.5)} fill="#facc15" />
+          </>
+        );
+
+      case 'balloonpong':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-balloonpong-bg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#bae6fd" />
+                <stop offset="100%" stopColor="#fbcfe8" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-balloonpong-bg)" />
+            <line x1="80" y1="12" x2="80" y2="88" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 5" />
+            {/* Left blue hand aura */}
+            <circle cx="30" cy="54" r="18" fill="#38bdf8" stroke="#fff" strokeWidth="3" />
+            {/* Right pink hand aura */}
+            <circle cx="130" cy="54" r="18" fill="#ec4899" stroke="#fff" strokeWidth="3" />
+            {/* Floating balloon */}
+            <path d="M80 62 Q74 74 82 86" stroke="#be123c" strokeWidth="2" fill="none" />
+            <ellipse cx="80" cy="40" rx="17" ry="21" fill="#f43f5e" stroke="#fff" strokeWidth="2.5" />
+            <ellipse cx="73" cy="32" rx="4.5" ry="7" fill="#fff" opacity="0.55" transform="rotate(-18 73 32)" />
+            {/* Bounce arc */}
+            <path d="M46 42 Q64 20 76 32" stroke="#0284c7" strokeWidth="2.5" fill="none" strokeDasharray="4 3" />
+          </>
+        );
+
+      case 'highfive':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fef3c7" />
+            {/* Golden starburst center */}
+            <polygon points={renderStarPoints(80, 44, 34, 15, 8)} fill="#fde047" opacity="0.9" />
+            {/* Left blue palm */}
+            <g transform="rotate(-16 62 56)">
+              <rect x="46" y="42" width="26" height="32" rx="10" fill="#38bdf8" stroke="#0284c7" strokeWidth="2" />
+              <rect x="48" y="24" width="6" height="20" rx="3" fill="#38bdf8" />
+              <rect x="56" y="20" width="6" height="24" rx="3" fill="#38bdf8" />
+              <rect x="64" y="24" width="6" height="20" rx="3" fill="#38bdf8" />
+            </g>
+            {/* Right pink palm */}
+            <g transform="rotate(16 98 56)">
+              <rect x="88" y="42" width="26" height="32" rx="10" fill="#f472b6" stroke="#be185d" strokeWidth="2" />
+              <rect x="90" y="24" width="6" height="20" rx="3" fill="#f472b6" />
+              <rect x="98" y="20" width="6" height="24" rx="3" fill="#f472b6" />
+              <rect x="106" y="24" width="6" height="20" rx="3" fill="#f472b6" />
+            </g>
+            <polygon points={renderStarPoints(80, 32, 8, 3.5)} fill="#fff" />
+          </>
+        );
+
+      case 'bubblewash':
+        return (
+          <>
+            <rect width="160" height="100" fill="#cffafe" />
+            {/* Baby elephant getting washed */}
+            <circle cx="80" cy="56" r="24" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
+            <ellipse cx="52" cy="54" rx="12" ry="15" fill="#cbd5e1" stroke="#475569" strokeWidth="2" />
+            <ellipse cx="108" cy="54" rx="12" ry="15" fill="#cbd5e1" stroke="#475569" strokeWidth="2" />
+            <circle cx="80" cy="56" r="19" fill="#94a3b8" />
+            <circle cx="73" cy="52" r="2.5" fill="#0f172a" />
+            <circle cx="87" cy="52" r="2.5" fill="#0f172a" />
+            <path d="M74 62 Q80 68 86 62" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {/* Lots of foamy bubbles */}
+            <circle cx="62" cy="36" r="10" fill="#fff" stroke="#38bdf8" strokeWidth="2" />
+            <circle cx="78" cy="30" r="12" fill="#fff" stroke="#38bdf8" strokeWidth="2" />
+            <circle cx="96" cy="36" r="9" fill="#fff" stroke="#38bdf8" strokeWidth="2" />
+            <circle cx="34" cy="28" r="7" fill="#fff" stroke="#06b6d4" strokeWidth="1.5" />
+            <circle cx="128" cy="30" r="8" fill="#fff" stroke="#06b6d4" strokeWidth="1.5" />
+            <polygon points={renderStarPoints(126, 70, 8, 3.5)} fill="#fde047" />
+          </>
+        );
+
+      case 'twinpeekaboo':
+        return (
+          <>
+            <rect width="160" height="100" fill="#ffe4e6" />
+            {/* Cute face peeking */}
+            <circle cx="80" cy="50" r="28" fill="#fde68a" stroke="#f43f5e" strokeWidth="2.5" />
+            <circle cx="70" cy="44" r="3.5" fill="#1e293b" />
+            <circle cx="90" cy="44" r="3.5" fill="#1e293b" />
+            <path d="M70 58 Q80 66 90 58" stroke="#be123c" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {/* Two playful hands parting */}
+            <rect x="26" y="42" width="32" height="40" rx="14" fill="#fb7185" stroke="#fff" strokeWidth="2.5" transform="rotate(-12 42 62)" />
+            <rect x="102" y="42" width="32" height="40" rx="14" fill="#fbbf24" stroke="#fff" strokeWidth="2.5" transform="rotate(12 118 62)" />
+            {/* Peek sparkles */}
+            <polygon points={renderStarPoints(48, 22, 7, 3)} fill="#f43f5e" />
+            <polygon points={renderStarPoints(112, 22, 7, 3)} fill="#f59e0b" />
+          </>
+        );
+
+      case 'rowboat':
+        return (
+          <>
+            <rect width="160" height="100" fill="#bae6fd" />
+            {/* Water waves */}
+            <rect y="60" width="160" height="40" fill="#0ea5e9" />
+            <path d="M0 64 Q20 56 40 64 T80 64 T120 64 T160 64" stroke="#e0f2fe" strokeWidth="4" fill="none" />
+            <path d="M0 80 Q20 72 40 80 T80 80 T120 80 T160 80" stroke="#7dd3fc" strokeWidth="3" fill="none" />
+            {/* Two passengers (Pink & Yellow) */}
+            <circle cx="62" cy="42" r="10" fill="#f472b6" stroke="#fff" strokeWidth="2" />
+            <circle cx="98" cy="42" r="10" fill="#facc15" stroke="#fff" strokeWidth="2" />
+            {/* Wooden rowboat */}
+            <path d="M28 54 H132 L116 74 H44 Z" fill="#b45309" stroke="#78350f" strokeWidth="2.5" strokeLinejoin="round" />
+            {/* Oars */}
+            <line x1="60" y1="54" x2="26" y2="82" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
+            <line x1="100" y1="54" x2="134" y2="82" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
+            {/* Sun */}
+            <circle cx="132" cy="22" r="11" fill="#fde047" />
+          </>
+        );
+
+      case 'hatstack':
+        return (
+          <>
+            <rect width="160" height="100" fill="#fdf2f8" />
+            {/* Smiling head base */}
+            <circle cx="80" cy="78" r="18" fill="#fde68a" stroke="#ec4899" strokeWidth="2" />
+            <circle cx="74" cy="76" r="2.2" fill="#1e293b" />
+            <circle cx="86" cy="76" r="2.2" fill="#1e293b" />
+            <path d="M75 83 Q80 87 85 83" stroke="#be123c" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Hat / Scoop stack tower */}
+            <rect x="54" y="54" width="52" height="10" rx="5" fill="#38bdf8" stroke="#0284c7" strokeWidth="1.5" />
+            <rect x="64" y="42" width="32" height="14" rx="4" fill="#38bdf8" stroke="#0284c7" strokeWidth="1.5" />
+            <circle cx="80" cy="30" r="14" fill="#f472b6" stroke="#db2777" strokeWidth="1.5" />
+            <polygon points={renderStarPoints(80, 12, 10, 4.5)} fill="#fde047" stroke="#f59e0b" strokeWidth="1.5" />
+            {/* Wobbly balance lines */}
+            <path d="M40 34 Q36 28 42 22" stroke="#f472b6" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <path d="M120 34 Q124 28 118 22" stroke="#38bdf8" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          </>
+        );
+
+      case 'butterflyland':
+        return (
+          <>
+            <rect width="160" height="100" fill="#dcfce7" />
+            {/* Flowers bottom */}
+            <rect y="78" width="160" height="22" fill="#4ade80" />
+            <circle cx="34" cy="78" r="9" fill="#fb7185" />
+            <circle cx="34" cy="78" r="4" fill="#fde047" />
+            <circle cx="80" cy="76" r="10" fill="#a78bfa" />
+            <circle cx="80" cy="76" r="4.5" fill="#fde047" />
+            <circle cx="126" cy="78" r="9" fill="#38bdf8" />
+            <circle cx="126" cy="78" r="4" fill="#fde047" />
+            {/* Pink butterfly left */}
+            <ellipse cx="42" cy="32" rx="14" ry="11" fill="#f472b6" />
+            <ellipse cx="64" cy="32" rx="14" ry="11" fill="#f472b6" />
+            <ellipse cx="45" cy="46" rx="9" ry="8" fill="#fde047" />
+            <ellipse cx="61" cy="46" rx="9" ry="8" fill="#fde047" />
+            <rect x="50" y="24" width="6" height="30" rx="3" fill="#4c1d95" />
+            {/* Blue butterfly right */}
+            <ellipse cx="102" cy="36" rx="12" ry="9" fill="#38bdf8" />
+            <ellipse cx="122" cy="36" rx="12" ry="9" fill="#38bdf8" />
+            <ellipse cx="105" cy="48" rx="8" ry="6" fill="#6ee7b7" />
+            <ellipse cx="119" cy="48" rx="8" ry="6" fill="#6ee7b7" />
+            <rect x="109" y="28" width="6" height="26" rx="3" fill="#1e3a8a" />
+          </>
+        );
+
+      case 'reachfireworks':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-reachfireworks-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1e1b4b" />
+                <stop offset="100%" stopColor="#4c1d95" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-reachfireworks-bg)" />
+            {/* Firework burst 1 */}
+            <polygon points={renderStarPoints(48, 32, 22, 6, 8)} fill="#fb7185" />
+            <circle cx="48" cy="32" r="5" fill="#fef08a" />
+            {/* Firework burst 2 */}
+            <polygon points={renderStarPoints(112, 28, 24, 6, 8)} fill="#38bdf8" />
+            <circle cx="112" cy="28" r="5" fill="#fff" />
+            {/* Sparkles */}
+            <circle cx="80" cy="48" r="3" fill="#fde047" />
+            <circle cx="24" cy="56" r="2.5" fill="#f472b6" />
+            <circle cx="136" cy="56" r="2.5" fill="#4ade80" />
+            {/* Two reaching hands */}
+            <rect x="44" y="68" width="14" height="32" rx="7" fill="#f472b6" />
+            <rect x="102" y="68" width="14" height="32" rx="7" fill="#fde047" />
+          </>
+        );
+
+      case 'catchstars':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-catchstars-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#312e81" />
+                <stop offset="100%" stopColor="#0284c7" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-catchstars-bg)" />
+            {/* Shooting stars falling */}
+            <line x1="20" y1="6" x2="46" y2="28" stroke="#fef08a" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+            <polygon points={renderStarPoints(48, 30, 12, 5.5)} fill="#fde047" />
+            <line x1="128" y1="6" x2="108" y2="34" stroke="#fef08a" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+            <polygon points={renderStarPoints(106, 36, 11, 5)} fill="#fbbf24" />
+            <polygon points={renderStarPoints(78, 18, 8, 3.5)} fill="#fff" />
+            {/* Smiling basket / star jar */}
+            <path d="M44 58 H116 L104 88 H56 Z" fill="#f59e0b" stroke="#fef08a" strokeWidth="3" strokeLinejoin="round" />
+            <circle cx="70" cy="72" r="2.6" fill="#78350f" />
+            <circle cx="90" cy="72" r="2.6" fill="#78350f" />
+            <path d="M72 79 Q80 85 88 79" stroke="#78350f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <polygon points={renderStarPoints(80, 56, 9, 4)} fill="#fde047" />
+          </>
+        );
+    }
+  };
+
+  return (
+    <svg
+      viewBox="0 0 160 100"
+      role="img"
+      aria-hidden="true"
+      data-testid={`game-thumb-${gameId}`}
+      data-thumb-theme={decorateThemeId ?? ''}
+      className={className}
+    >
+      {renderScene()}
+    </svg>
+  );
+};

@@ -83,7 +83,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'colors',
     titleKey: 'colors',
-    emoji: '🎈',
+    emoji: '🎨',
     gradient: 'from-pink-300 to-rose-400',
     border: 'border-rose-500',
     sensors: [],
@@ -94,7 +94,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'shapes',
     titleKey: 'shapes',
-    emoji: '⭐',
+    emoji: '🔷',
     gradient: 'from-emerald-300 to-teal-400',
     border: 'border-teal-500',
     sensors: [],
@@ -129,7 +129,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'butterfly',
     titleKey: 'butterfly',
-    emoji: '🦋',
+    emoji: '🖍️',
     gradient: 'from-cyan-300 via-sky-300 to-indigo-400',
     border: 'border-indigo-500',
     sensors: [],
@@ -191,7 +191,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'soundcards',
     titleKey: 'soundcards',
-    emoji: '🎵',
+    emoji: '🔊',
     gradient: 'from-orange-300 via-rose-400 to-pink-500',
     border: 'border-rose-600',
     sensors: [],
@@ -234,7 +234,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'fingermatch',
     titleKey: 'fingermatch',
-    emoji: '🖐️',
+    emoji: '✌️',
     gradient: 'from-amber-300 via-orange-400 to-rose-400',
     border: 'border-orange-500',
     sensors: ['camera'],
@@ -264,7 +264,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'colorhunt',
     titleKey: 'colorhunt',
-    emoji: '🕵️',
+    emoji: '📸',
     gradient: 'from-emerald-400 via-teal-400 to-sky-500',
     border: 'border-teal-600',
     sensors: ['camera'],
@@ -298,7 +298,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'airxylophone',
     titleKey: 'airxylophone',
-    emoji: '🎼',
+    emoji: '🎹',
     gradient: 'from-violet-400 via-purple-500 to-fuchsia-500',
     border: 'border-violet-600',
     sensors: ['camera'],
@@ -332,7 +332,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'highfive',
     titleKey: 'highfive',
-    emoji: '✋',
+    emoji: '🙌',
     gradient: 'from-yellow-300 via-amber-400 to-pink-400',
     border: 'border-amber-500',
     sensors: ['camera'],
@@ -342,7 +342,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'bubblewash',
     titleKey: 'bubblewash',
-    emoji: '🧼',
+    emoji: '🛁',
     gradient: 'from-cyan-300 via-sky-400 to-emerald-400',
     border: 'border-cyan-500',
     sensors: ['camera'],
@@ -382,7 +382,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'butterflyland',
     titleKey: 'butterflyland',
-    emoji: '🌺',
+    emoji: '🦋',
     gradient: 'from-teal-300 via-emerald-300 to-lime-300',
     border: 'border-teal-500',
     sensors: ['camera'],
@@ -402,7 +402,7 @@ export const GAME_CATALOG: GameCardDef[] = [
   {
     id: 'catchstars',
     titleKey: 'catchstars',
-    emoji: '✨',
+    emoji: '🌠',
     gradient: 'from-amber-300 via-yellow-300 to-sky-400',
     border: 'border-amber-500',
     sensors: ['camera'],

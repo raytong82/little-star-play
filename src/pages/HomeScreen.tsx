@@ -15,6 +15,7 @@ import {
   isValidHomeCategory,
 } from '../data/gameCatalog';
 import { DECORATE_THEME_BY_ID } from '../data/decorateThemes';
+import { GameThumbnail } from '../components/GameThumbnail';
 import { MASCOT_META, MascotSvg } from '../components/Mascots';
 import { playFanfare, playPop } from '../audio/sfx';
 
@@ -482,6 +483,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             const stars = progress.starsByGame[card.id] || 0;
             const isFav = progress.favoriteGames.includes(card.id);
             const badgeText = getSensorBadgeText(card);
+            const soloDecorateThemeId =
+              card.id === 'decorate' && progress.enabledDecorateThemes.length === 1
+                ? progress.enabledDecorateThemes[0]
+                : undefined;
 
             return (
               <button
@@ -489,12 +494,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 data-testid={`game-card-${card.id}`}
                 onClick={() => launchCard(card, activeTab)}
-                className={`kid-btn relative flex flex-col items-center justify-center gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} py-4 sm:py-5 px-3 text-white cursor-pointer touch-pan-y ${
+                className={`kid-btn relative flex flex-col items-center justify-start gap-1.5 rounded-[2rem] bg-gradient-to-br ${card.gradient} border-4 ${card.border} pt-8 pb-3 px-2.5 sm:pt-9 sm:pb-3.5 sm:px-3 text-white cursor-pointer touch-pan-y ${
                   editFavorites && isFav ? 'ring-4 ring-rose-400' : ''
                 }`}
               >
-                <span className="text-5xl sm:text-6xl drop-shadow">{card.emoji}</span>
-                <span className="font-black text-base sm:text-xl drop-shadow-sm text-center leading-tight">
+                <div className="w-full aspect-[16/10] rounded-2xl bg-white/95 border-2 border-white/85 shadow-inner overflow-hidden flex items-center justify-center">
+                  <GameThumbnail
+                    gameId={card.id}
+                    decorateThemeId={soloDecorateThemeId}
+                    className="w-full h-full"
+                  />
+                </div>
+                <span className="font-black text-sm sm:text-lg drop-shadow-sm text-center leading-tight mt-0.5">
                   {tUi(card.titleKey, lang)}
                 </span>
 

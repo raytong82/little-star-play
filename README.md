@@ -5,72 +5,140 @@
 - **GitHub Actions CI/CD:** https://github.com/raytong82/little-star-play/actions
 - **Vercel Dashboard:** https://vercel.com/raytong82-2221/little-star-play
 
-A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app built for 3-year-old twin sisters. Works on mobile, tablet, and desktop with pure-touch turn-taking & sharing games, multi-touch play, original cartoon mascots, natural spoken audio, local camera & mic games, local selfie camera fun, accidental-exit & parent-gate protection, and browser-cached progress.
+A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app built for 3-year-old twin sisters. Works on mobile, tablet, and desktop with pure-touch turn-taking & sharing games, multi-touch play, custom SVG preview thumbnails, original cartoon mascots, natural spoken audio, local camera & mic games, local selfie camera fun, accidental-exit & parent-gate protection, and browser-cached progress.
 
 ---
 
-## Features
-- **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages at any moment—even mid-game—and the active prompt immediately replays in the selected language.
-- **Pre-Generated Friendly Voice Audio**: **609 bundled MP3 clips** (222 Cantonese `zh-HK-HiuMaanNeural`, 222 English `en-US-AnaNeural`, 8 real animal recordings, 92 speech-token clips, and 65 Cantonese nursery-rhyme phrase clips) plus Web Audio sound effects and automatic Web Speech API fallback.
-- **3 Original Cartoon Mascots**: Finny (小鯊魚芬尼), Mimi (米米兔), and Pip (星星狐皮皮).
-- **36 Educational & Twin-Friendly Games** across 5 overlapping categories (`輪流分享 Take Turns`, `唔使鏡頭 No Camera`, `雙人玩 2 Players`, `單人鏡頭 1P Camera`, `言語兒歌 Speech & Songs`):
-  - **2-Girl Turn-Taking, Sharing & Queue Suite (No Camera)**:
-    1. **Queue & Slide (排隊滑梯樂園)** — rotating 1st/2nd queue badges across Slide, Ice Cream Truck, and Carousel with a Cheer button for the waiting sister.
-    2. **Share Picnic (齊齊分點心)** — take turns sharing treats fairly onto Pink's (`粉紅禧禧`) and Yellow's (`黃色悅悅`) plates.
-    3. **Twin Star Quest (齊齊搵星星)** — collect 10 shared stars together in either **Turn-Taking** (`輪流`) or **Side-by-Side Co-op** (`一齊玩`) portrait-friendly split-screen mode.
-    4. **Decorate Together (輪流裝飾樂園)** — **Christmas Tree (`裝飾聖誕樹`)** is enabled by default; extra extendable themes (**Birthday Cake `裝飾生日蛋糕`**, **Mid-Autumn Lantern `裝飾中秋燈籠`**) are disabled by default and toggleable under Parent Settings. Pink (`粉紅禧禧`) and Yellow (`黃色悅悅`) take turns **dragging and dropping** 7 ornaments (configurable **2–8 choices, default 4** under Parent Settings) + 1 crown topper, then snap a **Selfie Booth** photo with their exact decorated creation composited into the frame.
-  - **Core Touch Learning Games** (all 5 quizzes support **1P** and **2-Girl Turn-Taking `👭 輪流`** modes, plus visible `"再試下啦！"` banners): **Numbers (數數字)** with tap-to-count & ±2 distractors, **Colors (認顏色)** avoiding confusable early pairs, **Shapes (認形狀)**, **Compare (比一比)**, **Animals (動物朋友)** with sound & muted visual clues, **Coloring Studio (開心填色)**, **Touch Party (彩虹派對)**, **Memory (記憶配對)**, **Whack-a-Mole (打地鼠)**, and **Spot Diff (搵唔同)**.
-  - **Speech & Song Games**: **Talk & Place (聽指令擺一擺)** with custom Voice Studio, **Sound Cards (聲音卡片)** with local photo/voice recording, **Sing Along (齊齊唱兒歌)** (mic + tap fallback), and **Magic Blow & Shout (吹風大叫魔法)** (1P mic / 2P rocket).
-  - **1P & 2P Camera Games (`@mediapipe/tasks-vision`, 100% On-Device)**: Brush Teeth, Finger Match, Pose Match, Air Bubbles, Color Hunt, Silly Faces (1P/2P), Freeze Dance (1P/2P), Air Music Band (1P/2P), Yummy Chomp (1P/2P), Balloon Rally / Keep-Up / Pass Present, Magic High-Five, Bubble Wash, Twin Peekaboo, Row the Boat, Silly Hat Stack, Butterfly Meadow, Reach Fireworks, and Star Catchers.
-- **Toddler-Safe Navigation & Parent UX**:
-  - **Quick Picks Shelf**: 1-tap access to pinned **Favorites (`最愛`)**, **Recent (`最近玩過`)**, and daily-rotating **Today's Picks (`今日推介`)**, plus a **Shared 20-Star Twin Goal** celebration bar.
-  - **Clear Sensor Badges & Pre-Screen**: Standard `👆` / `📷` / `🎤` / `👥` / `👭` legend and an on-device privacy pre-screen before camera/mic games (with one-tap fallback to No-Camera games).
-  - **Parent Gate**: Addition check (`4..9 + 4..9`) guarding Parent Settings (in the fixed top bar) and Album photo deletion.
-  - **Lazy-Loaded Route Chunks**: Game modules and MediaPipe vision bundles load on demand so the homepage stays fast on mobile Wi-Fi.
-- **Local Camera, Voice Studios & Persistence (100% Private)**: Selfies, album photos, avatar, and custom voice recordings stay locally in `IndexedDB` and `localStorage` (never uploaded).
+## Documentation Index
+
+| Document | Purpose |
+| :--- | :--- |
+| **[README.md](README.md)** | Project overview, tech stack, directory layout, local dev, CI/CD & deployment. |
+| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Deep dive into app shell, components, camera/vision pipeline, audio/i18n, persistence, and tests. |
+| **[docs/GAMES.md](docs/GAMES.md)** | Complete catalog of all **36 games / 45 components** with bilingual names, unique icons, modes, sensors, and settings. |
+| **[AGENTS.md](AGENTS.md)** | GitHub commit/push policy, codebase invariants, and AI-assisted development recipes. |
 
 ---
 
-## Local Development
+## Highlights & Features
 
-```powershell
-cd C:\dev\workspace\little-star-play
-npm install
-npm run dev
+- **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages anytime—even mid-game—and the active prompt replays immediately.
+- **36 Games Across 5 Overlapping Categories** with **unique emojis** and **custom inline SVG preview thumbnails** (`src/components/GameThumbnail.tsx`):
+  - **Take Turns (`輪流分享`)**: `Queue & Slide`, `Share Picnic`, `Twin Star Quest` (`turns` / `coop`), `Decorate Together` (`xmas_tree` default; `birthday_cake` & `lantern` toggleable), plus turn-taking mode on all 5 touch quizzes.
+  - **No Camera (`唔使鏡頭`)**: `Count & Learn`, `Color Match`, `Shape Match`, `Big & Small`, `Animal Sounds`, `Coloring Studio`, `Rainbow Bubbles`, `Memory Match`, `Whack-a-Mole`, `Spot the Diff`, plus `Listen & Place` and `Sound Cards`.
+  - **Speech & Songs (`言語兒歌`)**: `Listen & Place` (Voice Studio), `Sound Cards` (custom photo/audio cards), `Sing Along` (mic + tap fallback + Voice Studio), `Blow & Shout` (1P mic / 2P rocket).
+  - **1P & 2P Camera Games (100% On-Device `@mediapipe/tasks-vision`)**: `Brush & Shine`, `Finger Count`, `Copy the Pose`, `Wave & Pop`, `Color Hunt`, `Silly Faces` (1P/2P), `Freeze Dance` (1P/2P), `Air Music Band` (1P/2P), `Open Wide Chomp` (1P/2P), `Balloon Rally` (pong / keep-up / pass), `Magic High-Five`, `Bubble Wash`, `Twin Peekaboo`, `Row the Boat`, `Silly Head Stack`, `Butterfly Garden` (catch / land), `Reach Fireworks`, and `Star Catchers` (hands / tilt).
+- **4-Tab Parent Settings (`ParentGateModal` protected)**:
+  - **General (`綜合顯示`)**: Seasonal Decorating themes & ornament choices (`2–8`, default `4`), AR Object Visibility / Opacity (`20%–100%`).
+  - **Gameplay (`遊戲難度`)**: Rainbow Bubbles timer, Memory pairs & initial preview time, Whack-a-Mole show duration, Spot the Diff countdown.
+  - **Audio & Cards (`聲音卡片`)**: Listen & Place skip-demo toggle + Speech Voice Studio, Sing-Along Voice Studio, Custom Sound Card manager.
+  - **Data & Info (`資料管理`)**: Privacy summary, build timestamp & commit badge, and Reset All Progress (with confirmation dialog).
+- **Local Selfie Booth & Album**: Live front-camera frames (plus exact decorated tree/cake/lantern overlay), **tap-to-remove** emoji stickers, safe retake (video element stays mounted & restarts dead tracks), and 100% local `IndexedDB` storage.
+- **Pre-Generated Voice Audio**: **609 bundled MP3 clips** (`222` Cantonese, `222` English, `8` animal sounds, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
+- **3 Original Cartoon Mascots**: Finny (`小鯊魚芬尼`), Mimi (`米米兔`), and Pip (`星星狐皮皮`).
+
+---
+
+## High-Level Architecture
+
+```text
+App.tsx (LanguageProvider -> AppShell)
+  ├── MultiTouchLayer + TopBar (Back, Title, Mode Switcher, Lang, Stars, Parent Gate)
+  ├── HomeScreen (Hero, 20-Star Goal, Quick Picks, Tabs, GameThumbnail Grid, Selfie Footer)
+  ├── GameErrorBoundary -> React.Suspense -> Lazy Game Component (36 GameIds / 45 views)
+  │     ├── CameraMatchStage       (1P split prompt + ~10 FPS on-device ML)
+  │     ├── FullCameraCanvasStage  (60 FPS AR canvas + ~10 FPS on-device ML)
+  │     └── TwinShell (twinKit)    (2P high-chair games + SeatFitOverlay)
+  └── Shared Systems: i18n/Audio (609 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
 ```
 
-To run the Vitest smoke & unit test suite:
+---
 
-```powershell
-npm test
-```
+## Tech Stack & Libraries
 
-To run a production type-check & build locally:
-
-```powershell
-npm run build
-npm run preview
-```
-
-To regenerate Cantonese & English MP3 audio clips after editing `src/i18n/translations.ts`:
-
-```powershell
-npm run generate-audio
-```
+| Package | Version | Role |
+| :--- | :--- | :--- |
+| `react` / `react-dom` | `^19.1.0` | UI rendering & lazy code splitting |
+| `typescript` | `~5.8.3` | Strict static typing |
+| `vite` / `@vitejs/plugin-react` | `^6.3.5` / `^4.5.0` | Dev server, bundling, build-time metadata defines |
+| `tailwindcss` | `^3.4.17` | Pure-JS utility styling (WDAC compatible) |
+| `@mediapipe/tasks-vision` | `^1.3.0` | On-device hand, pose, and face landmark detection |
+| `canvas-confetti` | `^1.9.3` | Celebration particle bursts |
+| `lucide-react` | `^0.511.0` | Crisp UI icons |
+| `vitest` / `@testing-library/react` / `jsdom` | `^5.1.2` / `^16.3.3` / `^31.3.0` | Unit & integration test suite |
+| `node-edge-tts` | `^1.2.10` | Offline script generation of Cantonese & English MP3 clips |
 
 > **Windows Compatibility Note:** `package.json` uses npm `overrides` for `@rollup/wasm-node` and `esbuild-wasm` alongside pure-JS Tailwind CSS v3 so local builds work even on Windows machines with Application Control (WDAC) policies that block native `.node`/`.exe` binaries.
 
 ---
 
+## Repository Structure
+
+```text
+little-star-play/
+├── .github/workflows/deploy-vercel.yml   # Push-to-main CI/CD -> Vercel production
+├── docs/
+│   ├── ARCHITECTURE.md                   # Detailed architecture & module reference
+│   └── GAMES.md                          # Complete catalog of all 36 games
+├── public/
+│   ├── audio/                            # 609 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
+│   ├── favicon.svg
+│   └── manifest.json
+├── scripts/
+│   ├── generate-audio.mjs                # Generates public/audio/{yue,en}/*.mp3
+│   ├── generate-song-audio.mjs           # Generates public/audio/songs/*.mp3
+│   └── generate-speech-tokens.mjs        # Generates public/audio/speech-tokens/*.mp3
+├── src/
+│   ├── audio/                            # audioManager, sfx, melodyPlayer, singingVerifier, speechTokenPlayer
+│   ├── components/                       # Shared UI, modals, GameThumbnail, CameraMatchStage, FullCameraCanvasStage
+│   ├── data/                             # gameCatalog, decorateThemes, songs, speechGameData
+│   ├── games/                            # Core & 1P/2P games (+ games/twin/ suite)
+│   ├── hooks/                            # useFullscreen, useWakeLock
+│   ├── i18n/                             # LanguageContext, translations (UI_TEXT & VOICE_CLIPS)
+│   ├── pages/                            # HomeScreen, PhotoAlbumModal
+│   ├── storage/                          # localStorage & IndexedDB stores
+│   ├── vision/                           # MediaPipe loader & hand/pose/face/color matchers
+│   ├── __tests__/                        # Vitest test suites & jsdom setup
+│   ├── App.tsx                           # Application shell & lazy game switcher
+│   └── main.tsx                          # Entry point
+├── AGENTS.md                             # Repo rules & AI-assisted dev guide
+├── README.md
+├── package.json
+├── vite.config.ts
+└── vitest.config.ts
+```
+
+---
+
+## Local Development
+
+```bash
+npm install
+npm run dev          # Local Vite dev server
+npm test             # Run Vitest suite
+npm run build        # Type-check (tsc -b) + Vite production build
+npm run preview      # Preview production dist/ bundle locally
+```
+
+To regenerate Cantonese & English MP3 audio clips after editing `src/i18n/translations.ts`, `src/data/speechGameData.ts`, or `src/data/songs.ts`:
+
+```bash
+npm run generate-audio
+npm run generate-speech-tokens
+npm run generate-song-audio
+```
+
+---
+
 ## CI / CD & Auto-Deployment (GitHub Actions → Vercel)
 
-Every push to the `main` branch automatically triggers [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml), which:
+Every push to `main` triggers [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml), which:
 1. Checks out the repository and sets up Node.js 22.
 2. Runs `npm ci` and `npm run build` (`tsc -b && vite build`).
 3. Pulls Vercel production project settings (`vercel pull --yes --environment=production`).
-4. Builds prebuilt artifacts (`vercel build --prod`) and deploys directly to **https://little-star-play.vercel.app** (`vercel deploy --prebuilt --prod`).
+4. Builds prebuilt artifacts (`vercel build --prod`) and deploys directly to **https://little-star-play.vercel.app**.
 
-You can also trigger a manual redeploy anytime from **GitHub Actions → Deploy to Vercel Production → Run workflow**.
+Manual redeploys can also be triggered from **GitHub Actions → Deploy to Vercel Production → Run workflow**.
 
 ---
 
@@ -87,15 +155,14 @@ You can also trigger a manual redeploy anytime from **GitHub Actions → Deploy 
 
 ### Updating / Rotating Secrets via GitHub CLI (`gh`)
 
-```powershell
+```bash
 gh secret set VERCEL_TOKEN --repo raytong82/little-star-play
 gh secret list --repo raytong82/little-star-play
 ```
 
 ### Manual Vercel Deployment (Fallback)
 
-```powershell
-cd C:\dev\workspace\little-star-play
+```bash
 npx vercel login
 npx vercel --prod
 ```

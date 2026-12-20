@@ -9,12 +9,13 @@ import {
   Music,
   Plus,
   Search,
+  ShieldCheck,
   Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { tUi } from '../i18n/translations';
+import { UiTextKey, tUi } from '../i18n/translations';
 import {
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_DECORATE_ORNAMENT_COUNT,
@@ -39,6 +40,40 @@ import { DECORATE_THEMES, DecorateThemeId } from '../data/decorateThemes';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SoundCardManagerPanel } from './SoundCardStudioModal';
 import { playPop } from '../audio/sfx';
+
+type ParentSettingsTab = 'general' | 'gameplay' | 'audio' | 'system';
+
+const PARENT_SETTINGS_TABS: {
+  id: ParentSettingsTab;
+  labelKey: UiTextKey;
+  Icon: React.FC<{ className?: string }>;
+  activeClass: string;
+}[] = [
+  {
+    id: 'general',
+    labelKey: 'parentTabGeneral',
+    Icon: Sparkles,
+    activeClass: 'bg-sky-500 text-white border-sky-600 shadow',
+  },
+  {
+    id: 'gameplay',
+    labelKey: 'parentTabGameplay',
+    Icon: Timer,
+    activeClass: 'bg-purple-500 text-white border-purple-600 shadow',
+  },
+  {
+    id: 'audio',
+    labelKey: 'parentTabAudio',
+    Icon: Mic,
+    activeClass: 'bg-teal-500 text-white border-teal-600 shadow',
+  },
+  {
+    id: 'system',
+    labelKey: 'parentTabSystem',
+    Icon: ShieldCheck,
+    activeClass: 'bg-slate-700 text-white border-slate-800 shadow',
+  },
+];
 
 interface ParentSettingsModalProps {
   open: boolean;
@@ -105,12 +140,14 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onClose,
 }) => {
   const { lang } = useLanguage();
+  const [activeTab, setActiveTab] = useState<ParentSettingsTab>('general');
   const [resetMessage, setResetMessage] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setConfirmResetOpen(false);
+      setActiveTab('general');
     }
   }, [open]);
 
@@ -129,27 +166,62 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 sm:p-4"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="animate-pop-in w-full max-w-md max-h-[90dvh] overflow-y-auto touch-pan-y rounded-3xl bg-white border-4 border-slate-200 shadow-2xl p-5 sm:p-6 text-center">
-        <h3 className="text-xl font-black text-slate-800 mb-1.5">
-          {tUi('parentSettings', lang)}
-        </h3>
-        <p className="text-xs sm:text-sm text-slate-500 mb-2">{tUi('privacyNote', lang)}</p>
-
-        <div
-          data-testid="build-deploy-time"
-          className="mb-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-600"
-        >
-          <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <span>
-            {tUi('buildDeployLabel', lang)}: {formattedBuildTime}
-            {__APP_BUILD_COMMIT__ ? ` (${__APP_BUILD_COMMIT__})` : ''}
-          </span>
+      <div
+        data-testid="parent-settings-modal"
+        className="animate-pop-in flex flex-col w-full max-w-lg max-h-[90dvh] rounded-3xl bg-white border-4 border-slate-200 shadow-2xl overflow-hidden text-center"
+      >
+        {/* Fixed Header & 4-Tab Navigation Bar */}
+        <div className="px-4 pt-4 pb-3 sm:px-5 border-b border-slate-100 bg-slate-50/80 shrink-0">
+          <h3 className="text-xl font-black text-slate-800">
+            {tUi('parentSettings', lang)}
+          </h3>
+          <div
+            role="tablist"
+            aria-label={tUi('parentSettings', lang)}
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3"
+          >
+            {PARENT_SETTINGS_TABS.map(({ id, labelKey, Icon, activeClass }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls="parent-settings-panel"
+                  data-testid={`parent-settings-tab-${id}`}
+                  onClick={() => {
+                    if (active) return;
+                    playPop(2);
+                    setActiveTab(id);
+                  }}
+                  className={`flex items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs font-black border-2 transition-all cursor-pointer ${
+                    active
+                      ? activeClass
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{tUi(labelKey, lang)}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* 0. Seasonal Turn-Taking Decorating Themes (disabled by default) */}
+        {/* Scrollable Tab Panel Body */}
+        <div
+          id="parent-settings-panel"
+          role="tabpanel"
+          data-testid={`parent-settings-panel-${activeTab}`}
+          className="flex-1 min-h-0 overflow-y-auto touch-pan-y p-4 sm:p-5"
+        >
+        {activeTab === 'general' && (
+          <>
+        {/* 0. Seasonal Turn-Taking Decorating Themes */}
         <div
           data-testid="decorate-themes-setting"
           className="mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 text-left"
@@ -380,9 +452,16 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
             {tUi('arOpacityNote', lang)}
           </p>
         </div>
+          </>
+        )}
 
+        {activeTab === 'gameplay' && (
+          <>
         {/* 2. Per-session Bubble Game Countdown Setting */}
-        <div className="mb-4 rounded-2xl bg-purple-50 border-2 border-purple-200 p-4 text-left">
+        <div
+          data-testid="bubble-timer-setting"
+          className="mb-4 rounded-2xl bg-purple-50 border-2 border-purple-200 p-4 text-left"
+        >
           <div className="flex items-center gap-2 text-purple-900 font-black text-sm sm:text-base mb-2.5">
             <Timer className="w-5 h-5 text-purple-500 shrink-0" />
             <span>{tUi('bubbleTimerSetting', lang)}</span>
@@ -451,7 +530,10 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         </div>
 
         {/* 2. Memory Match Pairs Setting */}
-        <div className="mb-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 p-4 text-left">
+        <div
+          data-testid="memory-setting"
+          className="mb-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 p-4 text-left"
+        >
           <div className="flex items-center gap-2 text-indigo-900 font-black text-sm sm:text-base mb-2.5">
             <LayoutGrid className="w-5 h-5 text-indigo-500 shrink-0" />
             <span>{tUi('memoryPairsSetting', lang)}</span>
@@ -588,7 +670,10 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         </div>
 
         {/* 3. Whack-a-Mole Show Duration Setting */}
-        <div className="mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 text-left">
+        <div
+          data-testid="whack-setting"
+          className="mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 text-left"
+        >
           <div className="flex items-center gap-2 text-emerald-900 font-black text-sm sm:text-base mb-2.5">
             <Hammer className="w-5 h-5 text-emerald-600 shrink-0" />
             <span>{tUi('whackShowTimeSetting', lang)}</span>
@@ -657,7 +742,10 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
         </div>
 
         {/* 4. Spot the Difference Countdown Setting */}
-        <div className="mb-4 rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 text-left">
+        <div
+          data-testid="spotdiff-setting"
+          className="mb-4 rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 text-left"
+        >
           <div className="flex items-center gap-2 text-amber-900 font-black text-sm sm:text-base mb-2.5">
             <Search className="w-5 h-5 text-amber-600 shrink-0" />
             <span>{tUi('spotDiffTimerSetting', lang)}</span>
@@ -724,7 +812,11 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
             {tUi('spotDiffTimerNote', lang)}
           </p>
         </div>
+          </>
+        )}
 
+        {activeTab === 'audio' && (
+          <>
         {/* 5. Speech Game Custom Voice Studio */}
         <div
           data-testid="voice-studio-settings-card"
@@ -816,41 +908,72 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
 
         {/* 6. Custom Sound Cards (Session Only, Private) */}
         <SoundCardManagerPanel
-          active={open}
+          active={open && activeTab === 'audio'}
           soundCards={soundCards}
           onAddSoundCard={onAddSoundCard}
           onDeleteSoundCard={onDeleteSoundCard}
           embedded={true}
         />
-
-        {resetMessage && (
-          <div className="mb-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2 text-sm">
-            {tUi('resetDone', lang)}
-          </div>
+          </>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            playPop(0);
-            setConfirmResetOpen(true);
-          }}
-          className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-500 text-white font-black py-3.5 border-2 border-rose-600 mb-3 cursor-pointer"
-        >
-          <Trash2 className="w-5 h-5" />
-          <span>{tUi('resetProgress', lang)}</span>
-        </button>
+        {activeTab === 'system' && (
+          <>
+            <div className="mb-4 rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 text-left space-y-3">
+              <div className="flex items-center gap-2 text-slate-800 font-black text-sm sm:text-base">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>{tUi('parentTabSystem', lang)}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
+                {tUi('privacyNote', lang)}
+              </p>
+              <div
+                data-testid="build-deploy-time"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-600"
+              >
+                <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>
+                  {tUi('buildDeployLabel', lang)}: {formattedBuildTime}
+                  {__APP_BUILD_COMMIT__ ? ` (${__APP_BUILD_COMMIT__})` : ''}
+                </span>
+              </div>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            playPop(0);
-            onClose();
-          }}
-          className="w-full rounded-2xl bg-slate-100 text-slate-700 font-bold py-3 cursor-pointer"
-        >
-          {tUi('close', lang)}
-        </button>
+            {resetMessage && (
+              <div className="mb-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2 text-sm">
+                {tUi('resetDone', lang)}
+              </div>
+            )}
+
+            <button
+              type="button"
+              data-testid="reset-progress-btn"
+              onClick={() => {
+                playPop(0);
+                setConfirmResetOpen(true);
+              }}
+              className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-500 text-white font-black py-3.5 border-2 border-rose-600 cursor-pointer"
+            >
+              <Trash2 className="w-5 h-5" />
+              <span>{tUi('resetProgress', lang)}</span>
+            </button>
+          </>
+        )}
+        </div>
+
+        {/* Fixed Footer */}
+        <div className="px-4 py-3 sm:px-5 border-t border-slate-100 bg-white shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playPop(0);
+              onClose();
+            }}
+            className="w-full rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 cursor-pointer"
+          >
+            {tUi('close', lang)}
+          </button>
+        </div>
       </div>
 
       <ConfirmDialog
