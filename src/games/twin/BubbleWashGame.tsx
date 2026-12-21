@@ -145,6 +145,15 @@ const fresh = (prevId?: BubbleRevealObjectId): St => ({
   h: 0,
 });
 
+export function computeBubbleRevealOpacity(
+  washedCount: number,
+  totalCells: number,
+  targetFraction = TARGET,
+): number {
+  if (washedCount <= 0 || totalCells <= 0 || targetFraction <= 0) return 0;
+  return Math.min(1, Math.max(0, washedCount / (totalCells * targetFraction)));
+}
+
 function paintCover(s: St, w: number, h: number, coverId: string) {
   const c = s.cover ?? document.createElement('canvas');
   c.width = w;
@@ -319,7 +328,8 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
       }
     }
 
-    // Draw hidden or revealed object
+    // Draw hidden or revealed object (starts at 0 opacity and becomes clearer as bubbles are washed away)
+    const frac = s.count / (COLS * ROWS);
     if (s.revealing || s.finished) {
       const pulse = 1 + 0.08 * Math.sin(s.revealAge * 5);
       const ringR = u * 0.36 * pulse;
@@ -348,10 +358,12 @@ export const BubbleWashGame: React.FC<TwinGameProps> = (props) => {
       const rot = Math.sin(s.revealAge * 4.5) * 0.14;
       drawEmoji(ctx, s.item.emoji, w / 2, h / 2 + yOffset, u * 0.68 * popScale, rot, 0.98);
     } else {
-      drawEmoji(ctx, s.item.emoji, w / 2, h / 2, u * 0.68, 0, 0.95);
+      const revealAlpha = computeBubbleRevealOpacity(s.count, COLS * ROWS, TARGET);
+      if (revealAlpha > 0.005) {
+        drawEmoji(ctx, s.item.emoji, w / 2, h / 2, u * 0.68, 0, revealAlpha);
+      }
     }
 
-    const frac = s.count / (COLS * ROWS);
     ctx.globalAlpha = (s.revealing || s.finished ? s.fade : 1) * 0.72;
     if (s.cover && ctx.globalAlpha > 0.01) ctx.drawImage(s.cover, 0, 0);
     ctx.globalAlpha = 1;

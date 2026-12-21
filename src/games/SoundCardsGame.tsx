@@ -15,6 +15,7 @@ interface SoundCardsGameProps {
   cards: SessionSoundCard[];
   paused?: boolean;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
+  onImportSoundCards?: (file: File) => Promise<{ addedCount: number; skippedCount: number }>;
   onDeleteSoundCard: (id: string) => void;
   onGoHome: () => void;
 }
@@ -24,6 +25,7 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
   cards,
   paused = false,
   onAddSoundCard,
+  onImportSoundCards,
   onDeleteSoundCard,
   onGoHome,
 }) => {
@@ -335,6 +337,7 @@ export const SoundCardsGame: React.FC<SoundCardsGameProps> = ({
           open={true}
           soundCards={cards}
           onAddSoundCard={onAddSoundCard}
+          onImportSoundCards={onImportSoundCards}
           onDeleteSoundCard={onDeleteSoundCard}
           onClose={() => setStudioOpen(false)}
         />

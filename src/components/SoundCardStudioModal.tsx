@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Camera,
+  Download,
   ImagePlus,
   Mic,
   Music,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
-import { SessionSoundCard } from '../storage/sessionSoundCards';
+import { SessionSoundCard, exportSoundCardsBundle } from '../storage/sessionSoundCards';
 import { ConfirmDialog } from './ConfirmDialog';
 import { playPop, playShutter } from '../audio/sfx';
 
@@ -55,6 +56,7 @@ export interface SoundCardManagerPanelProps {
   active: boolean;
   soundCards: SessionSoundCard[];
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
+  onImportSoundCards?: (file: File) => Promise<{ addedCount: number; skippedCount: number }>;
   onDeleteSoundCard: (id: string) => void;
   embedded?: boolean;
 }
@@ -63,6 +65,7 @@ export const SoundCardManagerPanel: React.FC<SoundCardManagerPanelProps> = ({
   active,
   soundCards,
   onAddSoundCard,
+  onImportSoundCards,
   onDeleteSoundCard,
   embedded = true,
 }) => {
@@ -78,6 +81,11 @@ export const SoundCardManagerPanel: React.FC<SoundCardManagerPanelProps> = ({
   const [uploadStatus, setUploadStatus] = useState<
     'idle' | 'saving' | 'added' | 'error' | 'invalidFile'
   >('idle');
+  const [transferStatus, setTransferStatus] = useState<{
+    kind: 'idle' | 'working' | 'exported' | 'imported' | 'allDupes' | 'error';
+    count?: number;
+    hasWebm?: boolean;
+  }>({ kind: 'idle' });
   const [pendingDeleteCardId, setPendingDeleteCardId] = useState<string | null>(null);
 
   // Single shared audio preview state (draft audio OR saved card audio)
@@ -99,6 +107,7 @@ export const SoundCardManagerPanel: React.FC<SoundCardManagerPanelProps> = ({
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const deviceCameraInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -931,6 +940,129 @@ export const SoundCardManagerPanel: React.FC<SoundCardManagerPanelProps> = ({
         <span>{tUi('addSoundCard', lang)}</span>
       </button>
 
+      {/* Single-file Export / Import for transferring cards across devices */}
+      <div
+        data-testid="soundcard-transfer-section"
+        className="mt-3 pt-3 border-t border-rose-200"
+      >
+        <div className="text-xs font-black text-rose-900 mb-2">
+          {tUi('soundCardTransferTitle', lang)}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="soundcard-export-btn"
+            disabled={soundCards.length === 0 || transferStatus.kind === 'working'}
+            onClick={async () => {
+              playPop(2);
+              setTransferStatus({ kind: 'working' });
+              try {
+                const bundle = await exportSoundCardsBundle(soundCards);
+                if (bundle.cards.length === 0) {
+                  setTransferStatus({ kind: 'error' });
+                  return;
+                }
+                const hasWebm = bundle.cards.some((c) => c.audioMimeType.includes('webm'));
+                const json = JSON.stringify(bundle);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const day = new Date().toISOString().slice(0, 10);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `little-star-sound-cards-${day}.json`;
+                a.click();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                setTransferStatus({ kind: 'exported', count: bundle.cards.length, hasWebm });
+              } catch {
+                setTransferStatus({ kind: 'error' });
+              }
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-sky-50 disabled:opacity-45 text-sky-900 font-black text-xs py-2 px-2 border-2 border-sky-300 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Download className="w-4 h-4 shrink-0 text-sky-600" />
+            <span className="truncate">{tUi('soundCardExportBtn', lang)}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="soundcard-import-btn"
+            disabled={!onImportSoundCards || transferStatus.kind === 'working'}
+            onClick={() => {
+              playPop(2);
+              importInputRef.current?.click();
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-emerald-50 disabled:opacity-45 text-emerald-900 font-black text-xs py-2 px-2 border-2 border-emerald-300 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Upload className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span className="truncate">{tUi('soundCardImportBtn', lang)}</span>
+          </button>
+        </div>
+
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          data-testid="soundcard-import-input"
+          className="hidden"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file || !onImportSoundCards) return;
+            setTransferStatus({ kind: 'working' });
+            try {
+              const { addedCount, skippedCount } = await onImportSoundCards(file);
+              if (addedCount > 0) {
+                playPop(3);
+                setTransferStatus({ kind: 'imported', count: addedCount });
+              } else if (skippedCount > 0) {
+                setTransferStatus({ kind: 'allDupes' });
+              } else {
+                setTransferStatus({ kind: 'error' });
+              }
+            } catch {
+              setTransferStatus({ kind: 'error' });
+            }
+          }}
+        />
+
+        {transferStatus.kind !== 'idle' && transferStatus.kind !== 'working' && (
+          <div
+            data-testid="soundcard-transfer-status"
+            className={`mt-2 rounded-xl py-1.5 px-2.5 text-[11px] font-bold leading-snug ${
+              transferStatus.kind === 'error'
+                ? 'bg-amber-100 text-amber-900'
+                : transferStatus.kind === 'allDupes'
+                  ? 'bg-slate-100 text-slate-700'
+                  : 'bg-emerald-100 text-emerald-900'
+            }`}
+          >
+            {transferStatus.kind === 'exported' && (
+              <>
+                <div>
+                  {tUi('soundCardExported', lang)} ({transferStatus.count})
+                </div>
+                {transferStatus.hasWebm && (
+                  <div className="mt-1 text-amber-900 font-semibold">
+                    {tUi('soundCardExportWebmTip', lang)}
+                  </div>
+                )}
+              </>
+            )}
+            {transferStatus.kind === 'imported' && (
+              <div>
+                {tUi('soundCardImported', lang)} (+{transferStatus.count})
+              </div>
+            )}
+            {transferStatus.kind === 'allDupes' && <div>{tUi('soundCardImportAllDupes', lang)}</div>}
+            {transferStatus.kind === 'error' && <div>{tUi('soundCardImportError', lang)}</div>}
+          </div>
+        )}
+
+        <p className="text-[11px] text-rose-800/80 font-semibold mt-1.5 leading-snug">
+          {tUi('soundCardTransferNote', lang)}
+        </p>
+      </div>
+
       {soundCards.length > 0 && (
         <div className="mt-3 pt-3 border-t border-rose-200">
           <div className="text-xs font-black text-rose-800 mb-2">
@@ -1038,6 +1170,7 @@ interface SoundCardStudioModalProps {
   open: boolean;
   soundCards: SessionSoundCard[];
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
+  onImportSoundCards?: (file: File) => Promise<{ addedCount: number; skippedCount: number }>;
   onDeleteSoundCard: (id: string) => void;
   onClose: () => void;
 }
@@ -1046,6 +1179,7 @@ export const SoundCardStudioModal: React.FC<SoundCardStudioModalProps> = ({
   open,
   soundCards,
   onAddSoundCard,
+  onImportSoundCards,
   onDeleteSoundCard,
   onClose,
 }) => {
@@ -1087,6 +1221,7 @@ export const SoundCardStudioModal: React.FC<SoundCardStudioModalProps> = ({
           active={open}
           soundCards={soundCards}
           onAddSoundCard={onAddSoundCard}
+          onImportSoundCards={onImportSoundCards}
           onDeleteSoundCard={onDeleteSoundCard}
           embedded={false}
         />

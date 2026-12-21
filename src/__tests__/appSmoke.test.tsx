@@ -53,19 +53,15 @@ describe('App smoke & turn-taking integration tests', () => {
     expect(settingsSection).toBeTruthy();
   });
 
-  it('shows SensorPermissionModal for camera games and switches to touch tab', async () => {
+  it('launches camera games directly without a SensorPermissionModal prompt', async () => {
     render(<App />);
     await waitForTapCooldown();
 
     fireEvent.click(screen.getByTestId('game-card-brushteeth'));
-    const modal = await screen.findByTestId('sensor-permission-modal');
-    expect(modal).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('sensor-switch-touch-btn'));
     await waitFor(() => {
       expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-brushteeth')).toBeNull();
     });
-    expect(screen.getByTestId('category-tab-touch').getAttribute('aria-selected')).toBe('true');
   });
 
   it('launches Queue & Slide from Take Turns tab and completes a turn step', async () => {

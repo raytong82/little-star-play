@@ -19,7 +19,6 @@ index.html
               │     └── GameErrorBoundary -> React.Suspense -> Lazy-Loaded Game Component (x36 GameIds / 45 views)
               └── Modals & Overlays
                     ├── ExitConfirmModal
-                    ├── SensorPermissionModal (on-device privacy pre-screen)
                     ├── ParentGateModal (addition gate: 4..9 + 4..9)
                     ├── ParentSettingsModal (4 tabs: General, Gameplay, Audio & Cards, Data & Info)
                     ├── PhotoBoothModal (lazy) + PhotoAlbumModal
@@ -44,7 +43,7 @@ Key behaviors in `src/App.tsx`:
   - `catchstars`: `hands` (default) | `tilt`
   - `facematch`, `feedmascot`, `freezedance`, `airxylophone`, `magicblow`: `1p` (default) | `2p`
   - `decorate`: dynamically built from `progress.enabledDecorateThemes` when >1 theme is enabled.
-- **Sensor Permission Pre-Screen**: `handleSelectGame` checks `getRequiredSensors(game, mode)`. If any sensor (`camera` / `mic`) has not been acknowledged in `sessionStorage` (`little_star_sensor_ack_v1`), `SensorPermissionModal` opens first with a one-tap switch to the No-Camera (`touch`) tab.
+- **Direct Whole-Site Camera/Mic Launch**: Camera and mic games launch immediately without an extra in-app `SensorPermissionModal` warning popup, relying on the browser's whole-site permission prompt (with a short tip in **Parent Settings → Data & Info** explaining how to set iOS Safari Camera to **Allow** permanently).
 - **Pause Propagation (`isAnyOverlayOpen`)**: True whenever `exitModalOpen`, `photoBoothOpen`, `settingsModalOpen`, `parentGateOpen`, `voiceStudioOpen`, or `singVoiceStudioOpen` is open. Passed as `paused={isAnyOverlayOpen}` into active games so timers, audio loops, and camera streams pause cleanly.
 - **Error Isolation (`GameErrorBoundary`)**: Keyed by `${activeGame}-${activeMode}` so a crash inside one game lets the child safely return home.
 - **Hooks**:
@@ -61,11 +60,11 @@ Key behaviors in `src/App.tsx`:
 | `HomeScreen.tsx` | Scrollable home screen with Kid Avatar button, Mascot switcher, Shared 20-Star Goal bar, Quick Picks shelf (`Favorites` / `Recent` / `Today's Picks` + pin-favorite edit mode), wrapped category tabs with counts, sensor legend, 2–3 column game grid using `GameThumbnail`, and sticky Selfie Booth / Album footer. |
 | `GameThumbnail.tsx` | Custom inline SVG preview thumbnails (`viewBox="0 0 160 100"`) for all **36 `GameId`s** plus theme variants for `decorate` (`xmas_tree`, `birthday_cake`, `lantern`, and multi-theme montage). All `<defs>` IDs are strictly prefixed with `gt-${gameId}-` to prevent collisions when all 36 cards render simultaneously. |
 | `ParentGateModal.tsx` | Addition gate (`4..9 + 4..9`) with kid-unfriendly numeric keypad protecting Parent Settings and Album deletion. |
-| `ParentSettingsModal.tsx` | Fixed-header, scrollable-body, fixed-footer modal organized into **4 tabs**: `general` (Decorate themes & ornament count, AR opacity), `gameplay` (Bubble timer, Memory pairs & preview time, Whack-a-Mole show duration, Spot the Diff timer), `audio` (Talk & Place skip-demo toggle & Voice Studio, Sing-Along Voice Studio, embedded `SoundCardManagerPanel`), and `system` (Privacy info, build timestamp/commit badge, Reset All Progress). |
+| `ParentSettingsModal.tsx` | Fixed-header, scrollable-body, fixed-footer modal organized into **4 tabs**: `general` (Decorate themes & ornament count, AR opacity), `gameplay` (Bubble timer, Memory pairs & preview time, Whack-a-Mole show duration, Spot the Diff timer), `audio` (Talk & Place skip-demo toggle & Voice Studio, Sing-Along Voice Studio, embedded `SoundCardManagerPanel` with Export/Import), and `system` (Privacy info, whole-site camera permission tip, build timestamp/commit badge, Reset All Progress). |
 | `PhotoBoothModal.tsx` | Live front-camera Selfie Booth with mascot or decorated-creation frame overlays (Left/Right/Hidden), interactive **tap-to-remove** emoji stickers, canvas JPEG export, and local `IndexedDB` saving. Keeps `<video>` mounted under captured preview and auto-restarts ended tracks on Retake. |
 | `AvatarCameraModal.tsx` | Circular selfie camera capture (or emoji fallback) for the child's home avatar. Uses the same keep-`<video>`-mounted + live-track restart pattern on Retake. |
 | `PhotoAlbumModal.tsx` (`src/pages/`) | Lists saved selfies from `IndexedDB`, supports download and Parent-Gate-protected delete. |
-| `SoundCardStudioModal.tsx` | Standalone modal and embedded `SoundCardManagerPanel` for recording/uploading custom photo + audio sound cards (stored in `IndexedDB`). |
+| `SoundCardStudioModal.tsx` | Standalone modal and embedded `SoundCardManagerPanel` for recording/uploading custom photo + audio sound cards (stored in `IndexedDB`) plus **single-file `.json` Export/Import** (merge mode, duplicate-ID skipping, chunked base64 encoding, and WebM iOS compatibility notice). |
 | `SpeechVoiceRecorderModal.tsx` | Parent recorder for custom Cantonese speech tokens used in Talk & Place. |
 | `SingVoiceRecorderModal.tsx` | Parent recorder for custom Cantonese nursery rhyme lines used in Sing Along. |
 | `RoundCompleteOverlay.tsx` | Celebration screen with confetti, stars, optional auto-replay countdown (`little_star_auto_replay_v1`), Celebration Selfie, Play Again, and Back Home buttons. Landscape-compact adaptive layout. |
@@ -73,7 +72,7 @@ Key behaviors in `src/App.tsx`:
 | `TryAgainBanner.tsx` | Gentle non-punitive `"再試下啦！"` feedback banner for wrong taps. |
 | `MultiTouchLayer.tsx` | Fullscreen pointer-ripple layer for joyful multi-touch feedback. |
 | `ExitConfirmModal.tsx` | Accidental-exit confirmation dialog triggered by Back button or browser `popstate`. |
-| `SensorPermissionModal.tsx` | Explains on-device-only camera/mic usage before launching sensor games; includes one-tap switch to No-Camera games. |
+| `SensorPermissionModal.tsx` | Unused legacy component retained in repo; games now launch directly using whole-site browser permissions. |
 | `ConfirmDialog.tsx` | Reusable destructive action confirmation dialog (used for Reset Progress). |
 | `Mascots.tsx` | Original SVG cartoon mascots: Finny (`小鯊魚芬尼`), Mimi (`米米兔`), Pip (`星星狐皮皮`). |
 | `DecoratedItemArt.tsx` | Both SVG scene renderer (`DecoratedSceneSvg`) and 2D Canvas renderer (`drawDecoratedItemToCanvas`) for Christmas Tree, Birthday Cake, and Mid-Autumn Lantern themes. |

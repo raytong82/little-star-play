@@ -2,6 +2,7 @@ import { Language, VOICE_CLIPS, VoiceClipId } from '../i18n/translations';
 import { unlockSfx } from './sfx';
 
 let currentAudio: HTMLAudioElement | null = null;
+let currentAudioResolve: (() => void) | null = null;
 let currentSfxAudio: HTMLAudioElement | null = null;
 let currentSfxTimer: number | null = null;
 let muted = false;
@@ -79,6 +80,11 @@ export function stopVoice() {
     currentAudio.currentTime = 0;
     currentAudio = null;
   }
+  if (currentAudioResolve) {
+    const resolve = currentAudioResolve;
+    currentAudioResolve = null;
+    resolve();
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
@@ -134,30 +140,33 @@ export async function playVoice(
     currentAudio = audio;
     let settled = false;
 
-    const cleanup = () => {
+    const settle = () => {
+      if (settled) return;
+      settled = true;
       if (currentAudio === audio) {
         currentAudio = null;
       }
-    };
-
-    const triggerFallback = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      if (myToken !== playToken) {
-        resolve();
-        return;
+      if (currentAudioResolve === settle) {
+        currentAudioResolve = null;
       }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    };
-
-    audio.onended = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
       resolve();
     };
 
+    currentAudioResolve = settle;
+
+    const triggerFallback = () => {
+      if (settled) return;
+      if (currentAudio === audio) {
+        currentAudio = null;
+      }
+      if (myToken !== playToken) {
+        settle();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(settle);
+    };
+
+    audio.onended = settle;
     audio.onerror = triggerFallback;
     audio.play().catch(triggerFallback);
   });

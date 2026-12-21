@@ -297,3 +297,194 @@ export function revokeSessionSoundCardUrls(card: SessionSoundCard): void {
     URL.revokeObjectURL(card.audioUrl);
   }
 }
+
+export const SOUND_CARD_BUNDLE_FORMAT = 'little-star-sound-cards';
+export const SOUND_CARD_BUNDLE_VERSION = 1;
+
+export interface ExportedSoundCardItem {
+  id: string;
+  label: string;
+  imageDataUrl: string;
+  imageMimeType: string;
+  audioDataUrl: string;
+  audioMimeType: string;
+  audioFileName: string;
+  createdAt: number;
+}
+
+export interface SoundCardBundle {
+  format: typeof SOUND_CARD_BUNDLE_FORMAT;
+  version: typeof SOUND_CARD_BUNDLE_VERSION;
+  exportedAt: string;
+  cards: ExportedSoundCardItem[];
+}
+
+function arrayBufferToDataUrl(buffer: ArrayBuffer, mimeType: string): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 8192;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return `data:${mimeType};base64,${window.btoa(binary)}`;
+}
+
+async function fetchUrlAsParts(
+  url: string,
+  fallbackMime: string,
+): Promise<{ bytes: ArrayBuffer; mimeType: string }> {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  const bytes = await blob.arrayBuffer();
+  return { bytes, mimeType: blob.type || fallbackMime };
+}
+
+export async function exportSoundCardsBundle(
+  fallbackCards: SessionSoundCard[] = [],
+): Promise<SoundCardBundle> {
+  let records: PersistedSoundCardRecord[] = [];
+  try {
+    records = await getAllSoundCardRecords();
+  } catch {
+    records = [];
+  }
+
+  let cards: ExportedSoundCardItem[] = [];
+  if (records.length > 0) {
+    records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    cards = records
+      .filter((r) => r && r.id && r.imageBytes && r.audioBytes)
+      .map((r) => ({
+        id: r.id,
+        label: r.label || '',
+        imageDataUrl: arrayBufferToDataUrl(r.imageBytes, r.imageMimeType || 'image/jpeg'),
+        imageMimeType: r.imageMimeType || 'image/jpeg',
+        audioDataUrl: arrayBufferToDataUrl(r.audioBytes, r.audioMimeType || 'audio/mpeg'),
+        audioMimeType: r.audioMimeType || 'audio/mpeg',
+        audioFileName: r.audioFileName || '',
+        createdAt: r.createdAt || Date.now(),
+      }));
+  } else if (fallbackCards.length > 0) {
+    for (const c of fallbackCards) {
+      const img = c.imageUrl.startsWith('data:')
+        ? dataUrlToParts(c.imageUrl, 'image/jpeg')
+        : await fetchUrlAsParts(c.imageUrl, 'image/jpeg');
+      const aud = c.audioUrl.startsWith('data:')
+        ? dataUrlToParts(c.audioUrl, 'audio/mpeg')
+        : await fetchUrlAsParts(c.audioUrl, 'audio/mpeg');
+      if (!img || !aud) continue;
+      cards.push({
+        id: c.id,
+        label: c.label || '',
+        imageDataUrl: arrayBufferToDataUrl(img.bytes, img.mimeType),
+        imageMimeType: img.mimeType,
+        audioDataUrl: arrayBufferToDataUrl(aud.bytes, aud.mimeType),
+        audioMimeType: aud.mimeType,
+        audioFileName: c.audioFileName || '',
+        createdAt: c.createdAt || Date.now(),
+      });
+    }
+  }
+
+  return {
+    format: SOUND_CARD_BUNDLE_FORMAT,
+    version: SOUND_CARD_BUNDLE_VERSION,
+    exportedAt: new Date().toISOString(),
+    cards,
+  };
+}
+
+export function parseSoundCardsBundle(rawText: string): ExportedSoundCardItem[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('Invalid sound card bundle JSON');
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Invalid sound card bundle');
+  }
+  const obj = parsed as Partial<SoundCardBundle>;
+  if (obj.format !== SOUND_CARD_BUNDLE_FORMAT || !Array.isArray(obj.cards)) {
+    throw new Error('Invalid sound card bundle format');
+  }
+
+  const validItems: ExportedSoundCardItem[] = [];
+  for (const rawItem of obj.cards) {
+    if (!rawItem || typeof rawItem !== 'object') continue;
+    const item = rawItem as Partial<ExportedSoundCardItem>;
+    if (
+      typeof item.imageDataUrl !== 'string' ||
+      !item.imageDataUrl.startsWith('data:') ||
+      typeof item.audioDataUrl !== 'string' ||
+      !item.audioDataUrl.startsWith('data:')
+    ) {
+      continue;
+    }
+    validItems.push({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : '',
+      label: typeof item.label === 'string' ? item.label : '',
+      imageDataUrl: item.imageDataUrl,
+      imageMimeType: typeof item.imageMimeType === 'string' ? item.imageMimeType : 'image/jpeg',
+      audioDataUrl: item.audioDataUrl,
+      audioMimeType: typeof item.audioMimeType === 'string' ? item.audioMimeType : 'audio/mpeg',
+      audioFileName: typeof item.audioFileName === 'string' ? item.audioFileName : '',
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+    });
+  }
+
+  if (validItems.length === 0) {
+    throw new Error('Invalid or empty sound card bundle');
+  }
+  return validItems;
+}
+
+export async function importSoundCardsBundle(
+  rawText: string,
+  existingIds: Set<string>,
+): Promise<{ added: SessionSoundCard[]; skipped: number }> {
+  const items = parseSoundCardsBundle(rawText);
+  const seenIds = new Set(existingIds);
+  const added: SessionSoundCard[] = [];
+  let skipped = 0;
+  let validDecoded = 0;
+
+  for (const item of items) {
+    const id = item.id || `sc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (seenIds.has(id)) {
+      skipped++;
+      continue;
+    }
+    const imgParts = dataUrlToParts(item.imageDataUrl, item.imageMimeType || 'image/jpeg');
+    const audParts = dataUrlToParts(item.audioDataUrl, item.audioMimeType || 'audio/mpeg');
+    if (!imgParts || !audParts) {
+      continue;
+    }
+    validDecoded++;
+    const record: PersistedSoundCardRecord = {
+      id,
+      label: item.label.trim(),
+      imageBytes: imgParts.bytes,
+      imageMimeType: item.imageMimeType || imgParts.mimeType,
+      audioBytes: audParts.bytes,
+      audioMimeType: item.audioMimeType || audParts.mimeType,
+      audioFileName: item.audioFileName || '',
+      createdAt: item.createdAt || Date.now(),
+    };
+    try {
+      await putSoundCardRecord(record);
+    } catch {
+      // Keep card playable in memory if IndexedDB is unavailable
+    }
+    seenIds.add(id);
+    added.push(recordToSoundCard(record));
+  }
+
+  if (added.length === 0 && skipped === 0 && validDecoded === 0) {
+    throw new Error('No valid sound cards could be decoded');
+  }
+
+  return { added, skipped };
+}

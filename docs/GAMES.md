@@ -41,15 +41,15 @@ All 5 classic quizzes support **1P** (`1p`) and **2-Girl Turn-Taking** (`turns`)
 | `GameId` | Icon | Cantonese (`yue`) | English (`en`) | Modes | Sensors | Mechanics & Settings | Source |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | `talkplace` | 🗣️ | 聽指令擺一擺 | Listen & Place | 1P Touch | None (Touch) | Receptive language game composing Cantonese/English instructions (`public/audio/speech-tokens/` + custom parent recordings) to place items on recipients. **Settings (Audio & Cards tab):** Skip Stage 1 intro demo toggle + Speech Voice Studio. | `src/games/TalkPlaceGame.tsx`, `src/games/talkPlaceLayout.ts`, `src/data/speechGameData.ts` |
-| `soundcards` | 🔊 | 我的聲音卡片 | Sound Cards | 1P Touch | None (Touch) | Tap custom photo/voice cards saved locally in `IndexedDB`. **Setting (Audio & Cards tab):** Embedded `SoundCardManagerPanel` for adding/deleting cards. | `src/games/SoundCardsGame.tsx`, `src/games/soundCardsLayout.ts` |
-| `singalong` | 🎤 | 齊齊唱兒歌 | Sing Along | 1P Song | `mic` (+ tap fallback) | Sing Cantonese nursery rhymes with melody accompaniment, tempo toggle, and real-time mic activity feedback (`singingVerifier.ts`). **Setting (Audio & Cards tab):** Sing-Along Voice Studio (`public/audio/songs/` + custom recordings). | `src/games/SingAlongGame.tsx`, `src/data/songs.ts` |
+| `soundcards` | 🔊 | 我的聲音卡片 | Sound Cards | 1P Touch | None (Touch) | Tap custom photo/voice cards saved locally in `IndexedDB`. **Setting (Audio & Cards tab):** Embedded `SoundCardManagerPanel` for adding/deleting cards plus **single-file `.json` Export/Import** (merge mode, skips duplicate IDs, notes WebM iOS compatibility). | `src/games/SoundCardsGame.tsx`, `src/games/soundCardsLayout.ts` |
+| `singalong` | 🎤 | 齊齊唱兒歌 | Sing Along | 1P Song | `mic` (+ tap fallback) | Sing Cantonese nursery rhymes with melody accompaniment, tempo toggle, spoken `"到你唱喇！"` / `"Your turn to sing!"` cue (`sing_your_turn`) before mic listening (echo-guarded), and real-time mic activity feedback (`singingVerifier.ts`). **Setting (Audio & Cards tab):** Sing-Along Voice Studio (`public/audio/songs/` + custom recordings). | `src/games/SingAlongGame.tsx`, `src/data/songs.ts` |
 | `magicblow` | 🌬️ | 吹吹大叫魔法 | Blow & Shout | `1p` (mic) / `2p` (mic+cam) | `mic` (`1p`); `camera` + `mic` (`2p`) | **1P:** Blow into the mic to blow out candles, spin pinwheels, or lift balloons. **2P (`ShoutRocketGame`):** Shout & wave together to launch twin rockets! | `src/games/MagicBlowGame.tsx`, `src/games/twin/ShoutRocketGame.tsx` |
 
 ---
 
 ## 4. Single-Player Camera Games (`單人鏡頭 · 100% On-Device`)
 
-All camera games respect **AR Object Visibility (Opacity)** under **Parent Settings → General** and automatically release their camera stream when paused so Selfie Booth can open cleanly afterward.
+All camera games launch directly (whole-site browser permission, no extra in-app popup), respect **AR Object Visibility (Opacity)** under **Parent Settings → General**, and automatically release their camera stream when paused so Selfie Booth can open cleanly afterward.
 
 | `GameId` | Icon | Cantonese (`yue`) | English (`en`) | Sensors & ML | Mechanics | Source |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
@@ -80,7 +80,7 @@ Built on `src/games/twin/twinKit.tsx` (`TwinShell`) with `SeatFitOverlay` calibr
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | `balloonpong` | 🎈 | 雙人拍氣球 | Balloon Rally | `pong` / `keepup` / `pass` | `camera` + `HandLandmarker` | **Pong:** Hit balloon back and forth (configurable object & speed). **Keep-Up (`KeepyUppyGame`):** Keep it floating together. **Pass (`PassPresentGame`):** Pass gifts between sisters. | `src/games/BalloonPongGame.tsx`, `src/games/twin/KeepyUppyGame.tsx`, `src/games/twin/PassPresentGame.tsx` |
 | `highfive` | 🙌 | 雙人魔法擊掌 | Magic High-Five | `2p` | `camera` + `HandLandmarker` | Meet glowing target pads together for magical high-five bursts! | `src/games/twin/HighFiveGame.tsx` |
-| `bubblewash` | 🛁 | 齊齊沖泡泡涼 | Bubble Wash | `2p` | `camera` + `HandLandmarker` | Scrub muddy animals clean together with foamy soap bubbles. | `src/games/twin/BubbleWashGame.tsx` |
+| `bubblewash` | 🛁 | 齊齊沖泡泡涼 | Bubble Wash | `2p` | `camera` + `HandLandmarker` | Scrub away translucent foam/mud/snow together; the hidden surprise animal starts at **`opacity = 0`** and gradually fades in to **`1`** (`computeBubbleRevealOpacity`) as bubbles are washed away. | `src/games/twin/BubbleWashGame.tsx` |
 | `twinpeekaboo` | 🙈 | 雙人躲貓貓 | Twin Peekaboo | `2p` | `camera` + `FaceLandmarker` / `HandLandmarker` | Hide and peek together to trigger playful `"Boo!"` surprises. | `src/games/twin/TwinPeekabooGame.tsx` |
 | `rowboat` | 🚣 | 齊齊划艇仔 | Row the Boat | `2p` | `camera` + `HandLandmarker` / `PoseLandmarker` | Move hands in sync to row boats, trains, and planes across the screen. | `src/games/twin/RowBoatGame.tsx` |
 | `hatstack` | 🍦 | 頭頂疊高高 | Silly Head Stack | `2p` | `camera` + `FaceLandmarker` | Balance ice-cream scoops, silly hats, and chicks on each twin's head. | `src/games/twin/SillyHatStackGame.tsx` |

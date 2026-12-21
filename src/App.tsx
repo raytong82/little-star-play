@@ -23,6 +23,7 @@ import {
   SessionSoundCard,
   clearPersistedSessionSoundCards,
   createSessionSoundCard,
+  importSoundCardsBundle,
   loadPersistedSoundCards,
   removePersistedSessionSoundCard,
   revokeSessionSoundCardUrls,
@@ -31,7 +32,7 @@ import { clearAllPhotos } from './storage/photoDb';
 import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
 import { clearAllCustomSongVoices } from './storage/songVoiceDb';
 import { resetSeatFit } from './storage/seatFitStore';
-import { GAME_BY_ID, HomeCategory, SensorKind, getRequiredSensors } from './data/gameCatalog';
+import { GAME_BY_ID, HomeCategory } from './data/gameCatalog';
 import { DECORATE_THEME_BY_ID, DecorateThemeId, isValidDecorateThemeId } from './data/decorateThemes';
 import type { PhotoBoothDecorationOverlay } from './components/PhotoBoothModal';
 import { TopBar } from './components/TopBar';
@@ -40,7 +41,6 @@ import { AUTO_REPLAY_KEY } from './components/RoundCompleteOverlay';
 import { MultiTouchLayer } from './components/MultiTouchLayer';
 import { ParentGateModal } from './components/ParentGateModal';
 import { ParentSettingsModal } from './components/ParentSettingsModal';
-import { SensorPermissionModal } from './components/SensorPermissionModal';
 import { GameErrorBoundary } from './components/GameErrorBoundary';
 import { MascotSvg } from './components/Mascots';
 import { PhotoAlbumModal } from './pages/PhotoAlbumModal';
@@ -207,32 +207,6 @@ const TalkPlaceGame = lazy(() =>
   import('./games/TalkPlaceGame').then((m) => ({ default: m.TalkPlaceGame })),
 );
 
-const SENSOR_ACK_KEY = 'little_star_sensor_ack_v1';
-
-function readAckSensors(): Set<SensorKind> {
-  if (typeof window === 'undefined') return new Set();
-  try {
-    const raw = window.sessionStorage.getItem(SENSOR_ACK_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((s): s is SensorKind => s === 'camera' || s === 'mic'));
-  } catch {
-    return new Set();
-  }
-}
-
-function saveAckSensors(sensors: SensorKind[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const existing = readAckSensors();
-    sensors.forEach((s) => existing.add(s));
-    window.sessionStorage.setItem(SENSOR_ACK_KEY, JSON.stringify(Array.from(existing)));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 interface ModeOption {
   id: string;
   emoji: string;
@@ -373,11 +347,6 @@ const AppShell: React.FC = () => {
   const [voiceStudioOpen, setVoiceStudioOpen] = useState(false);
   const [singVoiceStudioOpen, setSingVoiceStudioOpen] = useState(false);
   const [albumRefreshKey, setAlbumRefreshKey] = useState(0);
-  const [pendingSensorLaunch, setPendingSensorLaunch] = useState<{
-    game: GameId;
-    mode: string;
-    sensors: SensorKind[];
-  } | null>(null);
 
   const { arOpacityPct, setArOpacityPct, resetArOpacityPct } = useArOpacity();
   const compactLandscape = useIsCompactLandscape();
@@ -463,13 +432,6 @@ const AppShell: React.FC = () => {
   const handleSelectGame = useCallback(
     (game: GameId, initialMode?: string) => {
       const resolvedMode = initialMode ?? GAME_MODE_OPTIONS[game]?.defaultMode ?? '';
-      const sensors = getRequiredSensors(game, resolvedMode);
-      const acked = readAckSensors();
-      const hasUnacked = sensors.some((s) => !acked.has(s));
-      if (hasUnacked) {
-        setPendingSensorLaunch({ game, mode: resolvedMode, sensors });
-        return;
-      }
       launchGameNow(game, resolvedMode);
     },
     [launchGameNow],
@@ -541,6 +503,23 @@ const AppShell: React.FC = () => {
     setSoundCards((prev) => [...prev, newCard]);
   };
 
+  const handleImportSoundCards = async (
+    file: File,
+  ): Promise<{ addedCount: number; skippedCount: number }> => {
+    const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
+    const existingIds = new Set(soundCards.map((c) => c.id));
+    const { added, skipped } = await importSoundCardsBundle(rawText, existingIds);
+    if (added.length > 0) {
+      added.forEach((c) => deletedSoundCardIdsRef.current.delete(c.id));
+      setSoundCards((prev) => {
+        const prevIds = new Set(prev.map((c) => c.id));
+        const uniqueAdded = added.filter((c) => !prevIds.has(c.id));
+        return uniqueAdded.length > 0 ? [...prev, ...uniqueAdded] : prev;
+      });
+    }
+    return { addedCount: added.length, skippedCount: skipped };
+  };
+
   const handleDeleteSoundCard = (id: string) => {
     deletedSoundCardIdsRef.current.add(id);
     setSoundCards((prev) => {
@@ -566,7 +545,6 @@ const AppShell: React.FC = () => {
       window.sessionStorage.removeItem(AUTO_REPLAY_KEY);
       window.localStorage.removeItem(HOME_TAB_KEY);
       window.sessionStorage.removeItem(HOME_TAB_KEY);
-      window.sessionStorage.removeItem(SENSOR_ACK_KEY);
     } catch {
       // ignore storage errors
     }
@@ -637,13 +615,6 @@ const AppShell: React.FC = () => {
               stopVoice();
               stopAnimalAudio();
               setCurrentPrompt(null);
-
-              const sensors = getRequiredSensors(activeGame, opt.id);
-              const acked = readAckSensors();
-              if (sensors.some((s) => !acked.has(s))) {
-                setPendingSensorLaunch({ game: activeGame, mode: opt.id, sensors });
-                return;
-              }
               setGameMode(opt.id);
             }}
             className={`px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg font-black text-[11px] sm:text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
@@ -667,8 +638,6 @@ const AppShell: React.FC = () => {
     parentGateOpen ||
     voiceStudioOpen ||
     singVoiceStudioOpen;
-
-  const pendingGameDef = pendingSensorLaunch ? GAME_BY_ID[pendingSensorLaunch.game] : undefined;
 
   const topBarTitle =
     activeGame === 'decorate'
@@ -845,6 +814,7 @@ const AppShell: React.FC = () => {
                 cards={soundCards}
                 paused={isAnyOverlayOpen}
                 onAddSoundCard={handleAddSoundCard}
+                onImportSoundCards={handleImportSoundCards}
                 onDeleteSoundCard={handleDeleteSoundCard}
                 onGoHome={handleConfirmGoHome}
               />
@@ -1176,28 +1146,6 @@ const AppShell: React.FC = () => {
         onConfirmLeave={handleConfirmGoHome}
       />
 
-      <SensorPermissionModal
-        open={pendingSensorLaunch !== null}
-        gameTitle={pendingGameDef ? tUi(pendingGameDef.titleKey, lang) : ''}
-        gameEmoji={pendingGameDef?.emoji ?? '📷'}
-        sensors={pendingSensorLaunch?.sensors ?? []}
-        onProceed={() => {
-          if (!pendingSensorLaunch) return;
-          const { game, mode, sensors } = pendingSensorLaunch;
-          saveAckSensors(sensors);
-          setPendingSensorLaunch(null);
-          launchGameNow(game, mode);
-        }}
-        onSwitchToTouch={() => {
-          setPendingSensorLaunch(null);
-          if (activeGame !== null) {
-            handleConfirmGoHome();
-          }
-          handleSelectHomeTab('touch');
-        }}
-        onCancel={() => setPendingSensorLaunch(null)}
-      />
-
       <ParentGateModal
         open={parentGateOpen}
         onUnlock={() => {
@@ -1259,6 +1207,7 @@ const AppShell: React.FC = () => {
         onChangeDecorateOrnamentCount={handleChangeDecorateOrnamentCount}
         onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
+        onImportSoundCards={handleImportSoundCards}
         onDeleteSoundCard={handleDeleteSoundCard}
         onOpenVoiceStudio={() => setVoiceStudioOpen(true)}
         onOpenSingVoiceStudio={() => setSingVoiceStudioOpen(true)}

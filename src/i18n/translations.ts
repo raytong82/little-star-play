@@ -1208,6 +1208,28 @@ export const UI_TEXT = {
   selfieDecorFrameLabel: { yue: '我哋嘅作品相框', en: 'Our Creation Frame' },
   tapStickerToRemove: { yue: '點相片上嘅貼紙就可以拎走！', en: 'Tap any sticker on the photo to remove it!' },
   removeSticker: { yue: '拎走貼紙', en: 'Remove sticker' },
+  cameraSitePermissionTip: {
+    yue: '相機同咪高峰權限屬於整個網站。如果 Safari 或 Chrome 每次都再問，可以喺瀏覽器網站設定將相機改為「允許」。',
+    en: 'Camera & mic permissions apply to the whole site. If Safari or Chrome asks again on reload, set Camera to "Allow" in your browser Website Settings.',
+  },
+  soundCardTransferTitle: { yue: '跨裝置匯出 / 匯入卡片', en: 'Transfer Cards Between Devices' },
+  soundCardExportBtn: { yue: '匯出單一檔案', en: 'Export Single File' },
+  soundCardImportBtn: { yue: '匯入檔案', en: 'Import File' },
+  soundCardTransferNote: {
+    yue: '所有卡片（相片＋聲音）會打包成單一個 JSON 檔案，方便傳去另一部手機或 iPad；匯入會自動保留現有卡片並跳過重複。',
+    en: 'Packs all cards (photos + audio) into one JSON file for easy transfer to another phone or iPad. Importing merges with existing cards and skips duplicates.',
+  },
+  soundCardExported: { yue: '已匯出聲音卡片檔案！', en: 'Sound cards file exported!' },
+  soundCardExportWebmTip: {
+    yue: '提示：部分錄音為 WebM 格式，較舊版 iPhone/iPad 建議用 iOS 錄製或上載 M4A/MP3。',
+    en: 'Tip: Some recordings use WebM; for older iOS devices (<17.4), M4A/MP3 audio plays most reliably.',
+  },
+  soundCardImported: { yue: '已成功匯入聲音卡片！', en: 'Sound cards imported!' },
+  soundCardImportAllDupes: { yue: '檔案內嘅卡片已經全部存在。', en: 'All cards in this file already exist.' },
+  soundCardImportError: {
+    yue: '匯入失敗，請選擇有效嘅聲音卡片 JSON 檔案。',
+    en: 'Import failed. Please choose a valid Sound Cards JSON file.',
+  },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
 } as const;
 

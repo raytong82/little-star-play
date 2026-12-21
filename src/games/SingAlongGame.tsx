@@ -25,7 +25,7 @@ import { MascotSvg, MascotMood } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { SingVoiceRecorderModal } from '../components/SingVoiceRecorderModal';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
-import { playRandomPraise, stopVoice } from '../audio/audioManager';
+import { playRandomPraise, playVoice, stopVoice } from '../audio/audioManager';
 import {
   playMergedPhraseGuide,
   stopAllMelody,
@@ -619,6 +619,13 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       }
 
       setActiveSyllable(-1);
+      setPhase('listening');
+
+      // Spoken "Your turn to sing!" / "到你唱喇！" cue BEFORE mic capture so speaker echo won't trigger mic
+      await playVoice('sing_your_turn', langRef.current);
+      if (!mountedRef.current || runTokenRef.current !== token || pausedRef.current) {
+        return;
+      }
 
       // 300ms post-playback cooldown prevents speaker echo from self-triggering the mic
       phaseTimerRef.current = window.setTimeout(() => {

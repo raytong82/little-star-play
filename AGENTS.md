@@ -13,6 +13,16 @@ At the end of every coding or content task in this repository:
 
 ---
 
+# Request Review & Confirmation Rule
+
+Before implementing any user request:
+
+1. **Review Critically First**: Check the request against the current codebase, toddler UX (ages 2–4), and browser/mobile platform constraints (e.g., iOS Safari permission rules, audio codec compatibility, speaker echo).
+2. **Flag Unsuitable or Unclear Items**: If anything is ambiguous, conflicts with browser specs, or has notable UX trade-offs, explain the trade-off clearly, propose concrete suggestions, and ask the user to confirm before editing.
+3. **Keep Docs in Sync**: Update `README.md`, `docs/ARCHITECTURE.md`, `docs/GAMES.md`, and `AGENTS.md` whenever behavior, permissions, features, or workflows change.
+
+---
+
 # AI-Assisted Development Reference
 
 ## Key Entry Docs
@@ -24,11 +34,13 @@ At the end of every coding or content task in this repository:
 1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **36** catalog games).
 2. **`touch` Category Purity**: Every game in `categories: ['touch']` must have `sensors: []`.
 3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 36 SVGs mount simultaneously on the `All` tab.
-4. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward.
-5. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.
-6. **React StrictMode Safety**: Never trigger audio (`playPop`), storage writes, or other side effects inside React `setState` updater callbacks.
-7. **100% On-Device Privacy**: Never upload camera frames, microphone audio, photos, or child data to any server. All persistence stays in `localStorage`, `sessionStorage`, or `IndexedDB`.
-8. **Single Accessible Close Button in `ParentSettingsModal`**: Keep only one button named `tUi('close', lang)` (the sticky footer button) so automated tests querying `getByRole('button', { name: '關閉' })` remain unambiguous.
+4. **No Extra In-App Camera/Mic Warning Modal**: Launch camera/mic games directly without an extra app-level confirmation popup (relying on the browser's whole-site permission + Parent Settings → Data & Info tip for iOS Safari).
+5. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward.
+6. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.
+7. **Echo-Safe Audio Cues**: In `SingAlongGame`, await `playVoice('sing_your_turn', ...)` and wait the post-playback cooldown before starting mic capture so speaker output never self-triggers the mic.
+8. **React StrictMode Safety**: Never trigger audio (`playPop`), storage writes, or other side effects inside React `setState` updater callbacks.
+9. **100% On-Device Privacy**: Never upload camera frames, microphone audio, photos, or child data to any server. All persistence stays in `localStorage`, `sessionStorage`, or `IndexedDB` (user-initiated single-file JSON export/import for Sound Cards stays strictly local).
+10. **Single Accessible Close Button in `ParentSettingsModal`**: Keep only one button named `tUi('close', lang)` (the sticky footer button) so automated tests querying `getByRole('button', { name: '關閉' })` remain unambiguous.
 
 ## Common Development Recipes
 

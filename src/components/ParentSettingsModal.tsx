@@ -97,6 +97,7 @@ interface ParentSettingsModalProps {
   onToggleDecorateTheme: (themeId: DecorateThemeId) => void;
   onChangeDecorateOrnamentCount: (count: number) => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
+  onImportSoundCards?: (file: File) => Promise<{ addedCount: number; skippedCount: number }>;
   onDeleteSoundCard: (id: string) => void;
   onOpenVoiceStudio: () => void;
   onOpenSingVoiceStudio?: () => void;
@@ -133,6 +134,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onToggleDecorateTheme,
   onChangeDecorateOrnamentCount,
   onAddSoundCard,
+  onImportSoundCards,
   onDeleteSoundCard,
   onOpenVoiceStudio,
   onOpenSingVoiceStudio,
@@ -911,6 +913,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           active={open && activeTab === 'audio'}
           soundCards={soundCards}
           onAddSoundCard={onAddSoundCard}
+          onImportSoundCards={onImportSoundCards}
           onDeleteSoundCard={onDeleteSoundCard}
           embedded={true}
         />
@@ -926,6 +929,12 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
               </div>
               <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
                 {tUi('privacyNote', lang)}
+              </p>
+              <p
+                data-testid="camera-site-permission-tip"
+                className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-900 font-semibold leading-relaxed"
+              >
+                {tUi('cameraSitePermissionTip', lang)}
               </p>
               <div
                 data-testid="build-deploy-time"
