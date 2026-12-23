@@ -33,16 +33,16 @@ const SENSITIVITY_PRESETS: Record<
   MicSensitivity,
   { baseFloor: number; span: number; labelKey: 'micSensHigh' | 'micSensMed' | 'micSensLow' }
 > = {
-  high: { baseFloor: 0.0035, span: 0.024, labelKey: 'micSensHigh' },
-  medium: { baseFloor: 0.007, span: 0.042, labelKey: 'micSensMed' },
-  low: { baseFloor: 0.014, span: 0.07, labelKey: 'micSensLow' },
+  high: { baseFloor: 0.0028, span: 0.019, labelKey: 'micSensHigh' },
+  medium: { baseFloor: 0.0055, span: 0.034, labelKey: 'micSensMed' },
+  low: { baseFloor: 0.012, span: 0.06, labelKey: 'micSensLow' },
 };
 
-const SCENE_THRESHOLDS: Record<BlowSceneId, number> = {
-  candles: 0.18,
-  pinwheel: 0.12,
-  balloon: 0.12,
-  roar: 0.24,
+export const SCENE_THRESHOLDS: Record<BlowSceneId, number> = {
+  candles: 0.11,
+  pinwheel: 0.08,
+  balloon: 0.08,
+  roar: 0.14,
 };
 
 const CANDLE_COUNT = 5;
@@ -426,7 +426,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         } else if (nextLevel > threshold && candlesOutRef.current < CANDLE_COUNT) {
           const nextOut = candlesOutRef.current + 1;
           candlesOutRef.current = nextOut;
-          candleCooldownRef.current = 460;
+          candleCooldownRef.current = 360;
           setCandlesOut(nextOut);
           if (!isAudioMuted()) {
             playCandleBlowOut(nextOut);
@@ -437,9 +437,9 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         }
       } else if (curScene === 'pinwheel') {
         if (nextLevel > threshold) {
-          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.13);
         } else {
-          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.01);
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.004);
         }
         setWindProgress(Math.round(progressRef.current));
         if (progressRef.current >= 100) {
@@ -447,9 +447,9 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         }
       } else if (curScene === 'balloon') {
         if (nextLevel > threshold) {
-          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.075);
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.13);
         } else {
-          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.008);
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.003);
         }
         setBalloonProgress(Math.round(progressRef.current));
         if (progressRef.current >= 100) {
@@ -457,9 +457,9 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         }
       } else if (curScene === 'roar') {
         if (nextLevel > threshold) {
-          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.09);
+          progressRef.current = Math.min(100, progressRef.current + nextLevel * dtMs * 0.16);
         } else {
-          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.025);
+          progressRef.current = Math.max(0, progressRef.current - dtMs * 0.008);
         }
         setRoarProgress(Math.round(progressRef.current));
         if (progressRef.current >= 100) {
@@ -542,6 +542,38 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
             <g>
               <circle cx="130" cy="115" r="106" fill="#fef08a" opacity="0.45" />
               <circle cx="130" cy="115" r="88" fill="#dcfce7" opacity="0.72" />
+            </g>
+          )}
+
+          {/* Rushing wind-gust curves & sparkles when blowing */}
+          {level > 0.08 && !sceneCelebrated && (
+            <g opacity={Math.min(0.95, 0.35 + level * 0.65)}>
+              <path
+                d={`M12 68 Q${48 + level * 18} 54 ${86 + level * 30} 68`}
+                fill="none"
+                stroke="#7dd3fc"
+                strokeWidth={3 + level * 2.5}
+                strokeLinecap="round"
+                strokeDasharray="14 8"
+              />
+              <path
+                d={`M6 88 Q${54 + level * 22} 76 ${102 + level * 28} 88`}
+                fill="none"
+                stroke="#e0f2fe"
+                strokeWidth={2.5 + level * 2}
+                strokeLinecap="round"
+                strokeDasharray="12 7"
+              />
+              <path
+                d={`M20 50 Q${52 + level * 16} 40 ${82 + level * 20} 50`}
+                fill="none"
+                stroke="#bae6fd"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <circle cx={68 + level * 32} cy="60" r={3 + level * 2.5} fill="#fef08a" />
+              <circle cx={96 + level * 38} cy="78" r={2.5 + level * 2} fill="#7dd3fc" />
+              <circle cx={128 + level * 34} cy="54" r={2 + level * 2} fill="#fde047" />
             </g>
           )}
 
@@ -683,11 +715,29 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         >
           {/* Stick */}
           <rect x="114" y="108" width="12" height="118" rx="6" fill="#d97706" stroke="#78350f" strokeWidth="3.5" />
-          {/* Floating dandelion wishes */}
-          {level > 0.15 && (
-            <g opacity="0.85">
-              <circle cx="190" cy={72 - level * 20} r="5" fill="#ffffff" stroke="#38bdf8" strokeWidth="2" />
-              <circle cx="48" cy={88 - level * 28} r="4.5" fill="#fef08a" stroke="#f59e0b" strokeWidth="2" />
+          {/* Swirling wind streams & floating dandelion wishes */}
+          {level > 0.08 && (
+            <g opacity={Math.min(0.95, 0.4 + level * 0.6)}>
+              <path
+                d={`M18 100 Q60 ${74 - level * 14} 102 98`}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth={3 + level * 2}
+                strokeLinecap="round"
+                strokeDasharray="12 6"
+              />
+              <path
+                d={`M136 112 Q180 ${136 + level * 12} 222 104`}
+                fill="none"
+                stroke="#f472b6"
+                strokeWidth={2.5 + level * 2}
+                strokeLinecap="round"
+                strokeDasharray="10 6"
+              />
+              <circle cx="190" cy={72 - level * 24} r={4.5 + level * 2} fill="#ffffff" stroke="#38bdf8" strokeWidth="2" />
+              <circle cx="48" cy={88 - level * 32} r={4 + level * 2.5} fill="#fef08a" stroke="#f59e0b" strokeWidth="2" />
+              <circle cx="206" cy={52 - level * 18} r={3.5 + level * 1.5} fill="#a78bfa" />
+              <circle cx="38" cy={52 - level * 16} r={3.5 + level * 1.5} fill="#4ade80" />
             </g>
           )}
           {/* Spinning pinwheel blades */}
@@ -716,6 +766,30 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           viewBox="0 0 240 240"
           style={{ width: 'min(95cqw, 92cqh, 280px)', height: 'min(95cqw, 92cqh, 260px)' }}
         >
+          <defs>
+            <radialGradient id="balloonBoostGlow" cx="50%" cy="45%" r="50%">
+              <stop offset="0%" stopColor="#fde047" stopOpacity="0.65" />
+              <stop offset="55%" stopColor="#f472b6" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#f472b6" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {level > 0.08 && (
+            <g opacity={Math.min(1, 0.35 + level * 0.65)}>
+              <circle cx="120" cy="108" r={72 + level * 36} fill="url(#balloonBoostGlow)" />
+              <path
+                d={`M120 228 Q${114 - level * 8} 204 120 178`}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth={3 + level * 2}
+                strokeLinecap="round"
+                strokeDasharray="8 6"
+              />
+              <circle cx="52" cy={112 - level * 24} r={3.5 + level * 2} fill="#fde047" />
+              <circle cx="188" cy={104 - level * 28} r={3.5 + level * 2} fill="#7dd3fc" />
+              <circle cx="72" cy={56 - level * 18} r={3 + level * 1.5} fill="#f9a8d4" />
+              <circle cx="168" cy={60 - level * 20} r={3 + level * 1.5} fill="#fde047" />
+            </g>
+          )}
           <g transform={`translate(0, ${liftY}) translate(120 120) scale(${scale}) translate(-120 -120)`}>
             <path d="M120 176 Q110 202 124 226" fill="none" stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
             <polygon points="112,176 128,176 120,164" fill="#db2777" />
@@ -736,12 +810,17 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
         viewBox="0 0 240 220"
         style={{ width: 'min(95cqw, 92cqh, 280px)', height: 'min(95cqw, 92cqh, 250px)' }}
       >
-        {/* Expanding sound waves when roaring */}
-        {level > 0.25 && (
-          <>
-            <circle cx="120" cy="110" r={72 + level * 26} fill="none" stroke="#fb923c" strokeWidth="4" opacity="0.65" />
-            <circle cx="120" cy="110" r={86 + level * 32} fill="none" stroke="#facc15" strokeWidth="3.5" opacity="0.5" />
-          </>
+        {/* Multi-ring fiery sound waves & sparks when roaring */}
+        {level > 0.12 && (
+          <g opacity={Math.min(1, 0.4 + level * 0.6)}>
+            <circle cx="120" cy="110" r={68 + level * 22} fill="none" stroke="#ef4444" strokeWidth={4 + level * 2} opacity="0.72" />
+            <circle cx="120" cy="110" r={82 + level * 28} fill="none" stroke="#fb923c" strokeWidth="4" opacity="0.65" />
+            <circle cx="120" cy="110" r={96 + level * 34} fill="none" stroke="#facc15" strokeWidth="3.5" opacity="0.55" />
+            <circle cx={42 - level * 14} cy="72" r={4 + level * 2.5} fill="#fb923c" />
+            <circle cx={198 + level * 14} cy="72" r={4 + level * 2.5} fill="#facc15" />
+            <circle cx={38 - level * 12} cy="152" r={3.5 + level * 2} fill="#ef4444" />
+            <circle cx={202 + level * 12} cy="152" r={3.5 + level * 2} fill="#fb923c" />
+          </g>
         )}
         <g transform={`translate(120 110) scale(${roarScale}) translate(-120 -110)`}>
           {/* Cute lion mane */}
@@ -754,7 +833,7 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           <circle cx="102" cy="102" r="6" fill="#1e293b" />
           <circle cx="138" cy="102" r="6" fill="#1e293b" />
           <polygon points="112,114 128,114 120,122" fill="#9a3412" />
-          {level > 0.28 || sceneCelebrated ? (
+          {level > 0.16 || sceneCelebrated ? (
             <ellipse cx="120" cy="136" rx="16" ry="15" fill="#fb7185" stroke="#1e293b" strokeWidth="3.5" />
           ) : (
             <path d="M106 132 Q120 142 134 132" fill="none" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" />
@@ -870,16 +949,18 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-lg">🐭</span>
             <div
-              className={`relative flex-1 h-4 rounded-full border-2 overflow-hidden p-0.5 transition-colors duration-500 ${
-                candlesDimmed
-                  ? 'bg-slate-800/80 border-indigo-700'
-                  : 'bg-slate-100 border-slate-200'
+              className={`relative flex-1 h-4 rounded-full border-2 overflow-hidden p-0.5 transition-all duration-150 ${
+                level > SCENE_THRESHOLDS[scene]
+                  ? 'bg-amber-50 border-orange-400 shadow-[0_0_12px_rgba(251,146,60,0.65)]'
+                  : candlesDimmed
+                    ? 'bg-slate-800/80 border-indigo-700'
+                    : 'bg-slate-100 border-slate-200'
               }`}
             >
               <div
                 className={`h-full rounded-full transition-all duration-75 ${
                   level > SCENE_THRESHOLDS[scene]
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                    ? 'bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500'
                     : 'bg-sky-400'
                 }`}
                 style={{ width: `${Math.round(level * 100)}%` }}
@@ -892,18 +973,30 @@ export const MagicBlowGame: React.FC<MagicBlowGameProps> = ({
                 style={{ left: `${Math.round(SCENE_THRESHOLDS[scene] * 100)}%` }}
               />
             </div>
-            <span className="text-lg">🦁</span>
+            <span
+              className={`text-lg transition-transform duration-150 ${
+                level > SCENE_THRESHOLDS[scene] ? 'scale-125 animate-pulse' : ''
+              }`}
+            >
+              {level > SCENE_THRESHOLDS[scene] ? (scene === 'roar' ? '🔥' : '💨') : '🦁'}
+            </span>
           </div>
 
           <div
-            className={`w-full h-4 rounded-full border-2 overflow-hidden p-0.5 transition-colors duration-500 ${
-              candlesDimmed
-                ? 'bg-indigo-900/70 border-indigo-700'
-                : 'bg-emerald-50 border-emerald-200'
+            className={`w-full h-4 rounded-full border-2 overflow-hidden p-0.5 transition-all duration-150 ${
+              level > SCENE_THRESHOLDS[scene]
+                ? 'border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.55)] bg-amber-50/70'
+                : candlesDimmed
+                  ? 'bg-indigo-900/70 border-indigo-700'
+                  : 'bg-emerald-50 border-emerald-200'
             }`}
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-100"
+              className={`h-full rounded-full transition-all duration-100 ${
+                level > SCENE_THRESHOLDS[scene]
+                  ? 'bg-gradient-to-r from-emerald-400 via-yellow-400 to-orange-400'
+                  : 'bg-gradient-to-r from-emerald-400 to-teal-500'
+              }`}
               style={{ width: `${sceneCelebrated ? 100 : scenePct}%` }}
             />
           </div>

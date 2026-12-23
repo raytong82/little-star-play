@@ -28,7 +28,7 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(badge.textContent).toBe(String(expectedCount));
     }
     expect(screen.getByTestId('game-card-decorate').textContent).toContain('裝飾聖誕樹');
-    expect(screen.getByTestId('sensor-legend')).toBeTruthy();
+    expect(screen.queryByTestId('sensor-legend')).toBeNull();
     expect(screen.getByTestId('quick-picks-shelf')).toBeTruthy();
     expect(screen.getByTestId('shared-goal-bar')).toBeTruthy();
   });

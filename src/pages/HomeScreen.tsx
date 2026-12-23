@@ -464,17 +464,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             })}
           </div>
 
-          {/* 1-Line Sensor & Mode Legend */}
-          <div
-            data-testid="sensor-legend"
-            className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 rounded-xl bg-white/75 border border-sky-200 px-3 py-1 text-[11px] sm:text-xs font-extrabold text-sky-900"
-          >
-            <span>👆 {tUi('legendTouch', lang)}</span>
-            <span>📷 {tUi('legendCamera', lang)}</span>
-            <span>🎤 {tUi('legendMic', lang)}</span>
-            <span>👥 {tUi('legend2P', lang)}</span>
-            <span>👭 {tUi('legendTurn', lang)}</span>
-          </div>
         </div>
 
         {/* Educational Game Cards Grid */}

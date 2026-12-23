@@ -59,6 +59,17 @@ const DIFFICULTIES: { id: SingDifficulty; emoji: string; labelKey: UiTextKey }[]
 
 const WAVE_BAR_HEIGHTS = [0.45, 0.72, 1.0, 0.85, 0.95, 0.65, 0.45];
 
+export function shouldTriggerVoiceBargeIn(
+  rms: number,
+  baselineRms: number,
+  sustainedMs: number,
+  elapsedMs: number,
+): boolean {
+  if (elapsedMs < 250 || sustainedMs < 260) return false;
+  const threshold = Math.max(0.042, baselineRms * 2.2);
+  return rms > threshold;
+}
+
 export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   mascot,
   paused,
@@ -77,6 +88,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   const [selectedSong, setSelectedSong] = useState<KidsSong | null>(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [phase, setPhase] = useState<StagePhase>('demo');
+  const [cuePlaying, setCuePlaying] = useState(false);
   const [difficulty, setDifficulty] = useState<SingDifficulty>(initialPrefs.singDifficulty);
   const [tempoScale, setTempoScale] = useState<0.85 | 1.0>(initialPrefs.singTempoScale);
   const [voiceGuide, setVoiceGuide] = useState<boolean>(initialPrefs.singVoiceGuide);
@@ -121,6 +133,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
 
   const runTokenRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const bargeInRafRef = useRef<number | null>(null);
   const phaseTimerRef = useRef<number | null>(null);
   const stopAsrRef = useRef<(() => void) | null>(null);
   const transcriptRef = useRef('');
@@ -147,6 +160,10 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    if (bargeInRafRef.current !== null) {
+      window.cancelAnimationFrame(bargeInRafRef.current);
+      bargeInRafRef.current = null;
+    }
     if (phaseTimerRef.current !== null) {
       window.clearTimeout(phaseTimerRef.current);
       phaseTimerRef.current = null;
@@ -156,6 +173,9 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       stopAsrRef.current = null;
     }
     manualEvaluateRef.current = null;
+    if (mountedRef.current) {
+      setCuePlaying(false);
+    }
   }, []);
 
   // Intro prompt & load custom phrase key badges
@@ -226,7 +246,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       try {
         return await navigator.mediaDevices.getUserMedia({
           audio: {
-            echoCancellation: false,
+            echoCancellation: true,
             noiseSuppression: false,
             autoGainControl: false,
           },
@@ -376,9 +396,17 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
   );
 
   const startListening = useCallback(
-    (song: KidsSong, phrase: SongPhrase, pIdx: number, token: number, togetherMode: boolean) => {
+    (
+      song: KidsSong,
+      phrase: SongPhrase,
+      pIdx: number,
+      token: number,
+      togetherMode: boolean,
+      options?: { preSeededMs?: number; skipCalibration?: boolean; initialAmbientFloor?: number },
+    ) => {
       if (!mountedRef.current || runTokenRef.current !== token || pausedRef.current) return;
 
+      setCuePlaying(false);
       setPhase(togetherMode ? 'sing_together' : 'listening');
       setMicLevel(0);
       setLiveVoicedPct(0);
@@ -443,18 +471,29 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       let lastFrameAt = startedAt;
       let calibSum = 0;
       let calibCount = 0;
-      let ambientFloor = 0.006;
+      const skipCalibration = Boolean(options?.skipCalibration);
+      let ambientFloor =
+        options?.initialAmbientFloor !== undefined
+          ? Math.min(0.035, Math.max(0.004, options.initialAmbientFloor * 1.35))
+          : 0.006;
 
-      let voicedTimeMs = 0;
-      let detectedSyllables = 0;
-      let inSyllable = false;
-      let lastSyllableAt = 0;
-      let lastVoiceAt = 0;
-      let hasSpoken = false;
-      let peakLevel = 0;
+      const preSeededMs = Math.max(0, options?.preSeededMs ?? 0);
+      let voicedTimeMs = preSeededMs;
+      let detectedSyllables = preSeededMs > 0 ? 1 : 0;
+      let inSyllable = preSeededMs > 0;
+      let lastSyllableAt = preSeededMs > 0 ? startedAt : 0;
+      let lastVoiceAt = preSeededMs > 0 ? startedAt : 0;
+      let hasSpoken = preSeededMs > 0;
+      let peakLevel = preSeededMs > 0 ? 0.35 : 0;
       let lastPitchAt = 0;
       const pitchSamplesHz: number[] = [];
       let evaluated = false;
+
+      if (preSeededMs > 0) {
+        setLiveVoicedPct(
+          Math.min(100, Math.round((preSeededMs / Math.max(500, expectedMs * 0.65)) * 100)),
+        );
+      }
 
       const finishAndScore = () => {
         if (evaluated || runTokenRef.current !== token) return;
@@ -512,7 +551,7 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
         const rms = Math.sqrt(sq / buf.length);
 
         const elapsed = now - startedAt;
-        if (elapsed < 220) {
+        if (!skipCalibration && elapsed < 220) {
           calibSum += rms;
           calibCount++;
           ambientFloor = Math.min(0.035, Math.max(0.004, (calibSum / calibCount) * 1.45));
@@ -574,6 +613,21 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
     [handleRetryFlow, handleSuccessAdvance],
   );
 
+  const startSingingImmediately = useCallback(
+    (
+      song: KidsSong,
+      phrase: SongPhrase,
+      pIdx: number,
+      options?: { preSeededMs?: number; skipCalibration?: boolean; initialAmbientFloor?: number },
+    ) => {
+      stopActivePhase();
+      if (!mountedRef.current || pausedRef.current) return;
+      const newToken = runTokenRef.current;
+      startListening(song, phrase, pIdx, newToken, false, options);
+    },
+    [startListening, stopActivePhase],
+  );
+
   const startPhrase = useCallback(
     async (song: KidsSong, pIdx: number, togetherMode: boolean) => {
       stopActivePhase();
@@ -594,11 +648,92 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       }
 
       setPhase('demo');
+      setCuePlaying(false);
       setActiveSyllable(-1);
       setFeedbackHint(null);
       setMicLevel(0);
       setLiveVoicedPct(0);
       setLiveTranscript('');
+
+      // AEC-backed voice barge-in monitor: lets kids start singing early during demo or cue
+      const analyser = analyserRef.current;
+      const ctx = audioCtxRef.current;
+      let bargeInTriggered = false;
+      const stopBargeIn = () => {
+        if (bargeInRafRef.current !== null) {
+          window.cancelAnimationFrame(bargeInRafRef.current);
+          bargeInRafRef.current = null;
+        }
+      };
+
+      if (analyser && ctx) {
+        const bargeBuf: Float32Array<ArrayBuffer> = new Float32Array(analyser.fftSize);
+        const monitorStartAt = performance.now();
+        let lastTickAt = monitorStartAt;
+        let baselineSum = 0;
+        let baselineCount = 0;
+        let baselineRms = 0.012;
+        let sustainedVoiceMs = 0;
+        let quietMs = 0;
+
+        const bargeTick = (now: number) => {
+          if (
+            bargeInTriggered ||
+            !mountedRef.current ||
+            runTokenRef.current !== token ||
+            pausedRef.current
+          ) {
+            return;
+          }
+
+          const dt = Math.min(80, Math.max(0, now - lastTickAt));
+          lastTickAt = now;
+          const elapsed = now - monitorStartAt;
+
+          analyser.getFloatTimeDomainData(bargeBuf);
+          let mean = 0;
+          for (let i = 0; i < bargeBuf.length; i++) mean += bargeBuf[i];
+          mean /= bargeBuf.length;
+          let sq = 0;
+          for (let i = 0; i < bargeBuf.length; i++) {
+            const v = bargeBuf[i] - mean;
+            sq += v * v;
+          }
+          const rms = Math.sqrt(sq / bargeBuf.length);
+
+          if (elapsed < 220) {
+            baselineSum += rms;
+            baselineCount++;
+            baselineRms = Math.min(0.03, Math.max(0.004, baselineSum / baselineCount));
+          } else {
+            const threshold = Math.max(0.042, baselineRms * 2.2);
+            if (rms > threshold) {
+              sustainedVoiceMs += dt;
+              quietMs = 0;
+            } else {
+              quietMs += dt;
+              if (quietMs > 80) {
+                sustainedVoiceMs = 0;
+              }
+            }
+
+            if (shouldTriggerVoiceBargeIn(rms, baselineRms, sustainedVoiceMs, elapsed)) {
+              bargeInTriggered = true;
+              stopBargeIn();
+              startSingingImmediately(song, phrase, pIdx, {
+                preSeededMs: 260,
+                skipCalibration: true,
+                initialAmbientFloor: baselineRms,
+              });
+              return;
+            }
+          }
+
+          bargeInRafRef.current = window.requestAnimationFrame(bargeTick);
+        };
+
+        bargeInRafRef.current = window.requestAnimationFrame(bargeTick);
+      }
 
       const { promise } = playMergedPhraseGuide(phrase, song.bpm, {
         lang: langRef.current,
@@ -614,26 +749,50 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
       });
 
       const finished = await promise;
-      if (!finished || !mountedRef.current || runTokenRef.current !== token || pausedRef.current) {
+      if (
+        bargeInTriggered ||
+        !finished ||
+        !mountedRef.current ||
+        runTokenRef.current !== token ||
+        pausedRef.current
+      ) {
+        stopBargeIn();
         return;
       }
 
       setActiveSyllable(-1);
       setPhase('listening');
+      setCuePlaying(true);
 
-      // Spoken "Your turn to sing!" / "到你唱喇！" cue BEFORE mic capture so speaker echo won't trigger mic
+      // Shortened spoken "Your turn to sing!" / "到你唱喇！" cue (interruptible via barge-in or button)
       await playVoice('sing_your_turn', langRef.current);
-      if (!mountedRef.current || runTokenRef.current !== token || pausedRef.current) {
+      if (
+        bargeInTriggered ||
+        !mountedRef.current ||
+        runTokenRef.current !== token ||
+        pausedRef.current
+      ) {
+        stopBargeIn();
         return;
       }
 
-      // 300ms post-playback cooldown prevents speaker echo from self-triggering the mic
+      setCuePlaying(false);
+
+      // Brief 180ms post-playback cooldown before full scoring loop begins
       phaseTimerRef.current = window.setTimeout(() => {
-        if (!mountedRef.current || runTokenRef.current !== token || pausedRef.current) return;
+        if (
+          bargeInTriggered ||
+          !mountedRef.current ||
+          runTokenRef.current !== token ||
+          pausedRef.current
+        ) {
+          return;
+        }
+        stopBargeIn();
         startListening(song, phrase, pIdx, token, false);
-      }, 300);
+      }, 180);
     },
-    [startListening, stopActivePhase],
+    [startListening, startSingingImmediately, stopActivePhase],
   );
 
   const startPhraseRef = useRef(startPhrase);
@@ -1178,7 +1337,22 @@ export const SingAlongGame: React.FC<SingAlongGameProps> = ({
           <span>{tUi('singTogetherBtn', lang)}</span>
         </button>
 
-        {isListeningPhase && micReady && !micError && (
+        {(phase === 'demo' || cuePlaying) && (
+          <button
+            type="button"
+            data-testid="sing-start-now-btn"
+            onClick={() => {
+              playPop(2);
+              startSingingImmediately(selectedSong, phrase, phraseIndex);
+            }}
+            className="kid-btn flex items-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-black text-sm sm:text-lg px-4 py-2.5 sm:py-3 border-4 border-pink-600 cursor-pointer shadow-md"
+          >
+            <Mic className="w-5 h-5" />
+            <span>{tUi('singStartNowBtn', lang)}</span>
+          </button>
+        )}
+
+        {isListeningPhase && !cuePlaying && micReady && !micError && (
           <button
             type="button"
             onClick={() => {

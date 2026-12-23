@@ -17,11 +17,17 @@ const playMergedPhraseGuideMock = vi.fn().mockImplementation(() => ({
   stop: vi.fn(),
 }));
 
-vi.mock('../audio/melodyPlayer', () => ({
-  playMergedPhraseGuide: (...args: unknown[]) => playMergedPhraseGuideMock(...args),
-  stopAllMelody: vi.fn(),
-  unlockMelodyAudio: vi.fn(),
-}));
+vi.mock('../audio/melodyPlayer', async () => {
+  const actual = await vi.importActual<typeof import('../audio/melodyPlayer')>(
+    '../audio/melodyPlayer',
+  );
+  return {
+    ...actual,
+    playMergedPhraseGuide: (...args: unknown[]) => playMergedPhraseGuideMock(...args),
+    stopAllMelody: vi.fn(),
+    unlockMelodyAudio: vi.fn(),
+  };
+});
 
 const playVoiceMock = vi.fn().mockResolvedValue(undefined);
 vi.mock('../audio/audioManager', async () => {
@@ -233,5 +239,142 @@ describe('SingAlong spoken cue & audioManager cancellation', () => {
     } finally {
       window.Audio = origAudio;
     }
+  });
+});
+
+describe('SingAlong sync, shortened cue, barge-in, and Blow & Shout tuning', () => {
+  beforeEach(() => {
+    playVoiceMock.mockReset().mockResolvedValue(undefined);
+    playMergedPhraseGuideMock.mockReset().mockImplementation(() => ({
+      promise: Promise.resolve(true),
+      stop: vi.fn(),
+    }));
+  });
+
+  it('computes synced playbackRate and beat spacing cleanly with [0.78, 1.28] clamping', async () => {
+    const { computeSyncedPlayback } = await import('../audio/melodyPlayer');
+
+    // Exact match
+    const exact = computeSyncedPlayback(4000, 4000, 8);
+    expect(exact.playbackRate).toBeCloseTo(1, 3);
+    expect(exact.effectiveDurationMs).toBeCloseTo(4000, 1);
+    expect(exact.effectiveMsPerBeat).toBeCloseTo(500, 1);
+
+    // Slightly slower audio speeds up smoothly
+    const faster = computeSyncedPlayback(4800, 4000, 8);
+    expect(faster.playbackRate).toBeCloseTo(1.2, 3);
+    expect(faster.effectiveDurationMs).toBeCloseTo(faster.effectiveMsPerBeat * 8, 2);
+
+    // Very slow audio clamps at 1.28 and stretches accompaniment duration to match
+    const clampHigh = computeSyncedPlayback(8000, 4000, 8);
+    expect(clampHigh.playbackRate).toBe(1.28);
+    expect(clampHigh.effectiveDurationMs).toBeCloseTo(8000 / 1.28, 1);
+    expect(clampHigh.effectiveMsPerBeat).toBeCloseTo(clampHigh.effectiveDurationMs / 8, 2);
+
+    // Very fast audio clamps at 0.78 and speeds accompaniment slightly to match
+    const clampLow = computeSyncedPlayback(2000, 4000, 8);
+    expect(clampLow.playbackRate).toBe(0.78);
+    expect(clampLow.effectiveDurationMs).toBeCloseTo(2000 / 0.78, 1);
+    expect(clampLow.effectiveMsPerBeat).toBeCloseTo(clampLow.effectiveDurationMs / 8, 2);
+
+    // Invalid duration falls back safely
+    const fallback = computeSyncedPlayback(Number.NaN, 3600, 6);
+    expect(fallback.playbackRate).toBe(1);
+    expect(fallback.effectiveDurationMs).toBe(3600);
+    expect(fallback.effectiveMsPerBeat).toBeCloseTo(600, 1);
+  });
+
+  it('shortens Cantonese sing_your_turn cue to 到你唱喇！', async () => {
+    const { VOICE_CLIPS } = await import('../i18n/translations');
+    expect(VOICE_CLIPS.sing_your_turn.yue).toBe('到你唱喇！');
+  });
+
+  it('guards voice barge-in with arming delay, threshold, and sustained duration', async () => {
+    const { shouldTriggerVoiceBargeIn } = await import('../games/SingAlongGame');
+
+    // Too early (arming window)
+    expect(shouldTriggerVoiceBargeIn(0.12, 0.01, 400, 150)).toBe(false);
+    // Too brief (cough/bump)
+    expect(shouldTriggerVoiceBargeIn(0.12, 0.01, 180, 500)).toBe(false);
+    // Too quiet (below threshold)
+    expect(shouldTriggerVoiceBargeIn(0.03, 0.01, 350, 500)).toBe(false);
+    // High baseline raises dynamic threshold
+    expect(shouldTriggerVoiceBargeIn(0.055, 0.03, 350, 500)).toBe(false);
+    // Clear sustained early singing triggers barge-in
+    expect(shouldTriggerVoiceBargeIn(0.08, 0.015, 280, 500)).toBe(true);
+  });
+
+  it('skips demo immediately on 1-tap Sing Now without waiting for sing_your_turn cue', async () => {
+    const stopSpy = vi.fn();
+    playMergedPhraseGuideMock.mockImplementation(() => ({
+      promise: new Promise<boolean>(() => {
+        // Never resolves automatically — user interrupts early
+      }),
+      stop: stopSpy,
+    }));
+
+    const { SingAlongGame } = await import('../games/SingAlongGame');
+    const { KIDS_SONGS } = await import('../data/songs');
+    const origMediaDevices = navigator.mediaDevices;
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+
+    try {
+      render(
+        <LanguageProvider>
+          <SingAlongGame
+            mascot="finny"
+            paused={false}
+            onEarnStar={vi.fn()}
+            onOpenPhotoBooth={vi.fn()}
+            onGoHome={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+
+      const songBtn = (await screen.findByText(KIDS_SONGS[0].titleYue)).closest('button');
+      expect(songBtn).toBeTruthy();
+      fireEvent.click(songBtn!);
+
+      const startNowBtn = await screen.findByTestId('sing-start-now-btn');
+      fireEvent.click(startNowBtn);
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('sing-start-now-btn')).toBeNull();
+      });
+      expect(playVoiceMock).not.toHaveBeenCalledWith('sing_your_turn', 'yue');
+    } finally {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        writable: true,
+        value: origMediaDevices,
+      });
+    }
+  });
+
+  it('makes ShoutRocketGame easier and faster with voice-playing gate and waving boost', async () => {
+    const { computeRocketBoost } = await import('../games/twin/ShoutRocketGame');
+
+    // Voice playback mutes mic boost to avoid self-trigger
+    const muted = computeRocketBoost(0.1, 0.01, false, true);
+    expect(muted.levelTarget).toBe(0);
+    expect(muted.gainPerSec).toBe(0);
+
+    // Gentle toddler shout reaches full boost fast (~2s total fuel time)
+    const shout = computeRocketBoost(0.05, 0.01, false, false);
+    expect(shout.levelTarget).toBe(1);
+    expect(shout.gainPerSec).toBeGreaterThanOrEqual(0.5);
+
+    // Waving alone contributes substantial boost
+    const wave = computeRocketBoost(0.005, 0.01, true, false);
+    expect(wave.levelTarget).toBe(0);
+    expect(wave.gainPerSec).toBeGreaterThanOrEqual(0.2);
+
+    // Combined shout + wave is even faster
+    const both = computeRocketBoost(0.05, 0.01, true, false);
+    expect(both.gainPerSec).toBeGreaterThan(shout.gainPerSec);
   });
 });

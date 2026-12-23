@@ -470,7 +470,7 @@ export const VOICE_CLIPS = {
     en: 'Listen first!',
   },
   sing_your_turn: {
-    yue: '到你唱喇！一齊唱出嚟啦！',
+    yue: '到你唱喇！',
     en: 'Your turn to sing!',
   },
   sing_try_again: {
@@ -968,6 +968,7 @@ export const UI_TEXT = {
   singNextPartBtn: { yue: '下一句', en: 'Next Part' },
   singManualDoneBtn: { yue: '我唱完喇！', en: 'I Sang It!' },
   singCheckNowBtn: { yue: '唱完！檢查', en: 'Done Singing' },
+  singStartNowBtn: { yue: '即刻唱！', en: 'Sing Now!' },
   singMicUnavailable: {
     yue: '未開到咪高峰，照樣可以聽歌同撳「我唱完喇！」一齊玩！',
     en: 'Mic unavailable — you can still listen and tap "I Sang It!" to play!',
