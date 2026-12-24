@@ -16,6 +16,7 @@ import {
   playVoice,
   playVoiceSequence,
   stopAnimalAudio,
+  stopVoice,
 } from '../audio/audioManager';
 
 interface AnimalsGameProps {
@@ -26,14 +27,14 @@ interface AnimalsGameProps {
   onGoHome: () => void;
 }
 
-interface AnimalDef extends AnimalMotionInfo {
+export interface AnimalDef extends AnimalMotionInfo {
   bg: string;
   realSoundUrl: string;
   soundClip: VoiceClipId;
   thatClip: VoiceClipId;
 }
 
-const ANIMALS: AnimalDef[] = [
+export const ANIMALS: AnimalDef[] = [
   {
     id: 'cat',
     emoji: '🐱',
@@ -100,30 +101,30 @@ const ANIMALS: AnimalDef[] = [
     props: ['🌴', '🌾', '🐾'],
   },
   {
-    id: 'elephant',
-    emoji: '🐘',
-    bg: 'bg-indigo-100 border-indigo-300',
-    realSoundUrl: '/audio/animals/elephant.mp3',
-    soundClip: 'animal_elephant',
-    thatClip: 'that_animal_elephant',
-    name: { yue: '大象', en: 'Elephant' },
-    onomatopoeia: { yue: '噗噗！', en: 'Toot!' },
-    skyGradient: 'from-sky-300 via-amber-100 to-yellow-100',
-    groundColor: 'bg-lime-400',
-    props: ['💦', '🌿', '🌴'],
+    id: 'pig',
+    emoji: '🐷',
+    bg: 'bg-pink-100 border-pink-300',
+    realSoundUrl: '/audio/animals/pig.mp3',
+    soundClip: 'animal_pig',
+    thatClip: 'that_animal_pig',
+    name: { yue: '豬豬', en: 'Pig' },
+    onomatopoeia: { yue: '呠呠！', en: 'Oink!' },
+    skyGradient: 'from-pink-200 via-rose-100 to-amber-100',
+    groundColor: 'bg-emerald-400',
+    props: ['🍎', '🌻', '🐾'],
   },
   {
-    id: 'frog',
-    emoji: '🐸',
+    id: 'sheep',
+    emoji: '🐑',
     bg: 'bg-emerald-100 border-emerald-300',
-    realSoundUrl: '/audio/animals/frog.mp3',
-    soundClip: 'animal_frog',
-    thatClip: 'that_animal_frog',
-    name: { yue: '青蛙', en: 'Frog' },
-    onomatopoeia: { yue: '呱呱！', en: 'Ribbit!' },
-    skyGradient: 'from-cyan-200 via-teal-100 to-emerald-100',
-    groundColor: 'bg-teal-400',
-    props: ['🪷', '💧', '🌿'],
+    realSoundUrl: '/audio/animals/sheep.mp3',
+    soundClip: 'animal_sheep',
+    thatClip: 'that_animal_sheep',
+    name: { yue: '綿羊', en: 'Sheep' },
+    onomatopoeia: { yue: '咩咩！', en: 'Baa!' },
+    skyGradient: 'from-sky-200 via-teal-100 to-emerald-100',
+    groundColor: 'bg-green-400',
+    props: ['☁️', '🌼', '🌿'],
   },
   {
     id: 'chick',
@@ -179,6 +180,8 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
   const feedbackTokenRef = useRef(0);
+  const soundTokenRef = useRef(0);
+  const roundTokenRef = useRef(0);
   const wrongTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -190,27 +193,34 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     return () => {
       mountedRef.current = false;
       feedbackTokenRef.current++;
+      soundTokenRef.current++;
+      roundTokenRef.current++;
       if (wrongTimerRef.current !== null) {
         window.clearTimeout(wrongTimerRef.current);
       }
+      stopVoice();
       stopAnimalAudio();
     };
   }, []);
 
   const playTargetAnimalSound = useCallback(
     async (animal: AnimalDef, withPrompt: boolean, turnCue?: TwinPlayer) => {
+      const mySoundToken = ++soundTokenRef.current;
       setIsPlayingSound(true);
-      if (turnCue) {
-        await playVoice(turnCue === 'pink' ? 'turn_pink' : 'turn_yellow', langRef.current);
-        if (!mountedRef.current) return;
-      }
-      if (withPrompt) {
-        await playVoice('q_animal_sound', langRef.current);
-        if (!mountedRef.current) return;
-      }
-      await playAudioFile(animal.realSoundUrl, 2800);
-      if (mountedRef.current) {
-        setIsPlayingSound(false);
+      try {
+        if (turnCue) {
+          await playVoice(turnCue === 'pink' ? 'turn_pink' : 'turn_yellow', langRef.current);
+          if (!mountedRef.current || soundTokenRef.current !== mySoundToken) return;
+        }
+        if (withPrompt) {
+          await playVoice('q_animal_sound', langRef.current);
+          if (!mountedRef.current || soundTokenRef.current !== mySoundToken) return;
+        }
+        await playAudioFile(animal.realSoundUrl, 2800);
+      } finally {
+        if (mountedRef.current && soundTokenRef.current === mySoundToken) {
+          setIsPlayingSound(false);
+        }
       }
     },
     [],
@@ -219,10 +229,14 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   const startQuizRound = useCallback(
     (nextPlayer: TwinPlayer, isTurnMode: boolean, prevId?: string) => {
       feedbackTokenRef.current++;
+      soundTokenRef.current++;
+      roundTokenRef.current++;
       if (wrongTimerRef.current !== null) {
         window.clearTimeout(wrongTimerRef.current);
         wrongTimerRef.current = null;
       }
+      stopVoice();
+      stopAnimalAudio();
       const next = makeQuizRound(prevId);
       setQuiz(next);
       setMood('idle');
@@ -238,6 +252,8 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
 
   useEffect(() => {
     feedbackTokenRef.current++;
+    soundTokenRef.current++;
+    roundTokenRef.current++;
     if (wrongTimerRef.current !== null) {
       window.clearTimeout(wrongTimerRef.current);
       wrongTimerRef.current = null;
@@ -245,6 +261,9 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     setWrongId(null);
     setMissCount(0);
     setRoundIdx(0);
+    setLocked(false);
+    setShowcaseAnimal(null);
+    setIsPlayingSound(false);
     setCompleted(false);
     setActivePlayer('pink');
     setPinkStars(0);
@@ -253,6 +272,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     if (mode === 'quiz') {
       startQuizRound('pink', turnMode);
     } else {
+      stopVoice();
       stopAnimalAudio();
       setCurrentPrompt(null);
     }
@@ -260,10 +280,11 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
   }, [mode, turnMode]);
 
   const handleExploreTap = async (animal: AnimalDef) => {
+    const mySoundToken = ++soundTokenRef.current;
     playPop(2);
     setBouncingId(animal.id);
     await playAudioFile(animal.realSoundUrl, 2500);
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || soundTokenRef.current !== mySoundToken) return;
     playVoice(animal.soundClip, langRef.current);
     window.setTimeout(() => setBouncingId((curr) => (curr === animal.id ? null : curr)), 800);
   };
@@ -276,6 +297,11 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
     }
     if (animal.id === quiz.target.id) {
       feedbackTokenRef.current++;
+      soundTokenRef.current++; // Immediately cancel any in-flight intro prompt/sound
+      const myRoundToken = roundTokenRef.current;
+      stopVoice();
+      stopAnimalAudio();
+      setIsPlayingSound(false);
       setLocked(true);
       setWrongId(null);
       setMood('cheer');
@@ -288,31 +314,36 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
 
       setShowcaseAnimal(animal);
-      await playRandomPraise(langRef.current);
-      if (!mountedRef.current) return;
-      await playAudioFile(animal.realSoundUrl, 2400);
-      if (!mountedRef.current) return;
-      await playVoice(animal.soundClip, langRef.current);
-      if (!mountedRef.current) return;
-
-      await new Promise((r) => window.setTimeout(r, 450));
-      if (!mountedRef.current) return;
-
-      setShowcaseAnimal(null);
-      if (roundIdx + 1 >= totalRounds) {
-        setCompleted(true);
-      } else {
-        const nextPlayer: TwinPlayer = turnMode
-          ? activePlayer === 'pink'
-            ? 'yellow'
-            : 'pink'
-          : 'pink';
-        setRoundIdx((r) => r + 1);
-        setActivePlayer(nextPlayer);
-        startQuizRound(nextPlayer, turnMode, animal.id);
+      try {
+        await playRandomPraise(langRef.current);
+        if (!mountedRef.current || roundTokenRef.current !== myRoundToken) return;
+        await playAudioFile(animal.realSoundUrl, 2400);
+        if (!mountedRef.current || roundTokenRef.current !== myRoundToken) return;
+        await playVoice(animal.soundClip, langRef.current);
+        if (!mountedRef.current || roundTokenRef.current !== myRoundToken) return;
+        await new Promise((r) => window.setTimeout(r, 450));
+      } finally {
+        if (mountedRef.current && roundTokenRef.current === myRoundToken) {
+          setShowcaseAnimal(null);
+          if (roundIdx + 1 >= totalRounds) {
+            setCompleted(true);
+          } else {
+            const nextPlayer: TwinPlayer = turnMode
+              ? activePlayer === 'pink'
+                ? 'yellow'
+                : 'pink'
+              : 'pink';
+            setRoundIdx((r) => r + 1);
+            setActivePlayer(nextPlayer);
+            startQuizRound(nextPlayer, turnMode, animal.id);
+          }
+        }
       }
     } else {
       const myToken = ++feedbackTokenRef.current;
+      soundTokenRef.current++; // Cancel any in-flight intro sound before wrong-answer cue
+      stopAnimalAudio();
+      setIsPlayingSound(false);
       setMissCount((c) => c + 1);
       setWrongId(animal.id);
       setMood('encourage');
@@ -388,6 +419,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
               <button
                 key={animal.id}
                 type="button"
+                data-testid={`animal-explore-${animal.id}`}
                 onClick={() => handleExploreTap(animal)}
                 className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-56 portrait:max-h-64 min-h-0 rounded-[1.75rem] sm:rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                   bouncingId === animal.id ? 'animate-cheer ring-4 ring-amber-400' : ''
@@ -400,7 +432,7 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
         ) : (
           <>
             {/* Progress dots */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div data-testid="animals-round-progress" data-round={roundIdx} className="flex items-center gap-2 shrink-0">
               {Array.from({ length: totalRounds }).map((_, i) => (
                 <div
                   key={i}
@@ -476,6 +508,8 @@ export const AnimalsGame: React.FC<AnimalsGameProps> = ({
                   <button
                     key={animal.id}
                     type="button"
+                    data-testid={`animal-choice-${animal.id}`}
+                    data-target={animal.id === quiz.target.id ? 'true' : 'false'}
                     onClick={() => handleQuizTap(animal)}
                     className={`kid-btn flex flex-col items-center justify-center w-full h-full max-h-64 portrait:max-h-80 min-h-0 rounded-[2rem] border-4 ${animal.bg} cursor-pointer ${
                       isWrong

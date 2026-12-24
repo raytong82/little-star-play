@@ -3,8 +3,10 @@ import { unlockSfx } from './sfx';
 
 let currentAudio: HTMLAudioElement | null = null;
 let currentAudioResolve: (() => void) | null = null;
+let currentAudioTimer: number | null = null;
 let currentSfxAudio: HTMLAudioElement | null = null;
 let currentSfxTimer: number | null = null;
+let currentSfxResolve: (() => void) | null = null;
 let muted = false;
 let playToken = 0;
 
@@ -12,6 +14,9 @@ const AUDIO_CACHE_BUST =
   typeof __APP_BUILD_COMMIT__ === 'string' && __APP_BUILD_COMMIT__
     ? `?v=${encodeURIComponent(__APP_BUILD_COMMIT__)}`
     : '?v=3';
+
+const DEFAULT_VOICE_TIMEOUT_MS = 9000;
+const DEFAULT_SPEECH_TIMEOUT_MS = 7000;
 
 export function setAudioMuted(isMuted: boolean) {
   muted = isMuted;
@@ -27,9 +32,16 @@ export function stopAnimalAudio() {
     currentSfxTimer = null;
   }
   if (currentSfxAudio) {
+    currentSfxAudio.onended = null;
+    currentSfxAudio.onerror = null;
     currentSfxAudio.pause();
     currentSfxAudio.currentTime = 0;
     currentSfxAudio = null;
+  }
+  if (currentSfxResolve) {
+    const resolve = currentSfxResolve;
+    currentSfxResolve = null;
+    resolve();
   }
 }
 
@@ -51,12 +63,18 @@ export function playAudioFile(url: string, maxDurationMs = 3000): Promise<void> 
         currentSfxTimer = null;
       }
       if (currentSfxAudio === audio) {
+        audio.onended = null;
+        audio.onerror = null;
         audio.pause();
         currentSfxAudio = null;
+      }
+      if (currentSfxResolve === finish) {
+        currentSfxResolve = null;
       }
       resolve();
     };
 
+    currentSfxResolve = finish;
     audio.onended = finish;
     audio.onerror = finish;
 
@@ -75,7 +93,13 @@ export function isVoiceAudioPlaying(): boolean {
 
 export function stopVoice() {
   playToken++;
+  if (currentAudioTimer !== null) {
+    window.clearTimeout(currentAudioTimer);
+    currentAudioTimer = null;
+  }
   if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
     currentAudio.pause();
     currentAudio.currentTime = 0;
     currentAudio = null;
@@ -96,6 +120,17 @@ function speakWithWebSpeech(text: string, lang: Language): Promise<void> {
       resolve();
       return;
     }
+    let settled = false;
+    let timerId: number | null = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      resolve();
+    };
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -112,11 +147,12 @@ function speakWithWebSpeech(text: string, lang: Language): Promise<void> {
         utter.voice = preferred;
       }
 
-      utter.onend = () => resolve();
-      utter.onerror = () => resolve();
+      utter.onend = finish;
+      utter.onerror = finish;
+      timerId = window.setTimeout(finish, DEFAULT_SPEECH_TIMEOUT_MS);
       window.speechSynthesis.speak(utter);
     } catch {
-      resolve();
+      finish();
     }
   });
 }
@@ -143,7 +179,13 @@ export async function playVoice(
     const settle = () => {
       if (settled) return;
       settled = true;
+      if (currentAudioTimer !== null) {
+        window.clearTimeout(currentAudioTimer);
+        currentAudioTimer = null;
+      }
       if (currentAudio === audio) {
+        audio.onended = null;
+        audio.onerror = null;
         currentAudio = null;
       }
       if (currentAudioResolve === settle) {
@@ -153,10 +195,13 @@ export async function playVoice(
     };
 
     currentAudioResolve = settle;
+    currentAudioTimer = window.setTimeout(settle, DEFAULT_VOICE_TIMEOUT_MS);
 
     const triggerFallback = () => {
       if (settled) return;
       if (currentAudio === audio) {
+        audio.onended = null;
+        audio.onerror = null;
         currentAudio = null;
       }
       if (myToken !== playToken) {
@@ -205,30 +250,42 @@ function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: n
     currentAudio = audio;
     let settled = false;
 
-    const cleanup = () => {
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      if (currentAudioTimer !== null) {
+        window.clearTimeout(currentAudioTimer);
+        currentAudioTimer = null;
+      }
       if (currentAudio === audio) {
+        audio.onended = null;
+        audio.onerror = null;
         currentAudio = null;
       }
-    };
-
-    const triggerFallback = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      if (playToken !== expectedToken) {
-        resolve();
-        return;
+      if (currentAudioResolve === settle) {
+        currentAudioResolve = null;
       }
-      speakWithWebSpeech(fallbackText, lang).then(resolve);
-    };
-
-    audio.onended = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
       resolve();
     };
 
+    currentAudioResolve = settle;
+    currentAudioTimer = window.setTimeout(settle, DEFAULT_VOICE_TIMEOUT_MS);
+
+    const triggerFallback = () => {
+      if (settled) return;
+      if (currentAudio === audio) {
+        audio.onended = null;
+        audio.onerror = null;
+        currentAudio = null;
+      }
+      if (playToken !== expectedToken) {
+        settle();
+        return;
+      }
+      speakWithWebSpeech(fallbackText, lang).then(settle);
+    };
+
+    audio.onended = settle;
     audio.onerror = triggerFallback;
     audio.play().catch(triggerFallback);
   });

@@ -120,7 +120,7 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 - **Bundled Audio Assets (`public/audio/`) — 609 MP3 files**:
   - `public/audio/yue/`: 222 Cantonese clips (`zh-HK-HiuMaanNeural`)
   - `public/audio/en/`: 222 English clips (`en-US-AnaNeural`)
-  - `public/audio/animals/`: 8 animal sound MP3s
+  - `public/audio/animals/`: 9 real animal sound MP3s (8 normalized clips for `AnimalsGame` — Cat, Dog, Duck, Cow, Lion, Pig, Sheep, Chick — plus `elephant.mp3` for `BubbleWashGame`)
   - `public/audio/speech-tokens/`: 92 composable Cantonese/English speech-token clips for Talk & Place
   - `public/audio/songs/`: 65 Cantonese nursery-rhyme phrase clips for Sing Along
 - **Generation Scripts (`scripts/`, powered by `node-edge-tts`)**:

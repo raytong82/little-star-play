@@ -133,6 +133,8 @@ export const VOICE_CLIPS = {
   animal_elephant: { yue: '大象，噗噗！', en: 'Elephant! Toot toot!' },
   animal_frog: { yue: '青蛙，呱呱！', en: 'Frog! Ribbit ribbit!' },
   animal_chick: { yue: '小雞，吱吱！', en: 'Chick! Cheep cheep!' },
+  animal_pig: { yue: '豬豬，呠呠！', en: 'Pig! Oink oink!' },
+  animal_sheep: { yue: '綿羊，咩咩！', en: 'Sheep! Baa baa!' },
 
   q_animal_cat: { yue: '邊隻係貓咪呀？', en: 'Which one is the cat?' },
   q_animal_dog: { yue: '邊隻係狗狗呀？', en: 'Which one is the dog?' },
@@ -142,6 +144,8 @@ export const VOICE_CLIPS = {
   q_animal_elephant: { yue: '邊隻係大象呀？', en: 'Which one is the elephant?' },
   q_animal_frog: { yue: '邊隻係青蛙呀？', en: 'Which one is the frog?' },
   q_animal_chick: { yue: '邊隻係小雞呀？', en: 'Which one is the chick?' },
+  q_animal_pig: { yue: '邊隻係豬豬呀？', en: 'Which one is the pig?' },
+  q_animal_sheep: { yue: '邊隻係綿羊呀？', en: 'Which one is the sheep?' },
 
   // Multi-Touch Party
   party_intro: {
@@ -283,6 +287,8 @@ export const VOICE_CLIPS = {
   that_animal_elephant: { yue: '呢隻係大象呀！', en: "That's the elephant!" },
   that_animal_frog: { yue: '呢隻係青蛙呀！', en: "That's the frog!" },
   that_animal_chick: { yue: '呢隻係小雞呀！', en: "That's the chick!" },
+  that_animal_pig: { yue: '呢隻係豬豬呀！', en: "That's the pig!" },
+  that_animal_sheep: { yue: '呢隻係綿羊呀！', en: "That's the sheep!" },
 
   listen_again_prompt: { yue: '一齊再聽一次啦！', en: "Let's listen again!" },
 
