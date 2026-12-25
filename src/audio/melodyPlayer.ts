@@ -7,8 +7,8 @@ import {
   resolveSongVoiceLang,
 } from '../storage/songVoiceDb';
 import { isAudioMuted } from './audioManager';
+import { getSharedAudioContext, unlockSfx } from './sfx';
 
-let melodyCtx: AudioContext | null = null;
 let melodyPlayToken = 0;
 
 interface ActivePlayback {
@@ -28,33 +28,11 @@ let activePlayback: ActivePlayback | null = null;
 let activeSpeechCleanup: (() => void) | null = null;
 
 function getMelodyCtx(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!melodyCtx) {
-    const AC =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AC) {
-      melodyCtx = new AC();
-    }
-  }
-  if (melodyCtx && melodyCtx.state === 'suspended') {
-    melodyCtx.resume().catch(() => {});
-  }
-  return melodyCtx;
+  return getSharedAudioContext();
 }
 
 export function unlockMelodyAudio(): void {
-  const ctx = getMelodyCtx();
-  if (!ctx) return;
-  try {
-    const buf = ctx.createBuffer(1, 1, 22050);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    src.start(0);
-  } catch {
-    // ignore unlock helper failures
-  }
+  unlockSfx();
 }
 
 /**

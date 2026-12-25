@@ -129,10 +129,10 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
   - `npm run generate-song-audio` (`scripts/generate-song-audio.mjs`)
 - **Runtime Audio Engines (`src/audio/`)**:
   - `audioManager.ts`: Plays bundled MP3s with build-commit cache-busting (`?v=<commit>`), sequential playback (`playVoiceSequence`), token cancellation to prevent overlapping clips, and Web Speech API fallback.
-  - `sfx.ts`: Pure Web Audio synthesized chimes, pops, shutter click, balloon boing, and fanfare (no external files).
-  - `melodyPlayer.ts`: Synthesizes nursery-rhyme backing melodies and tempo-adjusted playback for Sing Along.
+  - `sfx.ts`: Pure Web Audio synthesized chimes, pops, shutter click, balloon boing, and fanfare (no external files). Owns the shared singleton playback `AudioContext` (`getSharedAudioContext()`), sets `navigator.audioSession.type = 'playback'` (iOS 17+ silent-switch bypass) with a 1-shot silent WAV fallback for older iOS/`WKWebView`, resumes from both `'suspended'` and iOS `'interrupted'` states via `installGlobalAudioUnlock()` (wired in `App.tsx`), and gates SFX scheduling behind `ctx.resume()`.
+  - `melodyPlayer.ts`: Synthesizes nursery-rhyme backing melodies and tempo-synced playback (`computeSyncedPlayback`) for Sing Along using the shared `AudioContext`.
   - `singingVerifier.ts`: Lightweight client-side mic energy / pitch activity verifier for Sing Along (no audio uploaded).
-  - `speechTokenPlayer.ts`: Composes Talk & Place sentences from cached MP3 tokens or custom parent recordings in `speechVoiceDb.ts`.
+  - `speechTokenPlayer.ts`: Composes Talk & Place sentences from cached MP3 tokens or custom parent recordings in `speechVoiceDb.ts` using the shared `AudioContext`.
 
 ---
 

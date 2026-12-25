@@ -41,6 +41,7 @@ Before implementing any user request:
 8. **React StrictMode Safety**: Never trigger audio (`playPop`), storage writes, or other side effects inside React `setState` updater callbacks.
 9. **100% On-Device Privacy**: Never upload camera frames, microphone audio, photos, or child data to any server. All persistence stays in `localStorage`, `sessionStorage`, or `IndexedDB` (user-initiated single-file JSON export/import for Sound Cards stays strictly local).
 10. **Single Accessible Close Button in `ParentSettingsModal`**: Keep only one button named `tUi('close', lang)` (the sticky footer button) so automated tests querying `getByRole('button', { name: '關閉' })` remain unambiguous.
+11. **iOS Safari Web Audio Unlock & Shared Playback Context**: Share `getSharedAudioContext()` from `src/audio/sfx.ts` across Web Audio playback modules (`sfx.ts`, `melodyPlayer.ts`, `speechTokenPlayer.ts`), set `navigator.audioSession.type = 'playback'`, handle both `'suspended'` and iOS `'interrupted'` states (`ctx.state !== 'running'`), and schedule SFX via `withRunningCtx` so first-tap and post-interruption sounds are never silently dropped.
 
 ## Common Development Recipes
 

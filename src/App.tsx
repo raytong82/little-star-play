@@ -48,7 +48,7 @@ import { HOME_TAB_KEY, HomeScreen, loadHomeTab } from './pages/HomeScreen';
 import { stopAnimalAudio, stopVoice } from './audio/audioManager';
 import { stopAllMelody } from './audio/melodyPlayer';
 import { clearSpeechTokenCache, stopSpeechSequence } from './audio/speechTokenPlayer';
-import { playPop } from './audio/sfx';
+import { installGlobalAudioUnlock, playPop } from './audio/sfx';
 import { useIsCompactLandscape, useWakeLock } from './hooks/useWakeLock';
 import { useArOpacity } from './storage/arOpacityStore';
 
@@ -386,6 +386,9 @@ const AppShell: React.FC = () => {
       cancelled = true;
     };
   }, []);
+
+  // Unlock & recover Web Audio on iOS Safari across first touch, backgrounding, and camera/mic transitions
+  useEffect(() => installGlobalAudioUnlock(), []);
 
   // Protect against accidental browser Back button or closing the tab
   useEffect(() => {

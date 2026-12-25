@@ -2,7 +2,7 @@ import { SPEECH_TOKEN_MAP } from '../data/speechGameData';
 import { Language } from '../i18n/translations';
 import { getCustomTokenVoice } from '../storage/speechVoiceDb';
 import { isAudioMuted } from './audioManager';
-import { unlockSfx } from './sfx';
+import { getSharedAudioContext, unlockSfx } from './sfx';
 
 export type SpeechPace = 'normal' | 'slow';
 
@@ -22,31 +22,17 @@ interface ActiveSpeechSeq {
   settled: boolean;
 }
 
-let speechCtx: AudioContext | null = null;
 let speechSeqToken = 0;
 let activeSeq: ActiveSpeechSeq | null = null;
 
 const bufferCache = new Map<string, AudioBuffer>();
 
 function getSpeechCtx(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!speechCtx) {
-    const AC =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AC) {
-      speechCtx = new AC();
-    }
-  }
-  if (speechCtx && speechCtx.state === 'suspended') {
-    speechCtx.resume().catch(() => {});
-  }
-  return speechCtx;
+  return getSharedAudioContext();
 }
 
 export function unlockSpeechAudio(): void {
   unlockSfx();
-  getSpeechCtx();
 }
 
 export function invalidateSpeechTokenCache(lang: Language, tokenId: string): void {
