@@ -109,7 +109,7 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 | `faceMatcher.ts` | Detects expressive facial poses (smile, open mouth, eyes wide, silly tongue/puckered shapes) via FaceLandmarker blendshapes/landmarks. |
 | `colorMatcher.ts` | Samples average HSV/RGB color inside a target camera reticle for Color Hunt (no ML model needed). |
 
-**Offline PWA (`public/sw.js`, `scripts/generate-offline-manifest.mjs`, `src/utils/offlineCache.ts`, `src/components/OfflinePackPanel.tsx`)**: Subpath-safe Service Worker (supports `/` on Vercel and `/little-star-play/` on GitHub Pages) that precaches core JS/CSS chunks, caches MP3s & MediaPipe models cache-first with iOS Safari HTTP `Range` (`206 Partial Content`) support, and exposes a Parent Settings → Data & Info "Download Offline Pack" UI.
+**Offline PWA (`public/sw.js`, `scripts/generate-offline-manifest.mjs`, `src/utils/offlineCache.ts`, `src/components/OfflinePackPanel.tsx`)**: Subpath-safe Service Worker (supports `/` on Vercel and `/little-star-play/` on GitHub Pages) using **SHA-256 per-file hashes** in `offline-manifest.json` and a shared `little-star-meta-v1` hash registry so app updates and newly added games only download changed/new files (skipping unchanged JS/audio/AI assets and pruning removed ones), with iOS Safari HTTP `Range` (`206 Partial Content`) support and a Parent Settings → Data & Info incremental Offline Pack UI.
 
 **Single-Camera Contract**: Mobile browsers (especially iOS Safari) often deny concurrent camera streams. Every camera game/stage MUST release its `MediaStream` tracks and set `video.srcObject = null` when `paused` or `completed` is true so `PhotoBoothModal` can open the camera immediately afterward.
 

@@ -133,7 +133,7 @@ npm run generate-song-audio
 
 ## Offline Mode (PWA) & Mainland China Compatibility
 
-- **100% Offline PWA (`public/sw.js` + `offline-manifest.json`)**: The Service Worker automatically precaches the app shell and all 36 games' code, caches MP3s & AI models on first play (including iOS Safari HTTP `Range` support), and provides a 1-tap **"下載離線包 / Download Offline Pack"** button inside **Parent Settings → Data & Info (`系統資料`)** so parents can pre-download all voices, songs, and camera AI models on Wi-Fi before flights or travel.
+- **100% Offline PWA with Incremental Updates (`public/sw.js` + `offline-manifest.json`)**: Every file in `offline-manifest.json` carries a SHA-256 content hash, so adding new games or updating clips **only downloads new or changed files** (skipping all unchanged JS/audio/AI files and pruning obsolete ones). Includes iOS Safari HTTP `Range` (`206`) support and a 1-tap **"下載離線包 / 只下載更新部份"** button in **Parent Settings → Data & Info (`資料管理`)**.
 - **Self-Hosted MediaPipe AI (`public/mediapipe/`)**: Camera AI games load WASM and Hand/Pose/Face `.task` models from the app's own origin (synced automatically at build time via `scripts/sync-mediapipe-assets.mjs`), removing dependencies on `storage.googleapis.com` and `cdn.jsdelivr.net` so camera games work both offline and in Mainland China.
 - **iPhone / iPad Tip**: After downloading the Offline Pack, use Safari **Share → Add to Home Screen** for persistent offline storage.
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, CloudDownload, Trash2, WifiOff } from 'lucide-react';
+import { CheckCircle2, CloudDownload, RefreshCw, Trash2, WifiOff } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
@@ -58,6 +58,11 @@ export const OfflinePackPanel: React.FC<OfflinePackPanelProps> = ({ active }) =>
       await refreshStatus();
       if (res.failed > 0) {
         setMessage({ kind: 'err', text: tUi('offlineDownloadFailed', lang) });
+      } else if (res.skipped > 0) {
+        setMessage({
+          kind: 'ok',
+          text: `${tUi('offlineDeltaDone', lang)} ${tUi('offlineDeltaDownloaded', lang)} ${res.downloaded} ${tUi('offlineDeltaFiles', lang)}（${res.skipped} ${tUi('offlineDeltaSkipped', lang)}）`,
+        });
       } else {
         setMessage({ kind: 'ok', text: tUi('offlineReadyBadge', lang) });
       }
@@ -78,14 +83,19 @@ export const OfflinePackPanel: React.FC<OfflinePackPanelProps> = ({ active }) =>
     await refreshStatus();
   };
 
+  const pendingCount = status
+    ? status.pendingCore + status.pendingAudio + (includeCameraAi ? status.pendingMediapipe : 0)
+    : 0;
   const audioReady = Boolean(status && status.audioTotal > 0 && status.audioCached >= status.audioTotal);
   const cameraAiReady = Boolean(
     status && status.mediapipeTotal > 0 && status.mediapipeCached >= status.mediapipeTotal,
   );
-  const allRequestedReady = audioReady && (!includeCameraAi || cameraAiReady);
+  const coreReady = Boolean(status && status.coreTotal > 0 && status.coreCached >= status.coreTotal);
+  const allRequestedReady = coreReady && audioReady && (!includeCameraAi || cameraAiReady);
   const hasAnyCached = Boolean(
     status && (status.coreCached > 0 || status.audioCached > 0 || status.mediapipeCached > 0),
   );
+  const isIncrementalUpdate = hasAnyCached && pendingCount > 0;
 
   return (
     <div
@@ -175,8 +185,18 @@ export const OfflinePackPanel: React.FC<OfflinePackPanelProps> = ({ active }) =>
           onClick={handleDownload}
           className="kid-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-black text-xs sm:text-sm py-2.5 px-3 border-2 border-emerald-600 cursor-pointer disabled:cursor-not-allowed"
         >
-          <CloudDownload className="w-4 h-4 shrink-0" />
-          <span>{downloading ? tUi('offlineDownloading', lang) : tUi('offlineDownloadBtn', lang)}</span>
+          {isIncrementalUpdate ? (
+            <RefreshCw className="w-4 h-4 shrink-0" />
+          ) : (
+            <CloudDownload className="w-4 h-4 shrink-0" />
+          )}
+          <span>
+            {downloading
+              ? tUi('offlineDownloading', lang)
+              : isIncrementalUpdate
+                ? `${tUi('offlineUpdateBtn', lang)} (${pendingCount})`
+                : tUi('offlineDownloadBtn', lang)}
+          </span>
         </button>
 
         {hasAnyCached && (

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -19,6 +20,11 @@ function walk(dir, out = []) {
   return out;
 }
 
+function fileHash8(absPath) {
+  const buf = readFileSync(absPath);
+  return createHash('sha256').update(buf).digest('hex').slice(0, 8);
+}
+
 let commit = '';
 try {
   commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
@@ -36,12 +42,13 @@ const mediapipe = [];
 
 for (const rel of allFiles) {
   if (rel === 'sw.js' || rel === 'offline-manifest.json') continue;
+  const entry = { path: rel, hash: fileHash8(join(DIST, rel)) };
   if (rel.startsWith('audio/')) {
-    audio.push(rel);
+    audio.push(entry);
   } else if (rel.startsWith('mediapipe/')) {
-    mediapipe.push(rel);
+    mediapipe.push(entry);
   } else {
-    core.push(rel);
+    core.push(entry);
   }
 }
 
@@ -53,7 +60,7 @@ const manifest = {
   mediapipe,
 };
 
-writeFileSync(join(DIST, 'offline-manifest.json'), JSON.stringify(manifest, null, 2));
+writeFileSync(join(DIST, 'offline-manifest.json'), JSON.stringify(manifest));
 
 const swPath = join(DIST, 'sw.js');
 if (existsSync(swPath)) {
