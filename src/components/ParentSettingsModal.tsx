@@ -39,6 +39,7 @@ import { SessionSoundCard } from '../storage/sessionSoundCards';
 import { DECORATE_THEMES, DecorateThemeId } from '../data/decorateThemes';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SoundCardManagerPanel } from './SoundCardStudioModal';
+import { OfflinePackPanel } from './OfflinePackPanel';
 import { playPop } from '../audio/sfx';
 
 type ParentSettingsTab = 'general' | 'gameplay' | 'audio' | 'system';
@@ -922,6 +923,8 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
 
         {activeTab === 'system' && (
           <>
+            <OfflinePackPanel active={open && activeTab === 'system'} />
+
             <div className="mb-4 rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 text-left space-y-3">
               <div className="flex items-center gap-2 text-slate-800 font-black text-sm sm:text-base">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />

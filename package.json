@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "sync-mediapipe": "node scripts/sync-mediapipe-assets.mjs",
+    "build": "node scripts/sync-mediapipe-assets.mjs && tsc -b && vite build && node scripts/generate-offline-manifest.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "generate-audio": "node scripts/generate-audio.mjs",

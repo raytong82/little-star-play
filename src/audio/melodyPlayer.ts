@@ -8,6 +8,7 @@ import {
 } from '../storage/songVoiceDb';
 import { isAudioMuted } from './audioManager';
 import { getSharedAudioContext, unlockSfx } from './sfx';
+import { assetUrl } from '../utils/assetUrl';
 
 let melodyPlayToken = 0;
 
@@ -468,7 +469,7 @@ export function playMergedPhraseGuide(
 
       // Simultaneous neural voice guide MP3 + accompaniment synced on loadedmetadata
       const useEn = voiceLang === 'en';
-      const src = `/audio/songs/${voiceLang}/${phrase.id}.mp3`;
+      const src = assetUrl(`audio/songs/${voiceLang}/${phrase.id}.mp3`);
       const audio = new Audio(src);
       audio.preload = 'metadata';
       audio.volume = Math.min(1, Math.max(0.1, volume));

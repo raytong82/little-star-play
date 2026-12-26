@@ -8,6 +8,7 @@ import {
   stopAnimalAudio,
   stopVoice,
 } from '../../audio/audioManager';
+import { assetUrl } from '../../utils/assetUrl';
 import {
   BubbleRevealObjectId,
   playBlowSparkle,
@@ -50,14 +51,14 @@ const REVEAL_ITEMS: RevealItem[] = [
     emoji: '🐘',
     name: { yue: '大象', en: 'Elephant' },
     voiceClip: 'bubblewash_reveal_elephant',
-    animalAudioUrl: '/audio/animals/elephant.mp3',
+    animalAudioUrl: assetUrl('audio/animals/elephant.mp3'),
   },
   {
     id: 'lion',
     emoji: '🦁',
     name: { yue: '獅子', en: 'Lion' },
     voiceClip: 'bubblewash_reveal_lion',
-    animalAudioUrl: '/audio/animals/lion.mp3',
+    animalAudioUrl: assetUrl('audio/animals/lion.mp3'),
   },
   {
     id: 'panda',

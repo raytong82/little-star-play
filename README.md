@@ -114,10 +114,11 @@ little-star-play/
 
 ```bash
 npm install
-npm run dev          # Local Vite dev server
-npm test             # Run Vitest suite
-npm run build        # Type-check (tsc -b) + Vite production build
-npm run preview      # Preview production dist/ bundle locally
+npm run dev            # Local Vite dev server
+npm test               # Run Vitest suite
+npm run sync-mediapipe # Copy MediaPipe WASM + download Hand/Pose/Face .task models to public/mediapipe/
+npm run build          # Sync MediaPipe + tsc -b + Vite build + offline-manifest.json
+npm run preview        # Preview production dist/ bundle locally
 ```
 
 To regenerate Cantonese & English MP3 audio clips after editing `src/i18n/translations.ts`, `src/data/speechGameData.ts`, or `src/data/songs.ts`:
@@ -130,15 +131,21 @@ npm run generate-song-audio
 
 ---
 
-## CI / CD & Auto-Deployment (GitHub Actions → Vercel)
+## Offline Mode (PWA) & Mainland China Compatibility
 
-Every push to `main` triggers [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml), which:
-1. Checks out the repository and sets up Node.js 22.
-2. Runs `npm ci` and `npm run build` (`tsc -b && vite build`).
-3. Pulls Vercel production project settings (`vercel pull --yes --environment=production`).
-4. Builds prebuilt artifacts (`vercel build --prod`) and deploys directly to **https://little-star-play.vercel.app**.
+- **100% Offline PWA (`public/sw.js` + `offline-manifest.json`)**: The Service Worker automatically precaches the app shell and all 36 games' code, caches MP3s & AI models on first play (including iOS Safari HTTP `Range` support), and provides a 1-tap **"下載離線包 / Download Offline Pack"** button inside **Parent Settings → Data & Info (`系統資料`)** so parents can pre-download all voices, songs, and camera AI models on Wi-Fi before flights or travel.
+- **Self-Hosted MediaPipe AI (`public/mediapipe/`)**: Camera AI games load WASM and Hand/Pose/Face `.task` models from the app's own origin (synced automatically at build time via `scripts/sync-mediapipe-assets.mjs`), removing dependencies on `storage.googleapis.com` and `cdn.jsdelivr.net` so camera games work both offline and in Mainland China.
+- **iPhone / iPad Tip**: After downloading the Offline Pack, use Safari **Share → Add to Home Screen** for persistent offline storage.
 
-Manual redeploys can also be triggered from **GitHub Actions → Deploy to Vercel Production → Run workflow**.
+---
+
+## CI / CD & Auto-Deployment (Vercel + GitHub Pages Mirror)
+
+Every push to `main` triggers two workflows:
+1. **[`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml)** — Runs `npm test`, `npm run build`, and deploys to **https://little-star-play.vercel.app**.
+2. **[`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)** — Builds with `VITE_BASE_PATH=/little-star-play/` and deploys a secondary mirror to **https://raytong82.github.io/little-star-play/** (useful when `*.vercel.app` is unreachable, e.g. in Mainland China; ensure **Settings → Pages → Source: GitHub Actions** is enabled once on GitHub).
+
+Manual redeploys can also be triggered from **GitHub Actions → Run workflow**.
 
 ---
 

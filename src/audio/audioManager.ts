@@ -1,4 +1,5 @@
 import { Language, VOICE_CLIPS, VoiceClipId } from '../i18n/translations';
+import { assetUrl } from '../utils/assetUrl';
 import { unlockSfx } from './sfx';
 
 let currentAudio: HTMLAudioElement | null = null;
@@ -167,7 +168,7 @@ export async function playVoice(
 
   stopVoice();
   const myToken = playToken;
-  const src = `/audio/${lang}/${clipId}.mp3${AUDIO_CACHE_BUST}`;
+  const src = `${assetUrl(`audio/${lang}/${clipId}.mp3`)}${AUDIO_CACHE_BUST}`;
   const fallbackText = VOICE_CLIPS[clipId][lang];
 
   return new Promise((resolve) => {
@@ -242,7 +243,7 @@ function playVoiceInternal(clipId: VoiceClipId, lang: Language, expectedToken: n
   unlockSfx();
   if (muted || playToken !== expectedToken) return Promise.resolve();
 
-  const src = `/audio/${lang}/${clipId}.mp3${AUDIO_CACHE_BUST}`;
+  const src = `${assetUrl(`audio/${lang}/${clipId}.mp3`)}${AUDIO_CACHE_BUST}`;
   const fallbackText = VOICE_CLIPS[clipId][lang];
 
   return new Promise((resolve) => {

@@ -3,6 +3,7 @@ import { Language } from '../i18n/translations';
 import { getCustomTokenVoice } from '../storage/speechVoiceDb';
 import { isAudioMuted } from './audioManager';
 import { getSharedAudioContext, unlockSfx } from './sfx';
+import { assetUrl } from '../utils/assetUrl';
 
 export type SpeechPace = 'normal' | 'slow';
 
@@ -141,7 +142,7 @@ async function loadTokenBuffer(
     if (custom) {
       arrayBuf = await custom.blob.arrayBuffer();
     } else {
-      const resp = await fetch(`/audio/speech-tokens/${lang}/${tokenId}.mp3`);
+      const resp = await fetch(assetUrl(`audio/speech-tokens/${lang}/${tokenId}.mp3`));
       if (!resp.ok) return null;
       arrayBuf = await resp.arrayBuffer();
     }
@@ -290,7 +291,7 @@ async function playSingleFallbackToken(
     url = URL.createObjectURL(custom.blob);
     seq.objectUrls.push(url);
   } else {
-    url = `/audio/speech-tokens/${lang}/${tokenId}.mp3`;
+    url = assetUrl(`audio/speech-tokens/${lang}/${tokenId}.mp3`);
   }
 
   const playedViaElement = await new Promise<boolean>((resolve) => {

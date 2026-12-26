@@ -1237,6 +1237,29 @@ export const UI_TEXT = {
     yue: '匯入失敗，請選擇有效嘅聲音卡片 JSON 檔案。',
     en: 'Import failed. Please choose a valid Sound Cards JSON file.',
   },
+  offlinePackTitle: { yue: '離線模式（無網絡都可以玩）', en: 'Offline Mode (Play Without Internet)' },
+  offlinePackDesc: {
+    yue: '喺 Wi-Fi 環境預先下載語音、兒歌同相機 AI 模型，去旅行、搭飛機或無網絡時都可以如常玩！',
+    en: 'Pre-download voices, songs, and camera AI models on Wi-Fi so all games work on flights or without internet.',
+  },
+  offlineIncludeCameraAi: {
+    yue: '同時下載相機 AI 模型（約 47 MB，離線玩鏡頭遊戲）',
+    en: 'Include Camera AI models (~47 MB, for offline camera games)',
+  },
+  offlineDownloadBtn: { yue: '下載離線包', en: 'Download Offline Pack' },
+  offlineDownloading: { yue: '下載緊離線資料⋯', en: 'Downloading offline pack...' },
+  offlineReadyBadge: { yue: '已準備好離線玩！', en: 'Ready for offline play!' },
+  offlineClearBtn: { yue: '清除離線快取', en: 'Clear Offline Cache' },
+  offlineIosTip: {
+    yue: 'iPhone/iPad 提示：下載完成後請按 Safari「分享」→「加入主畫面」，離線快取會更穩陣。',
+    en: 'iPhone/iPad tip: After downloading, tap Share → "Add to Home Screen" in Safari for reliable offline storage.',
+  },
+  offlineStatusAudio: { yue: '語音/兒歌', en: 'Audio' },
+  offlineStatusCameraAi: { yue: '相機 AI', en: 'Camera AI' },
+  offlineDownloadFailed: {
+    yue: '部分檔案未下載成功，請連上 Wi-Fi 再試一次。',
+    en: 'Some files could not be downloaded. Please reconnect to Wi-Fi and try again.',
+  },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
 } as const;
 

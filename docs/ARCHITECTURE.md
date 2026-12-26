@@ -99,7 +99,7 @@ Key behaviors in `src/App.tsx`:
 
 ## 5. On-Device Vision & ML (`src/vision/`)
 
-All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loaded dynamically on demand from `src/vision/mediapipeLoader.ts` (WASM served from `cdn.jsdelivr.net`, task models from `storage.googleapis.com`, GPU delegate with automatic CPU fallback).
+All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loaded dynamically on demand from `src/vision/mediapipeLoader.ts` using **self-hosted same-origin assets** (`public/mediapipe/wasm` and `public/mediapipe/models/*.task`, synced at build time by `scripts/sync-mediapipe-assets.mjs` via `assetUrl()`) with GPU delegate, automatic CPU fallback, and CDN fallback for local dev. Removing runtime Google/jsDelivr dependencies enables camera games both **offline** and in **Mainland China**.
 
 | Module | Exports / Responsibility |
 | :--- | :--- |
@@ -108,6 +108,8 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 | `poseMatcher.ts` | Classifies toddler body poses (`armsUp`, `tPose`, `wave`, etc.) from pose landmarks. |
 | `faceMatcher.ts` | Detects expressive facial poses (smile, open mouth, eyes wide, silly tongue/puckered shapes) via FaceLandmarker blendshapes/landmarks. |
 | `colorMatcher.ts` | Samples average HSV/RGB color inside a target camera reticle for Color Hunt (no ML model needed). |
+
+**Offline PWA (`public/sw.js`, `scripts/generate-offline-manifest.mjs`, `src/utils/offlineCache.ts`, `src/components/OfflinePackPanel.tsx`)**: Subpath-safe Service Worker (supports `/` on Vercel and `/little-star-play/` on GitHub Pages) that precaches core JS/CSS chunks, caches MP3s & MediaPipe models cache-first with iOS Safari HTTP `Range` (`206 Partial Content`) support, and exposes a Parent Settings → Data & Info "Download Offline Pack" UI.
 
 **Single-Camera Contract**: Mobile browsers (especially iOS Safari) often deny concurrent camera streams. Every camera game/stage MUST release its `MediaStream` tracks and set `video.srcObject = null` when `paused` or `completed` is true so `PhotoBoothModal` can open the camera immediately afterward.
 
