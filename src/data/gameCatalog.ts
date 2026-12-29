@@ -409,6 +409,96 @@ export const GAME_CATALOG: GameCardDef[] = [
     players: '2p',
     categories: ['2p'],
   },
+
+  // New Touch, Finger & Turn-Taking Games
+  {
+    id: 'fingertrace',
+    titleKey: 'fingertrace',
+    emoji: '✏️',
+    gradient: 'from-amber-300 via-pink-300 to-violet-400',
+    border: 'border-violet-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch', 'turn'],
+    supportsTurnMode: true,
+  },
+  {
+    id: 'twinpuzzle',
+    titleKey: 'twinpuzzle',
+    emoji: '🧩',
+    gradient: 'from-sky-300 via-emerald-300 to-amber-300',
+    border: 'border-emerald-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch', 'turn'],
+    supportsTurnMode: true,
+  },
+  {
+    id: 'pizzachef',
+    titleKey: 'pizzachef',
+    emoji: '🍕',
+    gradient: 'from-orange-400 via-amber-300 to-rose-400',
+    border: 'border-orange-500',
+    sensors: [],
+    players: '2p',
+    categories: ['turn', '2p', 'touch'],
+    dedicatedTurnGame: true,
+  },
+  {
+    id: 'sorttrain',
+    titleKey: 'sorttrain',
+    emoji: '🚂',
+    gradient: 'from-cyan-400 via-sky-400 to-indigo-400',
+    border: 'border-sky-600',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch', 'turn'],
+    supportsTurnMode: true,
+  },
+
+  // New Camera & 2P Co-op Games
+  {
+    id: 'flashlight',
+    titleKey: 'flashlight',
+    emoji: '🔦',
+    gradient: 'from-indigo-700 via-purple-700 to-amber-400',
+    border: 'border-amber-500',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'airpinch',
+    titleKey: 'airpinch',
+    emoji: '🦀',
+    gradient: 'from-rose-400 via-orange-400 to-amber-300',
+    border: 'border-rose-500',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'rainbowbridge',
+    titleKey: 'rainbowbridge',
+    emoji: '🌉',
+    gradient: 'from-sky-400 via-pink-400 to-amber-300',
+    border: 'border-pink-500',
+    sensors: ['camera'],
+    players: '2p',
+    categories: ['2p'],
+  },
+  {
+    id: 'umbrella',
+    titleKey: 'umbrella',
+    emoji: '☂️',
+    gradient: 'from-violet-400 via-sky-400 to-cyan-300',
+    border: 'border-violet-500',
+    sensors: ['camera'],
+    players: '2p',
+    categories: ['2p'],
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(
@@ -483,7 +573,7 @@ export function getEnabledCatalog(
   return GAME_CATALOG.filter((card) => isGameEnabled(card.id, enabledDecorateThemes));
 }
 
-const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars'];
+const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars', 'pizzachef'];
 const TOUCH_PICK_IDS: GameId[] = [
   'numbers',
   'colors',
@@ -495,6 +585,9 @@ const TOUCH_PICK_IDS: GameId[] = [
   'whack',
   'spotdiff',
   'talkplace',
+  'fingertrace',
+  'twinpuzzle',
+  'sorttrain',
 ];
 
 function hashDayString(dayKey: string): number {

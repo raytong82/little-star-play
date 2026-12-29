@@ -257,4 +257,36 @@ describe('App smoke & turn-taking integration tests', () => {
     fireEvent.pointerDown(screen.getByTestId('selfie-decor-pos-left'));
     expect(screen.getByTestId('photobooth-decoration-overlay')).toBeTruthy();
   });
+
+  it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
+    render(<App />);
+    expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
+    expect(screen.getByTestId('category-count-all').textContent).toBe('44');
+
+    // Launch Finger Trace via lazy import
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-fingertrace'));
+    expect(await screen.findByTestId('fingertrace-canvas')).toBeTruthy();
+    expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
+
+    const dot0 = screen.getByTestId('trace-dot-0');
+    expect(dot0.getAttribute('data-done')).toBe('false');
+    fireEvent.click(dot0);
+    expect(screen.getByTestId('trace-dot-0').getAttribute('data-done')).toBe('true');
+
+    // Return home via TopBar Back button + ExitConfirmModal
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns[leaveBtns.length - 1]);
+    expect(await screen.findByTestId('game-card-pizzachef')).toBeTruthy();
+
+    // Launch Pizza Chef via lazy import
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-pizzachef'));
+    expect(await screen.findByTestId('pizza-board')).toBeTruthy();
+    expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
+    expect(screen.getByTestId('turn-badge-pink').getAttribute('data-active')).toBe('true');
+    fireEvent.click(screen.getByTestId('pizza-sauce-spot-0'));
+    expect(screen.getByTestId('pizza-board')).toBeTruthy();
+  });
 });

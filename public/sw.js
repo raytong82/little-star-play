@@ -100,13 +100,16 @@ async function buildRangeResponse(fullResponse, rangeHeader) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
+      let swFetchBlocked = false;
       try {
         const coreCache = await caches.open(CORE_CACHE_NAME);
         const hashes = await readCachedHashes();
 
         const manifestUrl = scopedUrl('offline-manifest.json');
         const manifestResp = await fetch(manifestUrl, { cache: 'no-store' });
-        if (manifestResp.ok) {
+        if (manifestResp.status === 403) {
+          swFetchBlocked = true;
+        } else if (manifestResp.ok) {
           await coreCache.put(manifestUrl, manifestResp.clone());
           const manifest = await manifestResp.json();
           const rawCore = Array.isArray(manifest.core) ? manifest.core : [];
@@ -147,6 +150,9 @@ self.addEventListener('install', (event) => {
         }
       } catch {
         // Install still succeeds even if manifest fetch is transiently unavailable
+      }
+      if (swFetchBlocked) {
+        throw new Error('Service Worker fetch blocked (HTTP 403); aborting install');
       }
       await self.skipWaiting();
     })(),

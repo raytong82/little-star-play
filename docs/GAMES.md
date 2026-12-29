@@ -1,4 +1,4 @@
-# Little Star Play — Complete Games Reference (36 Catalog Games / 45 Components)
+# Little Star Play — Complete Games Reference (44 Catalog Games / 53 Components)
 
 This guide documents every game in **Little Star Play (`小星星樂園`)**, including its updated bilingual names, unique emoji badge, custom SVG preview thumbnail (`src/components/GameThumbnail.tsx`), sensors, modes, gameplay mechanics, configurable Parent Settings, and source files.
 
@@ -14,6 +14,7 @@ For overall architecture see [ARCHITECTURE.md](ARCHITECTURE.md).
 | `sharepicnic` | 🧺 | 齊齊分點心 | Share Picnic | 2P Turns | None (Touch) | Drag/tap treats fairly onto Pink's and Yellow's plates and celebrate together. | `src/games/twin/SharePicnicGame.tsx` |
 | `twinstars` | 🌟 | 齊齊搵星星 | Twin Star Quest | `turns` (default) / `coop` | None (Touch) | Collect 10 shared stars across animal, shape, and color mini-challenges either taking turns or side-by-side co-op. | `src/games/twin/TwinStarsGame.tsx` |
 | `decorate` | 🎄 | 輪流裝飾樂園 | Decorate Together | Themes enabled in settings | None (Touch) | Drag & drop 7 ornaments + 1 crown topper taking turns between Pink and Yellow, then open Selfie Booth with the exact decorated creation. **Settings (General tab):** Toggle themes (`xmas_tree` ON by default; `birthday_cake` & `lantern` OFF by default) and ornament choices (`2–8`, default `4`). | `src/games/twin/DecorateTurnGame.tsx`, `src/data/decorateThemes.ts`, `src/components/DecoratedItemArt.tsx` |
+| `pizzachef` | 🍕 | 齊齊整薄餅 | Twin Pizza Chef | 2P Turns | None (Touch) | 4-stage cooperative pizza making: Pink spreads sauce, Yellow sprinkles cheese, alternate 6 toppings, bake in the oven, and share 2 slices each! | `src/games/twin/PizzaChefGame.tsx` |
 
 ---
 
@@ -33,6 +34,9 @@ All 5 classic quizzes support **1P** (`1p`) and **2-Girl Turn-Taking** (`turns`)
 | `memory` | 🃏 | 翻牌記憶配對 | Memory Match | 1P Touch | None (Touch) | Flip cards to match pairs with optional initial preview peek. **Settings (Gameplay tab):** Pair count (`2–8`, default `3`) and preview time (`0–10s`). | `src/games/MemoryGame.tsx` |
 | `whack` | 🐹 | 歡樂打地鼠 | Whack-a-Mole | 1P Touch | None (Touch) | Tap smiling critters popping from meadow mounds. **Setting (Gameplay tab):** Show duration (`1–8s`, default `3s`). | `src/games/WhackAMoleGame.tsx` |
 | `spotdiff` | 🔍 | 眼明手快搵唔同 | Spot the Diff | 1P Touch | None (Touch) | Compare side-by-side scenes to tap the difference before time runs out. **Setting (Gameplay tab):** Countdown timer (`15–90s`). | `src/games/SpotDiffGame.tsx` |
+| `fingertrace` | ✏️ | 魔法手指畫線 | Magic Finger Trace | `1p` / `turns` | None (Touch) | Trace or tap glowing dotted paths (Road, Ocean Wave, Sun Circle, Triangle, Heart, Star) to build pre-writing motor skills. | `src/games/FingerTraceGame.tsx` |
+| `twinpuzzle` | 🧩 | 齊齊砌拼圖 | Twin Puzzle | `1p` / `turns` | None (Touch) | 6 chunky 2×2 SVG puzzles (Sun & Cloud, Rocket, House, Lion, Butterfly, Boat) with 2-tap snap and alternating turns. | `src/games/TwinPuzzleGame.tsx` |
+| `sorttrain` | 🚂 | 分類小火車 | Sorting Train | `1p` / `turns` | None (Touch) | 4 themed sorting rounds (Fruits vs Animals, Sea vs Sky, Clothes vs Toys, Food vs Vehicles) loading items into matching train cars. | `src/games/SortTrainGame.tsx` |
 
 ---
 
@@ -69,6 +73,8 @@ All camera games launch directly (whole-site browser permission, no extra in-app
 | `freezedance` | 🚦 | 紅綠燈跳舞 | Freeze Dance | `1p` / `2p` | `camera` + `PoseLandmarker` | **1P:** Dance on green light, freeze on red light. **2P (`WiggleFreezeGame`):** Twin wiggle-and-freeze party! | `src/games/FreezeDanceGame.tsx`, `src/games/twin/WiggleFreezeGame.tsx` |
 | `airxylophone` | 🎹 | 空中音樂樂隊 | Air Music Band | `1p` / `2p` | `camera` + `HandLandmarker` | **1P:** Wave over rainbow xylophone bars (Free Play / Song Mode). **2P (`DuetBandGame`):** Play duet bells, drums & piano together! | `src/games/AirXylophoneGame.tsx`, `src/games/twin/DuetBandGame.tsx` |
 | `feedmascot` | 🍎 | 張開口食生果 | Open Wide Chomp | `1p` / `2p` | `camera` + `FaceLandmarker` | **1P:** Open mouth wide to chomp floating fruits. **2P (`TwinDinosGame`):** Hungry twin dinos chomp fruit together! | `src/games/FeedMascotGame.tsx`, `src/games/twin/TwinDinosGame.tsx` |
+| `flashlight` | 🔦 | 魔法電筒尋寶 | Magic Flashlight Hunt | `1p` / `2p` | `camera` + `HandLandmarker` (+ touch drag) | Cozy dark veil with radial spotlight cutouts on hands or touch pointers; dwell ~0.55s to reveal 6 hidden animals (Forest, Ocean, Space themes). | `src/games/twin/FlashlightHuntGame.tsx` |
+| `airpinch` | 🦀 | 空中夾夾樂 | Air Pinch & Sort | `1p` / `2p` | `camera` + `HandLandmarker` pinch (+ hover / touch drag) | Pinch (`isHandPinching`), open-hand hover (0.45s), or touch-drag floating treasures into matching Blue & Pink baskets (6 items). | `src/games/twin/AirPinchGame.tsx` |
 
 ---
 
@@ -87,12 +93,14 @@ Built on `src/games/twin/twinKit.tsx` (`TwinShell`) with `SeatFitOverlay` calibr
 | `butterflyland` | 🦋 | 捉蝴蝶花園 | Butterfly Garden | `catch` / `land` | `camera` + `HandLandmarker` | **Catch (`ButterflyCatchGame`):** Wave to catch butterflies. **Land (`ButterflyLandingGame`):** Hold hands still so butterflies gently land! | `src/games/twin/ButterflyCatchGame.tsx`, `src/games/twin/ButterflyLandingGame.tsx` |
 | `reachfireworks` | 🎆 | 舉手放煙花 | Reach Fireworks | `2p` | `camera` + `HandLandmarker` | Reach up high to ignite dazzling sky fireworks bursts together. | `src/games/twin/ReachFireworksGame.tsx` |
 | `catchstars` | 🌠 | 空中接星星 | Star Catchers | `hands` / `tilt` | `camera` + `HandLandmarker` / `FaceLandmarker` | **Hands (`CatchStarsGame`):** Catch falling stars with hands. **Tilt (`TiltFlyGame`):** Tilt heads left/right to fly through stars! | `src/games/twin/CatchStarsGame.tsx`, `src/games/twin/TiltFlyGame.tsx` |
+| `rainbowbridge` | 🌉 | 雙人彩虹橋 | Twin Rainbow Bridge | `2p` | `camera` + `HandLandmarker` (+ touch drag) | Both sides hold hands up (or touch both sides) to illuminate a 6-band rainbow bridge so 6 cute animals bounce across! | `src/games/twin/RainbowBridgeGame.tsx` |
+| `umbrella` | ☂️ | 雙人擔遮避雨 | Twin Umbrella Rescue | `2p` | `camera` + `HandLandmarker` (+ touch drag) | Move left & right umbrellas to deflect raindrops away from baby pets and catch 8 falling golden stars together. | `src/games/twin/UmbrellaRescueGame.tsx` |
 
 ---
 
 ## 7. Extensible Data Modules (`src/data/`)
 
-- **`src/data/gameCatalog.ts`**: Single source of truth for all 36 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
+- **`src/data/gameCatalog.ts`**: Single source of truth for all 44 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
 - **`src/data/decorateThemes.ts`**: Defines pluggable decorating themes (`xmas_tree`, `birthday_cake`, `lantern`) including spot coordinates, ornaments, toppers, selfie ribbons, and sticker palettes.
 - **`src/data/songs.ts`**: Nursery rhyme lyrics, notes, timings, and Cantonese audio clip references for `SingAlongGame`.
 - **`src/data/speechGameData.ts`**: Composable vocabulary items, recipients, and stage definitions for `TalkPlaceGame`.

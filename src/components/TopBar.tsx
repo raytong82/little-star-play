@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Maximize2,
@@ -8,6 +8,7 @@ import {
   Star,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
@@ -34,7 +35,42 @@ export const TopBar: React.FC<TopBarProps> = ({
   onRequestSettings,
 }) => {
   const { lang, muted, setLanguage, toggleMute, replayPrompt, currentPrompt } = useLanguage();
-  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
+  const { canFullscreen, isStandalonePwa, isFullscreen, toggleFullscreen } = useFullscreen();
+  const [showIosTip, setShowIosTip] = useState(false);
+  const tipTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tipTimerRef.current !== null) {
+        window.clearTimeout(tipTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleFullscreenClick = () => {
+    playPop(2);
+    if (canFullscreen) {
+      toggleFullscreen();
+      return;
+    }
+    setShowIosTip((prev) => {
+      const next = !prev;
+      if (tipTimerRef.current !== null) {
+        window.clearTimeout(tipTimerRef.current);
+        tipTimerRef.current = null;
+      }
+      if (next) {
+        tipTimerRef.current = window.setTimeout(() => {
+          setShowIosTip(false);
+          tipTimerRef.current = null;
+        }, 6000);
+      }
+      return next;
+    });
+  };
+
+  const activeFullscreen = isFullscreen || (!canFullscreen && isStandalonePwa);
+  const fsLabel = activeFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang);
 
   return (
     <header
@@ -141,33 +177,37 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
 
-        {/* Fullscreen Toggle (Main Page) */}
-        {!showBack && canFullscreen && (
-          <button
-            type="button"
-            onClick={() => {
-              playPop(2);
-              toggleFullscreen();
-            }}
-            aria-pressed={isFullscreen}
-            aria-label={isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
-            title={isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
-            className={`kid-btn flex items-center justify-center gap-1 rounded-xl sm:rounded-2xl border-2 cursor-pointer shrink-0 h-9 sm:h-11 px-2 sm:px-2.5 md:px-3 transition-all ${
-              isFullscreen
-                ? 'bg-teal-500 text-white border-teal-600 shadow'
-                : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-sky-300'
-            }`}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            ) : (
-              <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            )}
+        {/* Always-Visible Fullscreen Toggle (Outside & Inside Games) */}
+        <button
+          type="button"
+          data-testid="topbar-fullscreen-btn"
+          onClick={handleFullscreenClick}
+          aria-pressed={activeFullscreen}
+          aria-label={fsLabel}
+          title={fsLabel}
+          className={`kid-btn flex items-center justify-center gap-1 rounded-xl sm:rounded-2xl border-2 cursor-pointer shrink-0 transition-all ${
+            compactLandscape
+              ? 'w-8 h-8'
+              : showBack
+                ? 'w-9 h-9 sm:w-11 sm:h-11'
+                : 'h-9 sm:h-11 px-2 sm:px-2.5 md:px-3'
+          } ${
+            activeFullscreen
+              ? 'bg-teal-500 text-white border-teal-600 shadow'
+              : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-sky-300'
+          }`}
+        >
+          {activeFullscreen ? (
+            <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          ) : (
+            <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          )}
+          {!showBack && !compactLandscape && (
             <span className="hidden md:inline font-black text-xs sm:text-sm whitespace-nowrap">
-              {isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang)}
+              {fsLabel}
             </span>
-          </button>
-        )}
+          )}
+        </button>
 
         {/* Fixed Parent Settings Button (Home Page) */}
         {!showBack && onRequestSettings && (
@@ -223,6 +263,28 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Friendly iPhone Safari Add-to-Home-Screen tip when Fullscreen API is unavailable */}
+      {showIosTip && (
+        <div
+          data-testid="fullscreen-ios-tip"
+          role="status"
+          className="absolute right-2 sm:right-5 top-full mt-2 z-50 max-w-xs sm:max-w-sm rounded-2xl bg-sky-900/95 text-white border-2 border-sky-300 shadow-xl px-3.5 py-2.5 flex items-start gap-2 text-xs sm:text-sm font-bold leading-snug"
+        >
+          <span className="shrink-0 text-base" aria-hidden="true">📱</span>
+          <p className="flex-1">
+            {isStandalonePwa ? tUi('fullscreenIosAlreadyPwa', lang) : tUi('fullscreenIosTip', lang)}
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowIosTip(false)}
+            aria-label={tUi('close', lang)}
+            className="shrink-0 rounded-lg p-0.5 hover:bg-white/20 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </header>
   );
 };

@@ -95,7 +95,7 @@ describe('ParentSettingsModal 4-tab navigation', () => {
 });
 
 describe('GameThumbnail SVG coverage', () => {
-  it('renders an SVG thumbnail for all 36 games and 3 decorate themes with zero duplicate SVG IDs', () => {
+  it('renders an SVG thumbnail for all 44 games and 3 decorate themes with zero duplicate SVG IDs', () => {
     const { container } = render(
       <div>
         {VALID_GAME_IDS.map((gameId) => (

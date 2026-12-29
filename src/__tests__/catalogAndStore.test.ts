@@ -25,7 +25,7 @@ import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
 
 describe('GAME_CATALOG & Sensor integrity', () => {
   it('covers every GameId in DEFAULT_PROGRESS.starsByGame with no duplicates', () => {
-    expect(GAME_CATALOG.length).toBe(36);
+    expect(GAME_CATALOG.length).toBe(44);
     const catalogIds = GAME_CATALOG.map((c) => c.id);
     const uniqueIds = new Set(catalogIds);
     expect(uniqueIds.size).toBe(GAME_CATALOG.length);
@@ -47,11 +47,11 @@ describe('GAME_CATALOG & Sensor integrity', () => {
   it('enables Christmas Tree by default and keeps extra decorating themes disabled by default', () => {
     expect(DEFAULT_PROGRESS.enabledDecorateThemes).toEqual(['xmas_tree']);
     const defaultEnabled = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES);
-    expect(defaultEnabled.length).toBe(36);
+    expect(defaultEnabled.length).toBe(44);
     expect(defaultEnabled.some((c) => c.id === 'decorate')).toBe(true);
 
     const allDisabled = getEnabledCatalog([]);
-    expect(allDisabled.length).toBe(35);
+    expect(allDisabled.length).toBe(43);
     expect(allDisabled.some((c) => c.id === 'decorate')).toBe(false);
 
     for (let day = 1; day <= 20; day++) {

@@ -206,6 +206,30 @@ const SingAlongGame = lazy(() =>
 const TalkPlaceGame = lazy(() =>
   import('./games/TalkPlaceGame').then((m) => ({ default: m.TalkPlaceGame })),
 );
+const FingerTraceGame = lazy(() =>
+  import('./games/FingerTraceGame').then((m) => ({ default: m.FingerTraceGame })),
+);
+const TwinPuzzleGame = lazy(() =>
+  import('./games/TwinPuzzleGame').then((m) => ({ default: m.TwinPuzzleGame })),
+);
+const PizzaChefGame = lazy(() =>
+  import('./games/twin/PizzaChefGame').then((m) => ({ default: m.PizzaChefGame })),
+);
+const SortTrainGame = lazy(() =>
+  import('./games/SortTrainGame').then((m) => ({ default: m.SortTrainGame })),
+);
+const FlashlightHuntGame = lazy(() =>
+  import('./games/twin/FlashlightHuntGame').then((m) => ({ default: m.FlashlightHuntGame })),
+);
+const AirPinchGame = lazy(() =>
+  import('./games/twin/AirPinchGame').then((m) => ({ default: m.AirPinchGame })),
+);
+const RainbowBridgeGame = lazy(() =>
+  import('./games/twin/RainbowBridgeGame').then((m) => ({ default: m.RainbowBridgeGame })),
+);
+const UmbrellaRescueGame = lazy(() =>
+  import('./games/twin/UmbrellaRescueGame').then((m) => ({ default: m.UmbrellaRescueGame })),
+);
 
 interface ModeOption {
   id: string;
@@ -307,6 +331,41 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   magicblow: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  fingertrace: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  twinpuzzle: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  sorttrain: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  flashlight: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  airpinch: {
     defaultMode: '1p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
@@ -1137,6 +1196,87 @@ const AppShell: React.FC = () => {
                   onGoHome={handleConfirmGoHome}
                 />
               ))}
+
+            {activeGame === 'fingertrace' && (
+              <FingerTraceGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('fingertrace')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'twinpuzzle' && (
+              <TwinPuzzleGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('twinpuzzle')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'pizzachef' && (
+              <PizzaChefGame
+                mascot={progress.mascot}
+                onEarnStar={() => handleEarnStar('pizzachef')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'sorttrain' && (
+              <SortTrainGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('sorttrain')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'flashlight' && (
+              <FlashlightHuntGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('flashlight')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'airpinch' && (
+              <AirPinchGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('airpinch')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'rainbowbridge' && (
+              <RainbowBridgeGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('rainbowbridge')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'umbrella' && (
+              <UmbrellaRescueGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('umbrella')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
             </Suspense>
           </GameErrorBoundary>
         )}

@@ -28,6 +28,10 @@ export function playCue(clipId: VoiceClipId, lang: Language) {
 export type Side = 'L' | 'R';
 export const SIDE_COLOR: Record<Side, string> = { L: '#38bdf8', R: '#f472b6' };
 
+export function isHandPinching(pinchDist: number, handSpan: number): boolean {
+  return handSpan > 10 && pinchDist < Math.max(36, handSpan * 0.42);
+}
+
 export interface TwinHand {
   x: number;
   y: number;
@@ -36,6 +40,15 @@ export interface TwinHand {
   vx: number;
   vy: number;
   speed: number;
+  pinching?: boolean;
+  pinchX?: number;
+  pinchY?: number;
+}
+
+export interface TwinPointer {
+  id: number;
+  x: number;
+  y: number;
 }
 
 export interface TwinFace {
@@ -55,6 +68,7 @@ export interface TwinFace {
 export interface TwinCtx {
   hands: TwinHand[];
   faces: TwinFace[];
+  pointers: TwinPointer[];
   seen: { L: boolean; R: boolean };
   motion: { L: number; R: number };
   lang: Language;
@@ -243,6 +257,16 @@ function drawHandCursors(ctx: CanvasRenderingContext2D, hands: TwinHand[]) {
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
+    if (hd.pinching && hd.pinchX !== undefined && hd.pinchY !== undefined) {
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(hd.pinchX, hd.pinchY, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -283,6 +307,7 @@ interface TwinShellProps {
   done: { title: string; subtitle?: string } | null;
   hideCheck?: boolean;
   hideCursors?: boolean;
+  singlePlayer?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -305,6 +330,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   done,
   hideCheck,
   hideCursors,
+  singlePlayer = false,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
@@ -326,6 +352,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const faceLmRef = useRef<FaceLandmarker | null>(null);
   const handsRef = useRef<TwinHand[]>([]);
   const facesRef = useRef<TwinFace[]>([]);
+  const pointersRef = useRef<TwinPointer[]>([]);
   const motionRef = useRef<{ L: number; R: number }>({ L: 0, R: 0 });
   const motionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevFrameRef = useRef<Uint8Array | null>(null);
@@ -351,6 +378,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     if (isPaused) {
       prevFrameRef.current = null;
       motionRef.current = { L: 0, R: 0 };
+      pointersRef.current = [];
     }
   }, [paused, done]);
   useEffect(() => {
@@ -391,7 +419,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     let cancelled = false;
     setModelStatus('loading');
     const p: Promise<HandLandmarker | FaceLandmarker> =
-      mode === 'hands' ? createHandLandmarker(4) : createFaceLandmarker(2);
+      mode === 'hands' ? createHandLandmarker(singlePlayer ? 2 : 4) : createFaceLandmarker(2);
     p.then((lm) => {
       if (cancelled) {
         lm.close();
@@ -410,7 +438,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       handLmRef.current = null;
       faceLmRef.current = null;
     };
-  }, [mode, retryKey]);
+  }, [mode, retryKey, singlePlayer]);
 
   const handleDetect = useCallback(
     (video: HTMLVideoElement, ts: number, mapper: FrameMapper) => {
@@ -478,9 +506,15 @@ export const TwinShell: React.FC<TwinShellProps> = ({
           const out: TwinHand[] = [];
           for (const hand of res.landmarks ?? []) {
             const wrist = mapper.toCanvas(hand[0]);
+            const thumbTip = mapper.toCanvas(hand[4]);
+            const indexTip = mapper.toCanvas(hand[8]);
             const palm = mapper.toCanvas(hand[9]);
             const tip = mapper.toCanvas(hand[12]);
             const span = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
+            const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
+            const pinching = isHandPinching(pinchDist, span);
+            const pinchX = (thumbTip.x + indexTip.x) / 2;
+            const pinchY = (thumbTip.y + indexTip.y) / 2;
             // generous hit radius for toddlers at about 1 metre
             const r = Math.max(48, Math.min(100, span * 0.95));
             let vx = 0;
@@ -502,6 +536,9 @@ export const TwinShell: React.FC<TwinShellProps> = ({
               vx,
               vy,
               speed: Math.hypot(vx, vy),
+              pinching,
+              pinchX,
+              pinchY,
             });
           }
           prevHandsRef.current = out;
@@ -556,6 +593,33 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     [mode],
   );
 
+  const handlePointerDown = useCallback(
+    (x: number, y: number, _w: number, _h: number, pointerId = 0) => {
+      if (pausedRef.current) return;
+      const list = pointersRef.current.filter((p) => p.id !== pointerId);
+      list.push({ id: pointerId, x, y });
+      pointersRef.current = list;
+    },
+    [],
+  );
+
+  const handlePointerMove = useCallback(
+    (x: number, y: number, _w: number, _h: number, pointerId: number) => {
+      if (pausedRef.current) return;
+      const idx = pointersRef.current.findIndex((p) => p.id === pointerId);
+      if (idx >= 0) {
+        pointersRef.current[idx] = { id: pointerId, x, y };
+      } else {
+        pointersRef.current.push({ id: pointerId, x, y });
+      }
+    },
+    [],
+  );
+
+  const handlePointerUp = useCallback((pointerId: number) => {
+    pointersRef.current = pointersRef.current.filter((p) => p.id !== pointerId);
+  }, []);
+
   const handleRender = useCallback(
     (deltaMs: number, ctx: CanvasRenderingContext2D, w: number, h: number) => {
       sizeRef.current = { w, h };
@@ -565,10 +629,13 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         setIsLandscape(isLand);
       }
       const zones = computeSeatZones(seatFitRef.current, w, h);
-      drawZones(ctx, w, h, zones);
+      if (!singlePlayer) {
+        drawZones(ctx, w, h, zones);
+      }
       const t: TwinCtx = {
         hands: handsRef.current,
         faces: facesRef.current,
+        pointers: pointersRef.current,
         seen: seenRef.current,
         motion: motionRef.current,
         lang: langRef.current,
@@ -578,15 +645,22 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       renderRef.current(Math.min(deltaMs / 1000, 0.05), ctx, w, h, t);
       if (mode === 'hands' && !hideCursors) drawHandCursors(ctx, handsRef.current);
     },
-    [mode, hideCursors],
+    [mode, hideCursors, singlePlayer],
   );
 
   const missing = !seen.L || !seen.R;
-  const banner = !isLandscape ? (
+  const noneSeen = !seen.L && !seen.R;
+  const banner = !singlePlayer && !isLandscape ? (
     <div className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-300 text-amber-900 font-black text-[11px] sm:text-xs px-2.5 py-0.5 shadow">
       <span>📱 {tUi('pongRotateHint', lang)}</span>
     </div>
-  ) : !hideCheck && missing ? (
+  ) : !hideCheck && singlePlayer && noneSeen && mode === 'hands' ? (
+    <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 backdrop-blur-sm border border-sky-300/60 text-white font-black text-xs sm:text-sm px-3 py-1 shadow">
+      <span className="w-2.5 h-2.5 rounded-full bg-white/50 animate-pulse" />
+      <span>👋</span>
+      <span>{tUi('showHandHint', lang)}</span>
+    </div>
+  ) : !hideCheck && !singlePlayer && missing ? (
     <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 backdrop-blur-sm border border-sky-300/60 text-white font-black text-xs sm:text-sm px-3 py-1 shadow">
       <span className={`w-2.5 h-2.5 rounded-full ${seen.L ? 'bg-sky-400' : 'bg-white/40 animate-pulse'}`} />
       <span>{mode === 'hands' ? '👋' : '😀'}</span>
@@ -618,26 +692,28 @@ export const TwinShell: React.FC<TwinShellProps> = ({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        data-testid="seat-fit-btn"
-        aria-pressed={seatFitOpen}
-        aria-label={tUi('seatFitTitle', lang)}
-        title={tUi('seatFitTitle', lang)}
-        onClick={() => {
-          playSfx(() => playPop(2));
-          setSeatFitOpen((v) => !v);
-        }}
-        className={`kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl border-2 cursor-pointer transition-all ${
-          seatFitOpen
-            ? 'bg-sky-500 text-white border-sky-600 shadow'
-            : isCustom
-              ? 'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900'
-              : 'bg-white/90 hover:bg-sky-50 border-sky-200 text-slate-700'
-        }`}
-      >
-        <span className="text-sm sm:text-base leading-none">🪑</span>
-      </button>
+      {!singlePlayer && (
+        <button
+          type="button"
+          data-testid="seat-fit-btn"
+          aria-pressed={seatFitOpen}
+          aria-label={tUi('seatFitTitle', lang)}
+          title={tUi('seatFitTitle', lang)}
+          onClick={() => {
+            playSfx(() => playPop(2));
+            setSeatFitOpen((v) => !v);
+          }}
+          className={`kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl border-2 cursor-pointer transition-all ${
+            seatFitOpen
+              ? 'bg-sky-500 text-white border-sky-600 shadow'
+              : isCustom
+                ? 'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900'
+                : 'bg-white/90 hover:bg-sky-50 border-sky-200 text-slate-700'
+          }`}
+        >
+          <span className="text-sm sm:text-base leading-none">🪑</span>
+        </button>
+      )}
       <button
         type="button"
         onClick={onRestart}
@@ -656,9 +732,9 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         headerRight={controls}
         accentBorderClass="border-sky-300"
         statusBanner={banner}
-        edgeGlow={mode === 'motion' ? undefined : { left: seen.L, right: seen.R }}
+        edgeGlow={mode === 'motion' || singlePlayer ? undefined : { left: seen.L, right: seen.R }}
         stageOverlay={
-          seatFitOpen ? (
+          !singlePlayer && seatFitOpen ? (
             <SeatFitOverlay
               seatFit={seatFit}
               onChange={setSeatFit}
@@ -675,6 +751,9 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         highRes
         onDetectFrame={handleDetect}
         onRenderFrame={handleRender}
+        onCanvasPointerDown={handlePointerDown}
+        onCanvasPointerMove={handlePointerMove}
+        onCanvasPointerUp={handlePointerUp}
       />
       {done && (
         <RoundCompleteOverlay

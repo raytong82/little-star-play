@@ -609,6 +609,58 @@ export const VOICE_CLIPS = {
     yue: '嘩！中秋燈籠發光喇，好靚呀！一齊同燈籠影張自拍啦！',
     en: 'Yay! Our lantern is glowing bright! Let us take a selfie with it!',
   },
+  fingertrace_intro: {
+    yue: '用手指跟住發光點點，一齊畫出魔法圖案啦！',
+    en: 'Trace the glowing dots with your finger to draw magic shapes!',
+  },
+  twinpuzzle_intro: {
+    yue: '一齊將拼圖放返啱位置啦！',
+    en: 'Put the puzzle pieces in the right spots together!',
+  },
+  pizzachef_intro: {
+    yue: '今日一齊整香噴噴薄餅啦！輪流嚟好開心！',
+    en: "Let's make a yummy pizza together! Taking turns is fun!",
+  },
+  pizzachef_sauce: {
+    yue: '輪到粉紅禧禧搽紅卜卜嘅茄汁！',
+    en: "Pink's turn to spread the yummy red sauce!",
+  },
+  pizzachef_cheese: {
+    yue: '輪到黃色悅悅灑金黃色嘅芝士！',
+    en: "Yellow's turn to sprinkle golden cheese!",
+  },
+  pizzachef_toppings: {
+    yue: '輪流揀鍾意嘅配料放上薄餅啦！',
+    en: 'Take turns adding tasty toppings to the pizza!',
+  },
+  pizzachef_bake: {
+    yue: '撳焗爐制，等薄餅叮一聲出爐！',
+    en: 'Tap the oven button to bake our pizza!',
+  },
+  pizzachef_share: {
+    yue: '切開四塊，一人兩塊，齊齊開餐！',
+    en: 'Four slices — two for each! Enjoy together!',
+  },
+  sorttrain_intro: {
+    yue: '幫每樣嘢搵啱火車車廂啦！嘟嘟！',
+    en: 'Tap the right train car to sort each item! Choo-choo!',
+  },
+  flashlight_intro: {
+    yue: '用魔法電筒照吓暗暗嘅地方，搵出躲埋嘅動物仔！',
+    en: 'Shine the magic flashlight to find the hidden animals!',
+  },
+  airpinch_intro: {
+    yue: '用手指夾起或者拖住寶物，放入啱顏色嘅籃子啦！',
+    en: 'Pinch, hover, or drag each item into the matching basket!',
+  },
+  rainbowbridge_intro: {
+    yue: '兩邊一齊舉高小手搭起彩虹橋，幫動物仔過河啦！',
+    en: 'Both sides hold hands up to build a rainbow bridge for the animals!',
+  },
+  umbrella_intro: {
+    yue: '移動彩虹雨遮幫動物擋雨點，順便接住閃閃星星啦！',
+    en: 'Move the umbrellas to keep the pets dry and catch golden stars!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1266,6 +1318,49 @@ export const UI_TEXT = {
     en: 'Some files could not be downloaded. Please reconnect to Wi-Fi and try again.',
   },
   loadingGame: { yue: '準備緊遊戲⋯', en: 'Loading game...' },
+  fullscreenIosTip: {
+    yue: 'iPhone 提示：按 Safari「分享」→「加入主畫面」即可全螢幕遊玩！',
+    en: 'iPhone tip: Tap Share → "Add to Home Screen" in Safari for fullscreen!',
+  },
+  fullscreenIosAlreadyPwa: {
+    yue: '已係主畫面全螢幕模式！',
+    en: 'Already in Home Screen fullscreen!',
+  },
+  fingertrace: { yue: '魔法手指畫線', en: 'Magic Finger Trace' },
+  twinpuzzle: { yue: '齊齊砌拼圖', en: 'Twin Puzzle' },
+  pizzachef: { yue: '齊齊整薄餅', en: 'Twin Pizza Chef' },
+  sorttrain: { yue: '分類小火車', en: 'Sorting Train' },
+  flashlight: { yue: '魔法電筒尋寶', en: 'Magic Flashlight Hunt' },
+  airpinch: { yue: '空中夾夾樂', en: 'Air Pinch & Sort' },
+  rainbowbridge: { yue: '雙人彩虹橋', en: 'Twin Rainbow Bridge' },
+  umbrella: { yue: '雙人擔遮避雨', en: 'Twin Umbrella Rescue' },
+  traceDoneTitle: { yue: '畫線小魔法師！全部畫好喇！', en: 'Magic Trace Master!' },
+  traceHint: { yue: '跟住發光點點，用手指畫出魔法線！', en: 'Follow the glowing dots with your finger!' },
+  puzzleDoneTitle: { yue: '拼圖高手！砌得超靚！', en: 'Puzzle Superstars!' },
+  puzzleTapHint: { yue: '點一塊拼圖，再點佢嘅位置！', en: 'Tap a piece, then tap where it fits!' },
+  pizzaStageSauce: { yue: '第一步：搽茄汁！', en: '1. Spread Sauce!' },
+  pizzaStageCheese: { yue: '第二步：灑芝士！', en: '2. Sprinkle Cheese!' },
+  pizzaStageToppings: { yue: '第三步：輪流加配料！', en: '3. Add Toppings!' },
+  pizzaStageBake: { yue: '第四步：入焗爐烘烤！', en: '4. Bake the Pizza!' },
+  pizzaBakeBtn: { yue: '入焗爐！🔥', en: 'Bake It! 🔥' },
+  pizzaStageShare: { yue: '一人兩塊，公平分享！🍕', en: '2 Slices Each — Fair Share! 🍕' },
+  pizzaShareBtn: { yue: '齊齊開餐！', en: 'Yum! Eat Together!' },
+  pizzaDoneTitle: { yue: '薄餅小廚神！好好味！', en: 'Master Pizza Chefs! Yum!' },
+  sortTrainRound1: { yue: '生果 vs 動物', en: 'Fruits vs Animals' },
+  sortTrainRound2: { yue: '海洋 vs 天空', en: 'Sea vs Sky' },
+  sortTrainRound3: { yue: '衫仔 vs 玩具', en: 'Clothes vs Toys' },
+  sortTrainRound4: { yue: '食物 vs 車仔', en: 'Food vs Vehicles' },
+  sortTrainHint: { yue: '點正確嘅車廂幫佢上火車！', en: 'Tap the right train car!' },
+  sortTrainDoneTitle: { yue: '嘟嘟！火車出發喇！', en: 'Choo-Choo! All Aboard!' },
+  flashlightHint: { yue: '揮動小手或用手指照亮動物仔！', en: 'Move your hand or finger to shine the light!' },
+  flashlightDoneTitle: { yue: '電筒小探險家！搵晒喇！', en: 'Flashlight Explorer!' },
+  airPinchHint: { yue: '捏起或用手指拖曳入啱色籃子！', en: 'Pinch, hover, or drag into the matching basket!' },
+  airPinchDoneTitle: { yue: '空中夾夾王！全部收好喇！', en: 'Pinch & Sort Champion!' },
+  rainbowBridgeHint: { yue: '兩邊一齊舉手搭起彩虹橋！', en: 'Both sides hold hands up to build the bridge!' },
+  rainbowBridgeReady: { yue: '彩虹橋出現喇！動物過橋中！', en: 'Rainbow bridge glowing! Cross safely!' },
+  rainbowBridgeDoneTitle: { yue: '同心協力！動物過晒橋喇！', en: 'Teamwork! Everyone Crossed!' },
+  umbrellaHint: { yue: '移動雨遮擋雨點，接住星星！', en: 'Move umbrellas to block rain & catch stars!' },
+  umbrellaDoneTitle: { yue: '暖心小守護！接晒星星喇！', en: 'Umbrella Rescue Heroes!' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

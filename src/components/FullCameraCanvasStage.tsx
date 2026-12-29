@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CameraOff, Lock, Maximize2, Minimize2, RefreshCw, SwitchCamera } from 'lucide-react';
+import { CameraOff, Lock, RefreshCw, SwitchCamera } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tUi } from '../i18n/translations';
 import { playPop } from '../audio/sfx';
 import { SimpleLandmark } from '../vision/mediapipeLoader';
 import { FrameMapper } from './CameraMatchStage';
 import { useIsCompactLandscape } from '../hooks/useWakeLock';
-import { useFullscreen } from '../hooks/useFullscreen';
 import { useArOpacity } from '../storage/arOpacityStore';
 
 interface FullCameraCanvasStageProps {
@@ -32,7 +31,21 @@ interface FullCameraCanvasStageProps {
     width: number,
     height: number,
   ) => void;
-  onCanvasPointerDown?: (x: number, y: number, width: number, height: number) => void;
+  onCanvasPointerDown?: (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    pointerId?: number,
+  ) => void;
+  onCanvasPointerMove?: (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    pointerId: number,
+  ) => void;
+  onCanvasPointerUp?: (pointerId: number) => void;
 }
 
 const DETECT_INTERVAL_MS = 95;
@@ -52,6 +65,8 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   onDetectFrame,
   onRenderFrame,
   onCanvasPointerDown,
+  onCanvasPointerMove,
+  onCanvasPointerUp,
 }) => {
   const { lang } = useLanguage();
   const compactLandscape = useIsCompactLandscape();
@@ -70,7 +85,6 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
-  const { canFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
   const { arOpacityPct } = useArOpacity();
   const arOpacityRef = useRef(arOpacityPct / 100);
 
@@ -243,54 +257,53 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
     };
   }, [paused, cameraReady, modelStatus, facingMode]);
 
+  const toCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / Math.max(rect.width, 1)) * canvas.width,
+      y: ((e.clientY - rect.top) / Math.max(rect.height, 1)) * canvas.height,
+      width: canvas.width,
+      height: canvas.height,
+    };
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!onCanvasPointerDown || paused) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * canvas.width;
-    const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * canvas.height;
-    onCanvasPointerDown(x, y, canvas.width, canvas.height);
+    const pt = toCanvasCoords(e);
+    if (!pt) return;
+    if (onCanvasPointerMove) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    onCanvasPointerDown(pt.x, pt.y, pt.width, pt.height, e.pointerId);
   };
 
-  const handleToggleFullscreen = () => {
-    playPop(2);
-    toggleFullscreen();
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!onCanvasPointerMove || paused) return;
+    const pt = toCanvasCoords(e);
+    if (!pt) return;
+    onCanvasPointerMove(pt.x, pt.y, pt.width, pt.height, e.pointerId);
   };
 
-  const fsLabel = isFullscreen ? tUi('exitFullscreen', lang) : tUi('toggleFullscreen', lang);
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!onCanvasPointerUp) return;
+    onCanvasPointerUp(e.pointerId);
+  };
 
   const fullscreenAndFlipBtns = (
-    <>
-      {canFullscreen && (
-        <button
-          type="button"
-          onClick={handleToggleFullscreen}
-          className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
-          title={fsLabel}
-          aria-label={fsLabel}
-          aria-pressed={isFullscreen}
-        >
-          {isFullscreen ? (
-            <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" />
-          ) : (
-            <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />
-          )}
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={() => {
-          playPop(2);
-          setFacingMode((m) => (m === 'user' ? 'environment' : 'user'));
-        }}
-        className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
-        title={tUi('switchCamera', lang)}
-        aria-label={tUi('switchCamera', lang)}
-      >
-        <SwitchCamera className="w-4 h-4 sm:w-5 sm:h-5" />
-      </button>
-    </>
+    <button
+      type="button"
+      onClick={() => {
+        playPop(2);
+        setFacingMode((m) => (m === 'user' ? 'environment' : 'user'));
+      }}
+      className="kid-btn flex items-center justify-center rounded-xl sm:rounded-2xl bg-white/90 hover:bg-white text-slate-700 border-2 border-slate-200 p-1.5 sm:p-2 cursor-pointer shrink-0"
+      title={tUi('switchCamera', lang)}
+      aria-label={tUi('switchCamera', lang)}
+    >
+      <SwitchCamera className="w-4 h-4 sm:w-5 sm:h-5" />
+    </button>
   );
 
   return (
@@ -333,8 +346,11 @@ export const FullCameraCanvasStage: React.FC<FullCameraCanvasStageProps> = ({
           ref={canvasRef}
           data-ar-opacity={arOpacityPct}
           onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
           className={`absolute inset-0 w-full h-full touch-none ${
-            onCanvasPointerDown ? 'cursor-pointer' : 'pointer-events-none'
+            onCanvasPointerDown || onCanvasPointerMove ? 'cursor-pointer' : 'pointer-events-none'
           }`}
         />
 

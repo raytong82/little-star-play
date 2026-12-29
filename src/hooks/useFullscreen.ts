@@ -22,8 +22,18 @@ function getCanFullscreen(): boolean {
   return Boolean(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
 }
 
+function getIsStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standaloneMedia =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone = Boolean((navigator as { standalone?: boolean }).standalone);
+  return standaloneMedia || iosStandalone;
+}
+
 export function useFullscreen() {
   const canFullscreen = getCanFullscreen();
+  const isStandalonePwa = getIsStandalonePwa();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     Boolean(getFullscreenElement()),
   );
@@ -66,5 +76,5 @@ export function useFullscreen() {
     }
   }, []);
 
-  return { canFullscreen, isFullscreen, toggleFullscreen };
+  return { canFullscreen, isStandalonePwa, isFullscreen, toggleFullscreen };
 }

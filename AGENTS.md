@@ -28,12 +28,12 @@ Before implementing any user request:
 ## Key Entry Docs
 - **[README.md](README.md)** — Quick overview, libraries, directory layout, scripts, CI/CD & Vercel deployment.
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — App shell, shared components, camera/vision pipeline, i18n/audio, persistence, and tests.
-- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 36 `GameId` entries (45 components), names, emojis, sensors, modes, and settings.
+- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 44 `GameId` entries (53 components), names, emojis, sensors, modes, and settings.
 
 ## Critical Codebase Invariants
-1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **36** catalog games).
+1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **44** catalog games).
 2. **`touch` Category Purity**: Every game in `categories: ['touch']` must have `sensors: []`.
-3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 36 SVGs mount simultaneously on the `All` tab.
+3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 44 SVGs mount simultaneously on the `All` tab.
 4. **No Extra In-App Camera/Mic Warning Modal**: Launch camera/mic games directly without an extra app-level confirmation popup (relying on the browser's whole-site permission + Parent Settings → Data & Info tip for iOS Safari).
 5. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward.
 6. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.
@@ -42,6 +42,7 @@ Before implementing any user request:
 9. **100% On-Device Privacy**: Never upload camera frames, microphone audio, photos, or child data to any server. All persistence stays in `localStorage`, `sessionStorage`, or `IndexedDB` (user-initiated single-file JSON export/import for Sound Cards stays strictly local).
 10. **Single Accessible Close Button in `ParentSettingsModal`**: Keep only one button named `tUi('close', lang)` (the sticky footer button) so automated tests querying `getByRole('button', { name: '關閉' })` remain unambiguous.
 11. **iOS Safari Web Audio Unlock & Shared Playback Context**: Share `getSharedAudioContext()` from `src/audio/sfx.ts` across Web Audio playback modules (`sfx.ts`, `melodyPlayer.ts`, `speechTokenPlayer.ts`), set `navigator.audioSession.type = 'playback'`, handle both `'suspended'` and iOS `'interrupted'` states (`ctx.state !== 'running'`), and schedule SFX via `withRunningCtx` so first-tap and post-interruption sounds are never silently dropped.
+12. **Single Always-Visible Fullscreen Toggle**: Keep the fullscreen toggle (`data-testid="topbar-fullscreen-btn"`) in `TopBar.tsx` (compact icon inside games; iPhone Safari Add-to-Home-Screen tip popover when `document.fullscreenEnabled === false`) — do not duplicate it inside `FullCameraCanvasStage.tsx`.
 
 ## Common Development Recipes
 

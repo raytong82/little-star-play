@@ -42,7 +42,15 @@ export type GameId =
   | 'reachfireworks'
   | 'catchstars'
   | 'singalong'
-  | 'talkplace';
+  | 'talkplace'
+  | 'fingertrace'
+  | 'twinpuzzle'
+  | 'pizzachef'
+  | 'sorttrain'
+  | 'flashlight'
+  | 'airpinch'
+  | 'rainbowbridge'
+  | 'umbrella';
 
 export type TalkPlaceThemePref = 'fruits' | 'snacks' | 'toys' | 'everyday' | 'mixed';
 export type TalkPlaceChoiceCount = 2 | 3 | 4;
@@ -262,6 +270,14 @@ export const DEFAULT_PROGRESS: ProgressState = {
     catchstars: 0,
     singalong: 0,
     talkplace: 0,
+    fingertrace: 0,
+    twinpuzzle: 0,
+    pizzachef: 0,
+    sorttrain: 0,
+    flashlight: 0,
+    airpinch: 0,
+    rainbowbridge: 0,
+    umbrella: 0,
   },
   favoriteGames: [],
   recentGames: [],
