@@ -3,10 +3,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { TopBar } from '../components/TopBar';
 import { isHandPinching } from '../games/twin/twinKit';
+import {
+  AIR_PINCH_DROP_GRACE_SECONDS,
+  AIR_PINCH_HOVER_SECONDS,
+} from '../games/twin/AirPinchGame';
 import { FingerTraceGame } from '../games/FingerTraceGame';
 import { TwinPuzzleGame } from '../games/TwinPuzzleGame';
 import { PizzaChefGame } from '../games/twin/PizzaChefGame';
 import { SortTrainGame } from '../games/SortTrainGame';
+import { BugSwatGame } from '../games/BugSwatGame';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('../audio/audioManager', () => ({
@@ -23,6 +28,7 @@ vi.mock('../audio/sfx', () => ({
   playSuccessChime: vi.fn(),
   playFanfare: vi.fn(),
   playGentleTryAgain: vi.fn(),
+  playSwatSlap: vi.fn(),
   unlockSfx: vi.fn(),
 }));
 
@@ -82,12 +88,14 @@ describe('TopBar fullscreen toggle (outside & inside games)', () => {
   });
 });
 
-describe('isHandPinching helper', () => {
-  it('returns true when thumb-index distance is small relative to hand span', () => {
+describe('isHandPinching & AirPinch toddler thresholds', () => {
+  it('uses forgiving toddler-friendly pinch, hover, and drop-grace thresholds', () => {
     expect(isHandPinching(20, 120)).toBe(true);
-    expect(isHandPinching(30, 100)).toBe(true);
+    expect(isHandPinching(45, 100)).toBe(true);
     expect(isHandPinching(80, 100)).toBe(false);
     expect(isHandPinching(5, 5)).toBe(false);
+    expect(AIR_PINCH_HOVER_SECONDS).toBeLessThanOrEqual(0.2);
+    expect(AIR_PINCH_DROP_GRACE_SECONDS).toBeGreaterThanOrEqual(0.3);
   });
 });
 
@@ -111,22 +119,72 @@ describe('New touch & turn-taking games smoke tests', () => {
     expect(screen.getByTestId('trace-dot-0').getAttribute('data-done')).toBe('true');
   });
 
-  it('TwinPuzzleGame snaps selected piece into matching board slot', () => {
+  it('TwinPuzzleGame supports drag-and-drop, wrong-slot banner, and 3 difficulty levels', () => {
+    const onChangeDiff = vi.fn();
     render(
       <LanguageProvider>
         <TwinPuzzleGame
           mascot="mimi"
           turnMode
+          difficulty="easy"
+          onChangeDifficulty={onChangeDiff}
           onEarnStar={vi.fn()}
           onOpenPhotoBooth={vi.fn()}
           onGoHome={vi.fn()}
         />
       </LanguageProvider>,
     );
+
+    const mockSlotRect = (slotId: number, left: number, top: number) => {
+      const el = screen.getByTestId(`puzzle-slot-${slotId}`);
+      el.getBoundingClientRect = () =>
+        ({
+          left,
+          top,
+          right: left + 100,
+          bottom: top + 100,
+          width: 100,
+          height: 100,
+          x: left,
+          y: top,
+          toJSON: () => ({}),
+        }) as DOMRect;
+    };
+    mockSlotRect(0, 100, 100);
+    mockSlotRect(1, 220, 100);
+    mockSlotRect(2, 100, 220);
+    mockSlotRect(3, 220, 220);
+
+    // Wrong slot shows gentle TryAgainBanner and does not place piece 0
+    const piece0 = screen.getByTestId('puzzle-piece-0');
+    fireEvent.pointerDown(piece0, { pointerId: 1, clientX: 50, clientY: 300, pointerType: 'mouse' });
+    expect(screen.getByTestId('puzzle-drag-ghost')).toBeTruthy();
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 270, clientY: 150, pointerType: 'mouse' });
+    expect(screen.getByTestId('puzzle-slot-1').getAttribute('data-hovered')).toBe('true');
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 270, clientY: 150, pointerType: 'mouse' });
+    expect(screen.getByTestId('try-again-banner')).toBeTruthy();
     expect(screen.getByTestId('puzzle-slot-0').getAttribute('data-placed')).toBe('false');
-    fireEvent.click(screen.getByTestId('puzzle-piece-0'));
-    fireEvent.click(screen.getByTestId('puzzle-slot-0'));
+
+    // Drag piece 0 onto matching slot 0 snaps it cleanly
+    fireEvent.pointerDown(screen.getByTestId('puzzle-piece-0'), {
+      pointerId: 2,
+      clientX: 50,
+      clientY: 300,
+      pointerType: 'mouse',
+    });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 150, clientY: 150, pointerType: 'mouse' });
+    fireEvent.pointerUp(window, { pointerId: 2, clientX: 150, clientY: 150, pointerType: 'mouse' });
     expect(screen.getByTestId('puzzle-slot-0').getAttribute('data-placed')).toBe('true');
+
+    // Switch difficulty: medium -> 6 slots, hard -> 9 slots
+    fireEvent.click(screen.getByTestId('puzzle-ingame-diff-medium'));
+    expect(onChangeDiff).toHaveBeenCalledWith('medium');
+    expect(screen.queryByTestId('puzzle-slot-5')).toBeTruthy();
+    expect(screen.queryByTestId('puzzle-slot-6')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('puzzle-ingame-diff-hard'));
+    expect(onChangeDiff).toHaveBeenCalledWith('hard');
+    expect(screen.queryByTestId('puzzle-slot-8')).toBeTruthy();
   });
 
   it('PizzaChefGame transitions from sauce (pink) to cheese (yellow)', () => {
@@ -168,5 +226,31 @@ describe('New touch & turn-taking games smoke tests', () => {
     const targetCar = carA.getAttribute('data-target') === 'true' ? carA : carB;
     fireEvent.click(targetCar);
     expect(screen.getByTestId('sorttrain-progress').textContent).toBe('1 / 6');
+  });
+
+  it('BugSwatGame switches targets, speed, and counts swats on pointerDown', () => {
+    render(
+      <LanguageProvider>
+        <BugSwatGame
+          mascot="finny"
+          onEarnStar={vi.fn()}
+          onOpenPhotoBooth={vi.fn()}
+          onGoHome={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByTestId('bugswat-progress').textContent).toContain('0 / 10');
+    fireEvent.click(screen.getByTestId('bugswat-target-ufo'));
+    expect(screen.getByTestId('bugswat-target-ufo').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('bugswat-progress').textContent).toContain('🛸');
+
+    fireEvent.click(screen.getByTestId('bugswat-speed-3'));
+    expect(screen.getByTestId('bugswat-speed-3').getAttribute('aria-pressed')).toBe('true');
+
+    const critter0 = screen.getByTestId('bugswat-critter-0');
+    fireEvent.pointerDown(critter0);
+    expect(screen.getByTestId('bugswat-critter-0').getAttribute('data-status')).toBe('dizzy');
+    expect(screen.getByTestId('bugswat-progress').textContent).toContain('1 / 10');
   });
 });

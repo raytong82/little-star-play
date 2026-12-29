@@ -261,7 +261,7 @@ describe('App smoke & turn-taking integration tests', () => {
   it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
     render(<App />);
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
-    expect(screen.getByTestId('category-count-all').textContent).toBe('44');
+    expect(screen.getByTestId('category-count-all').textContent).toBe('45');
 
     // Launch Finger Trace via lazy import
     await waitForTapCooldown();
@@ -288,5 +288,16 @@ describe('App smoke & turn-taking integration tests', () => {
     expect(screen.getByTestId('turn-badge-pink').getAttribute('data-active')).toBe('true');
     fireEvent.click(screen.getByTestId('pizza-sauce-spot-0'));
     expect(screen.getByTestId('pizza-board')).toBeTruthy();
+
+    // Return home and launch Swat & Buzz via lazy import
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns2 = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns2[leaveBtns2.length - 1]);
+    expect(await screen.findByTestId('game-card-bugswat')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-bugswat'));
+    expect(await screen.findByTestId('bugswat-arena')).toBeTruthy();
+    expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
   });
 });

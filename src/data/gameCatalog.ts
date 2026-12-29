@@ -499,6 +499,16 @@ export const GAME_CATALOG: GameCardDef[] = [
     players: '2p',
     categories: ['2p'],
   },
+  {
+    id: 'bugswat',
+    titleKey: 'bugswat',
+    emoji: '🦟',
+    gradient: 'from-lime-300 via-amber-300 to-orange-400',
+    border: 'border-lime-600',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch'],
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(
@@ -588,6 +598,7 @@ const TOUCH_PICK_IDS: GameId[] = [
   'fingertrace',
   'twinpuzzle',
   'sorttrain',
+  'bugswat',
 ];
 
 function hashDayString(dayKey: string): number {

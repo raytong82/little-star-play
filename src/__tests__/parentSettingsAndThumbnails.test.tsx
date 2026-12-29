@@ -15,6 +15,7 @@ function makeBaseSettingsProps() {
     memoryPreviewSeconds: 5,
     whackShowSeconds: 3,
     spotDiffSeconds: 45,
+    puzzleDifficulty: 'easy' as const,
     talkPlaceSkipDemo: false,
     enabledDecorateThemes: ['xmas_tree'] as const as ['xmas_tree'],
     decorateOrnamentCount: 4,
@@ -25,6 +26,7 @@ function makeBaseSettingsProps() {
     onChangeMemoryPreviewSeconds: vi.fn(),
     onChangeWhackShowSeconds: vi.fn(),
     onChangeSpotDiffSeconds: vi.fn(),
+    onChangePuzzleDifficulty: vi.fn(),
     onChangeTalkPlaceSkipDemo: vi.fn(),
     onToggleDecorateTheme: vi.fn(),
     onChangeDecorateOrnamentCount: vi.fn(),
@@ -61,6 +63,9 @@ describe('ParentSettingsModal 4-tab navigation', () => {
     expect(screen.getByTestId('memory-setting')).toBeTruthy();
     expect(screen.getByTestId('whack-setting')).toBeTruthy();
     expect(screen.getByTestId('spotdiff-setting')).toBeTruthy();
+    expect(screen.getByTestId('puzzle-difficulty-setting')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('puzzle-diff-hard'));
+    expect(props.onChangePuzzleDifficulty).toHaveBeenCalledWith('hard');
     expect(screen.queryByTestId('decorate-themes-setting')).toBeNull();
 
     // Switch to Audio & Cards tab
@@ -95,7 +100,7 @@ describe('ParentSettingsModal 4-tab navigation', () => {
 });
 
 describe('GameThumbnail SVG coverage', () => {
-  it('renders an SVG thumbnail for all 44 games and 3 decorate themes with zero duplicate SVG IDs', () => {
+  it('renders an SVG thumbnail for all 45 games and 3 decorate themes with zero duplicate SVG IDs', () => {
     const { container } = render(
       <div>
         {VALID_GAME_IDS.map((gameId) => (

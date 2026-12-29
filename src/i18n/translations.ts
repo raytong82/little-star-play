@@ -661,6 +661,10 @@ export const VOICE_CLIPS = {
     yue: '移動彩虹雨遮幫動物擋雨點，順便接住閃閃星星啦！',
     en: 'Move the umbrellas to keep the pets dry and catch golden stars!',
   },
+  bugswat_intro: {
+    yue: '嘩！有飛蚊飛嚟飛去呀！快啲用手指拍中佢哋啦！',
+    en: 'Look! Flying critters are buzzing around! Tap to swat them!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1337,7 +1341,20 @@ export const UI_TEXT = {
   traceDoneTitle: { yue: '畫線小魔法師！全部畫好喇！', en: 'Magic Trace Master!' },
   traceHint: { yue: '跟住發光點點，用手指畫出魔法線！', en: 'Follow the glowing dots with your finger!' },
   puzzleDoneTitle: { yue: '拼圖高手！砌得超靚！', en: 'Puzzle Superstars!' },
-  puzzleTapHint: { yue: '點一塊拼圖，再點佢嘅位置！', en: 'Tap a piece, then tap where it fits!' },
+  puzzleTapHint: { yue: '拖動拼圖放落對應格仔！', en: 'Drag each piece into its matching spot!' },
+  puzzleDragHint: { yue: '拖動拼圖放落對應格仔！', en: 'Drag each piece into its matching spot!' },
+  puzzleDiffSetting: { yue: '齊齊砌拼圖難度', en: 'Twin Puzzle Difficulty' },
+  puzzleDiffNote: {
+    yue: '預設簡單 2×2（4 塊連提示）；中級 3×2（6 塊）；挑戰 3×3（9 塊無底圖提示）。',
+    en: 'Defaults to Easy 2×2 (4 pcs + guide). Medium 3×2 (6 pcs); Hard 3×3 (9 pcs, no guide).',
+  },
+  puzzleDiffEasy: { yue: '簡單 2×2', en: 'Easy 2×2' },
+  puzzleDiffMedium: { yue: '中級 3×2', en: 'Med 3×2' },
+  puzzleDiffHard: { yue: '挑戰 3×3', en: 'Hard 3×3' },
+  bugswat: { yue: '拍拍飛蚊大作戰', en: 'Swat & Buzz' },
+  bugSwatHint: { yue: '快啲拍中飛緊嘅小傢伙！', en: 'Tap to swat the flying critters!' },
+  bugSwatDoneTitle: { yue: '拍蚊小英雄！全部拍中晒！', en: 'Super Swatter! Got Them All!' },
+  bugSwatSwatPop: { yue: '啪！', en: 'SWAT!' },
   pizzaStageSauce: { yue: '第一步：搽茄汁！', en: '1. Spread Sauce!' },
   pizzaStageCheese: { yue: '第二步：灑芝士！', en: '2. Sprinkle Cheese!' },
   pizzaStageToppings: { yue: '第三步：輪流加配料！', en: '3. Add Toppings!' },

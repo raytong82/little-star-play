@@ -1,4 +1,4 @@
-# Little Star Play — Complete Games Reference (44 Catalog Games / 53 Components)
+# Little Star Play — Complete Games Reference (45 Catalog Games / 54 Components)
 
 This guide documents every game in **Little Star Play (`小星星樂園`)**, including its updated bilingual names, unique emoji badge, custom SVG preview thumbnail (`src/components/GameThumbnail.tsx`), sensors, modes, gameplay mechanics, configurable Parent Settings, and source files.
 
@@ -33,9 +33,10 @@ All 5 classic quizzes support **1P** (`1p`) and **2-Girl Turn-Taking** (`turns`)
 | `party` | 🌈 | 彩虹泡泡派對 | Rainbow Bubbles | 1P Multi-Touch | None (Touch) | Fullscreen multi-touch bubble popping & rainbow finger trails. **Setting (Gameplay tab):** Countdown timer (`10–60s`, default `20s`). | `src/games/MultiTouchParty.tsx` |
 | `memory` | 🃏 | 翻牌記憶配對 | Memory Match | 1P Touch | None (Touch) | Flip cards to match pairs with optional initial preview peek. **Settings (Gameplay tab):** Pair count (`2–8`, default `3`) and preview time (`0–10s`). | `src/games/MemoryGame.tsx` |
 | `whack` | 🐹 | 歡樂打地鼠 | Whack-a-Mole | 1P Touch | None (Touch) | Tap smiling critters popping from meadow mounds. **Setting (Gameplay tab):** Show duration (`1–8s`, default `3s`). | `src/games/WhackAMoleGame.tsx` |
+| `bugswat` | 🦟 | 拍拍飛蚊大作戰 | Swat & Buzz | 1P / 2P Multi-Touch | None (Touch) | Swat 3 flying cartoon critters (`10` hits to win) with dizzy stars, `"啪！"` pop burst, 6 switchable targets (Mosquito, Fly, Bee, Mini UFO, Silly Ghost, Cheeky Bat), and 3 speeds (`🐌`/`🐢`/`🐥`). | `src/games/BugSwatGame.tsx` |
 | `spotdiff` | 🔍 | 眼明手快搵唔同 | Spot the Diff | 1P Touch | None (Touch) | Compare side-by-side scenes to tap the difference before time runs out. **Setting (Gameplay tab):** Countdown timer (`15–90s`). | `src/games/SpotDiffGame.tsx` |
 | `fingertrace` | ✏️ | 魔法手指畫線 | Magic Finger Trace | `1p` / `turns` | None (Touch) | Trace or tap glowing dotted paths (Road, Ocean Wave, Sun Circle, Triangle, Heart, Star) to build pre-writing motor skills. | `src/games/FingerTraceGame.tsx` |
-| `twinpuzzle` | 🧩 | 齊齊砌拼圖 | Twin Puzzle | `1p` / `turns` | None (Touch) | 6 chunky 2×2 SVG puzzles (Sun & Cloud, Rocket, House, Lion, Butterfly, Boat) with 2-tap snap and alternating turns. | `src/games/TwinPuzzleGame.tsx` |
+| `twinpuzzle` | 🧩 | 齊齊砌拼圖 | Twin Puzzle | `1p` / `turns` | None (Touch) | 6 chunky SVG puzzles with **pointer drag & drop** (floating preview lifted on touch, generous snap pad) and **3 configurable difficulty levels**: Easy `2×2` (4 pcs + guide + numbers), Med `3×2` (6 pcs + faint guide), Hard `3×3` (9 pcs, no guide). Switchable in-game & saved in **Parent Settings → Gameplay**. | `src/games/TwinPuzzleGame.tsx` |
 | `sorttrain` | 🚂 | 分類小火車 | Sorting Train | `1p` / `turns` | None (Touch) | 4 themed sorting rounds (Fruits vs Animals, Sea vs Sky, Clothes vs Toys, Food vs Vehicles) loading items into matching train cars. | `src/games/SortTrainGame.tsx` |
 
 ---
@@ -74,7 +75,7 @@ All camera games launch directly (whole-site browser permission, no extra in-app
 | `airxylophone` | 🎹 | 空中音樂樂隊 | Air Music Band | `1p` / `2p` | `camera` + `HandLandmarker` | **1P:** Wave over rainbow xylophone bars (Free Play / Song Mode). **2P (`DuetBandGame`):** Play duet bells, drums & piano together! | `src/games/AirXylophoneGame.tsx`, `src/games/twin/DuetBandGame.tsx` |
 | `feedmascot` | 🍎 | 張開口食生果 | Open Wide Chomp | `1p` / `2p` | `camera` + `FaceLandmarker` | **1P:** Open mouth wide to chomp floating fruits. **2P (`TwinDinosGame`):** Hungry twin dinos chomp fruit together! | `src/games/FeedMascotGame.tsx`, `src/games/twin/TwinDinosGame.tsx` |
 | `flashlight` | 🔦 | 魔法電筒尋寶 | Magic Flashlight Hunt | `1p` / `2p` | `camera` + `HandLandmarker` (+ touch drag) | Cozy dark veil with radial spotlight cutouts on hands or touch pointers; dwell ~0.55s to reveal 6 hidden animals (Forest, Ocean, Space themes). | `src/games/twin/FlashlightHuntGame.tsx` |
-| `airpinch` | 🦀 | 空中夾夾樂 | Air Pinch & Sort | `1p` / `2p` | `camera` + `HandLandmarker` pinch (+ hover / touch drag) | Pinch (`isHandPinching`), open-hand hover (0.45s), or touch-drag floating treasures into matching Blue & Pink baskets (6 items). | `src/games/twin/AirPinchGame.tsx` |
+| `airpinch` | 🦀 | 空中夾夾樂 | Air Pinch & Sort | `1p` / `2p` | `camera` + `HandLandmarker` pinch (+ quick hover / touch drag) | Forgiving pinch (`isHandPinching`), fast **0.14s** open-hand hover grab, **0.38s** drop grace + tracking re-latch, gentle drift, magnetic matching basket drop (6 items). | `src/games/twin/AirPinchGame.tsx` |
 
 ---
 
@@ -100,7 +101,7 @@ Built on `src/games/twin/twinKit.tsx` (`TwinShell`) with `SeatFitOverlay` calibr
 
 ## 7. Extensible Data Modules (`src/data/`)
 
-- **`src/data/gameCatalog.ts`**: Single source of truth for all 44 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
+- **`src/data/gameCatalog.ts`**: Single source of truth for all 45 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
 - **`src/data/decorateThemes.ts`**: Defines pluggable decorating themes (`xmas_tree`, `birthday_cake`, `lantern`) including spot coordinates, ornaments, toppers, selfie ribbons, and sticker palettes.
 - **`src/data/songs.ts`**: Nursery rhyme lyrics, notes, timings, and Cantonese audio clip references for `SingAlongGame`.
 - **`src/data/speechGameData.ts`**: Composable vocabulary items, recipients, and stage definitions for `TalkPlaceGame`.

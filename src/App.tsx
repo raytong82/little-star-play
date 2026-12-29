@@ -5,6 +5,7 @@ import {
   GameId,
   MascotId,
   ProgressState,
+  PuzzleDifficulty,
   addStars,
   clampBubbleDuration,
   clampDecorateOrnamentCount,
@@ -13,6 +14,7 @@ import {
   clampSpotDiffSeconds,
   clampWhackShowSeconds,
   loadProgress,
+  normalizePuzzleDifficulty,
   recordRecentGame,
   resetProgress,
   toggleDecorateTheme,
@@ -229,6 +231,9 @@ const RainbowBridgeGame = lazy(() =>
 );
 const UmbrellaRescueGame = lazy(() =>
   import('./games/twin/UmbrellaRescueGame').then((m) => ({ default: m.UmbrellaRescueGame })),
+);
+const BugSwatGame = lazy(() =>
+  import('./games/BugSwatGame').then((m) => ({ default: m.BugSwatGame })),
 );
 
 interface ModeOption {
@@ -535,6 +540,10 @@ const AppShell: React.FC = () => {
 
   const handleChangeSpotDiffSeconds = (seconds: number) => {
     setProgress(updateProgress({ spotDiffSeconds: clampSpotDiffSeconds(seconds) }));
+  };
+
+  const handleChangePuzzleDifficulty = (difficulty: PuzzleDifficulty) => {
+    setProgress(updateProgress({ puzzleDifficulty: normalizePuzzleDifficulty(difficulty) }));
   };
 
   const handleChangeTalkPlaceSkipDemo = (skip: boolean) => {
@@ -1211,6 +1220,8 @@ const AppShell: React.FC = () => {
               <TwinPuzzleGame
                 mascot={progress.mascot}
                 turnMode={activeMode === 'turns'}
+                difficulty={progress.puzzleDifficulty}
+                onChangeDifficulty={handleChangePuzzleDifficulty}
                 onEarnStar={() => handleEarnStar('twinpuzzle')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
@@ -1277,6 +1288,16 @@ const AppShell: React.FC = () => {
                 onGoHome={handleConfirmGoHome}
               />
             )}
+
+            {activeGame === 'bugswat' && (
+              <BugSwatGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('bugswat')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
             </Suspense>
           </GameErrorBoundary>
         )}
@@ -1335,6 +1356,7 @@ const AppShell: React.FC = () => {
         memoryPreviewSeconds={progress.memoryPreviewSeconds}
         whackShowSeconds={progress.whackShowSeconds}
         spotDiffSeconds={progress.spotDiffSeconds}
+        puzzleDifficulty={progress.puzzleDifficulty}
         talkPlaceSkipDemo={progress.talkPlaceSkipDemo}
         enabledDecorateThemes={progress.enabledDecorateThemes}
         decorateOrnamentCount={progress.decorateOrnamentCount}
@@ -1345,6 +1367,7 @@ const AppShell: React.FC = () => {
         onChangeMemoryPreviewSeconds={handleChangeMemoryPreviewSeconds}
         onChangeWhackShowSeconds={handleChangeWhackShowSeconds}
         onChangeSpotDiffSeconds={handleChangeSpotDiffSeconds}
+        onChangePuzzleDifficulty={handleChangePuzzleDifficulty}
         onChangeTalkPlaceSkipDemo={handleChangeTalkPlaceSkipDemo}
         onToggleDecorateTheme={handleToggleDecorateTheme}
         onChangeDecorateOrnamentCount={handleChangeDecorateOrnamentCount}

@@ -29,7 +29,7 @@ export type Side = 'L' | 'R';
 export const SIDE_COLOR: Record<Side, string> = { L: '#38bdf8', R: '#f472b6' };
 
 export function isHandPinching(pinchDist: number, handSpan: number): boolean {
-  return handSpan > 10 && pinchDist < Math.max(36, handSpan * 0.42);
+  return handSpan > 10 && pinchDist < Math.max(46, handSpan * 0.55);
 }
 
 export interface TwinHand {

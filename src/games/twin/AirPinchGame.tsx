@@ -22,6 +22,9 @@ interface Props extends TwinGameProps {
 
 type Kind = 'blue' | 'pink';
 
+export const AIR_PINCH_HOVER_SECONDS = 0.14;
+export const AIR_PINCH_DROP_GRACE_SECONDS = 0.38;
+
 interface FloatingItem {
   id: number;
   kind: Kind;
@@ -31,6 +34,7 @@ interface FloatingItem {
   vx: number;
   vy: number;
   grabbedBy: string | null;
+  lostGrace: number;
   hoverTime: number;
 }
 
@@ -47,9 +51,10 @@ function spawnItem(id: number, w: number, h: number): FloatingItem {
     emoji: pool[Math.floor(Math.random() * pool.length)],
     x: w * (0.25 + Math.random() * 0.5),
     y: h * (0.24 + Math.random() * 0.25),
-    vx: (Math.random() - 0.5) * 45,
-    vy: (Math.random() - 0.5) * 28,
+    vx: (Math.random() - 0.5) * 32,
+    vy: (Math.random() - 0.5) * 20,
     grabbedBy: null,
+    lostGrace: 0,
     hoverTime: 0,
   };
 }
@@ -127,19 +132,50 @@ export const AirPinchGame: React.FC<Props> = ({
         grabbers.push({ id: `p-${pt.id}`, x: pt.x, y: pt.y, activePinch: true });
       });
 
-      const grabRadius = Math.max(52, Math.min(w, h) * 0.11);
+      const grabRadius = Math.max(76, Math.min(w, h) * 0.16);
       const itemSize = Math.max(52, Math.min(w, h) * 0.12);
 
       for (let i = itemsRef.current.length - 1; i >= 0; i--) {
         const it = itemsRef.current[i];
 
         if (it.grabbedBy) {
-          const g = grabbers.find((x) => x.id === it.grabbedBy);
+          let g = grabbers.find((x) => x.id === it.grabbedBy);
           if (!g) {
-            it.grabbedBy = null;
+            // Re-latch smoothly onto a nearby grabber if tracking briefly blips
+            let bestDist = grabRadius * 1.4;
+            for (const cand of grabbers) {
+              const d = Math.hypot(cand.x - it.x, cand.y - it.y);
+              if (d <= bestDist) {
+                bestDist = d;
+                g = cand;
+              }
+            }
+            if (g) {
+              it.grabbedBy = g.id;
+              it.lostGrace = 0;
+            }
           } else {
-            it.x += (g.x - it.x) * Math.min(1, dt * 16);
-            it.y += (g.y - it.y) * Math.min(1, dt * 16);
+            it.lostGrace = 0;
+          }
+
+          if (!g) {
+            it.lostGrace += dt;
+            if (it.lostGrace >= AIR_PINCH_DROP_GRACE_SECONDS) {
+              it.grabbedBy = null;
+              it.lostGrace = 0;
+            }
+          } else {
+            it.x += (g.x - it.x) * Math.min(1, dt * 18);
+            it.y += (g.y - it.y) * Math.min(1, dt * 18);
+          }
+
+          // Gentle magnetic pull when carried close to the matching basket
+          const targetBx = it.kind === 'blue' ? blueBx : pinkBx;
+          const distToTarget = Math.hypot(it.x - targetBx, it.y - by);
+          if (distToTarget < basketW * 0.85) {
+            const pull = Math.min(1, dt * 9);
+            it.x += (targetBx - it.x) * pull;
+            it.y += (by - it.y) * pull;
           }
         } else {
           // Gently drift inside upper arena
@@ -148,19 +184,22 @@ export const AirPinchGame: React.FC<Props> = ({
           if (it.x < w * 0.14 || it.x > w * 0.86) it.vx *= -1;
           if (it.y < h * 0.2 || it.y > h * 0.56) it.vy *= -1;
 
-          // Check pinch / pointer grab or 0.45s open-hand hover grab
+          // Instant pinch / pointer grab or quick open-hand hover grab
           let hovering = false;
           for (const g of grabbers) {
             if (Math.hypot(g.x - it.x, g.y - it.y) <= grabRadius) {
               if (g.activePinch) {
                 it.grabbedBy = g.id;
+                it.lostGrace = 0;
+                it.hoverTime = 0;
                 playSfx(() => playPop(2));
                 break;
               }
               hovering = true;
               it.hoverTime += dt;
-              if (it.hoverTime >= 0.45) {
+              if (it.hoverTime >= AIR_PINCH_HOVER_SECONDS) {
                 it.grabbedBy = g.id;
+                it.lostGrace = 0;
                 it.hoverTime = 0;
                 playSfx(() => playPop(3));
                 break;
@@ -168,13 +207,13 @@ export const AirPinchGame: React.FC<Props> = ({
             }
           }
           if (!hovering && !it.grabbedBy) {
-            it.hoverTime = Math.max(0, it.hoverTime - dt * 0.6);
+            it.hoverTime = Math.max(0, it.hoverTime - dt * 0.15);
           }
         }
 
-        // Check basket drop
-        const inBlue = Math.hypot(it.x - blueBx, it.y - by) < basketW * 0.52;
-        const inPink = Math.hypot(it.x - pinkBx, it.y - by) < basketW * 0.52;
+        // Check basket drop with generous toddler catch radius
+        const inBlue = Math.hypot(it.x - blueBx, it.y - by) < basketW * 0.66;
+        const inPink = Math.hypot(it.x - pinkBx, it.y - by) < basketW * 0.66;
         if ((inBlue && it.kind === 'blue') || (inPink && it.kind === 'pink')) {
           scoreRef.current++;
           playSfx(() => playSuccessChime());
@@ -188,6 +227,7 @@ export const AirPinchGame: React.FC<Props> = ({
         if ((inBlue && it.kind === 'pink') || (inPink && it.kind === 'blue')) {
           // Gentle bounce back up
           it.grabbedBy = null;
+          it.lostGrace = 0;
           it.y = h * 0.34;
           playSfx(() => playPop(0));
         }
@@ -204,8 +244,16 @@ export const AirPinchGame: React.FC<Props> = ({
         ctx.stroke();
         ctx.restore();
         drawEmoji(ctx, it.emoji, it.x, it.y, itemSize, 0, 1, false);
-        if (!it.grabbedBy && it.hoverTime > 0.05) {
-          drawProgressBar(ctx, it.x - 28, it.y + itemSize * 0.72, 56, 8, it.hoverTime / 0.45, '#fde047');
+        if (!it.grabbedBy && it.hoverTime > 0.02) {
+          drawProgressBar(
+            ctx,
+            it.x - 28,
+            it.y + itemSize * 0.72,
+            56,
+            8,
+            it.hoverTime / AIR_PINCH_HOVER_SECONDS,
+            '#fde047',
+          );
         }
       }
 

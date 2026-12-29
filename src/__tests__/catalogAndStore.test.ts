@@ -25,7 +25,7 @@ import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
 
 describe('GAME_CATALOG & Sensor integrity', () => {
   it('covers every GameId in DEFAULT_PROGRESS.starsByGame with no duplicates', () => {
-    expect(GAME_CATALOG.length).toBe(44);
+    expect(GAME_CATALOG.length).toBe(45);
     const catalogIds = GAME_CATALOG.map((c) => c.id);
     const uniqueIds = new Set(catalogIds);
     expect(uniqueIds.size).toBe(GAME_CATALOG.length);
@@ -47,11 +47,11 @@ describe('GAME_CATALOG & Sensor integrity', () => {
   it('enables Christmas Tree by default and keeps extra decorating themes disabled by default', () => {
     expect(DEFAULT_PROGRESS.enabledDecorateThemes).toEqual(['xmas_tree']);
     const defaultEnabled = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES);
-    expect(defaultEnabled.length).toBe(44);
+    expect(defaultEnabled.length).toBe(45);
     expect(defaultEnabled.some((c) => c.id === 'decorate')).toBe(true);
 
     const allDisabled = getEnabledCatalog([]);
-    expect(allDisabled.length).toBe(43);
+    expect(allDisabled.length).toBe(44);
     expect(allDisabled.some((c) => c.id === 'decorate')).toBe(false);
 
     for (let day = 1; day <= 20; day++) {
@@ -170,6 +170,12 @@ describe('progressStore persistence helpers', () => {
     updateProgress({ decorateOrnamentCount: 6 });
     expect(loadProgress().decorateOrnamentCount).toBe(6);
 
+    expect(DEFAULT_PROGRESS.puzzleDifficulty).toBe('easy');
+    updateProgress({ puzzleDifficulty: 'hard' });
+    expect(loadProgress().puzzleDifficulty).toBe('hard');
+    updateProgress({ puzzleDifficulty: 'invalid' as 'easy' });
+    expect(loadProgress().puzzleDifficulty).toBe('easy');
+
     state = addStars('twinstars', 3);
     expect(state.totalStars).toBe(3);
     expect(state.starsByGame.twinstars).toBe(3);
@@ -181,6 +187,7 @@ describe('progressStore persistence helpers', () => {
     expect(reset.enabledDecorateThemes).toEqual(['xmas_tree']);
     expect(reset.decorateThemesConfigured).toBe(false);
     expect(reset.decorateOrnamentCount).toBe(4);
+    expect(reset.puzzleDifficulty).toBe('easy');
     expect(reset.sharedGoalCelebratedLevel).toBe(0);
     expect(Object.keys(reset.starsByGame).length).toBe(
       Object.keys(DEFAULT_PROGRESS.starsByGame).length,

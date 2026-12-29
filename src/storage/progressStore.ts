@@ -50,7 +50,16 @@ export type GameId =
   | 'flashlight'
   | 'airpinch'
   | 'rainbowbridge'
-  | 'umbrella';
+  | 'umbrella'
+  | 'bugswat';
+
+export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
+export const DEFAULT_PUZZLE_DIFFICULTY: PuzzleDifficulty = 'easy';
+
+export function normalizePuzzleDifficulty(val: unknown): PuzzleDifficulty {
+  if (val === 'easy' || val === 'medium' || val === 'hard') return val;
+  return DEFAULT_PUZZLE_DIFFICULTY;
+}
 
 export type TalkPlaceThemePref = 'fruits' | 'snacks' | 'toys' | 'everyday' | 'mixed';
 export type TalkPlaceChoiceCount = 2 | 3 | 4;
@@ -223,6 +232,7 @@ export interface ProgressState {
   pongObject: PongObjectPref;
   pongSpeedLevel: PongSpeedLevelPref;
   pongAutoBounce: boolean;
+  puzzleDifficulty: PuzzleDifficulty;
   lastPlayed: number;
 }
 
@@ -278,6 +288,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     airpinch: 0,
     rainbowbridge: 0,
     umbrella: 0,
+    bugswat: 0,
   },
   favoriteGames: [],
   recentGames: [],
@@ -302,6 +313,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   pongObject: 'balloon',
   pongSpeedLevel: 2,
   pongAutoBounce: false,
+  puzzleDifficulty: DEFAULT_PUZZLE_DIFFICULTY,
   lastPlayed: Date.now(),
 };
 
@@ -432,6 +444,7 @@ export function loadProgress(): ProgressState {
       pongObject: normalizePongObject(parsed.pongObject),
       pongSpeedLevel: normalizePongSpeed(parsed.pongSpeedLevel),
       pongAutoBounce: Boolean(parsed.pongAutoBounce ?? false),
+      puzzleDifficulty: normalizePuzzleDifficulty(parsed.puzzleDifficulty),
       starsByGame: mergedStars,
     };
     if (migrated) {
@@ -524,6 +537,10 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
         ? normalizePongSpeed(patch.pongSpeedLevel)
         : current.pongSpeedLevel,
     pongAutoBounce: patch.pongAutoBounce ?? current.pongAutoBounce,
+    puzzleDifficulty:
+      patch.puzzleDifficulty !== undefined
+        ? normalizePuzzleDifficulty(patch.puzzleDifficulty)
+        : current.puzzleDifficulty,
     starsByGame: patch.starsByGame
       ? { ...current.starsByGame, ...patch.starsByGame }
       : current.starsByGame,

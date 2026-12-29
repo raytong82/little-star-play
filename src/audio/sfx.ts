@@ -730,3 +730,51 @@ export function playBubbleRevealJingle(objectId: BubbleRevealObjectId) {
     }
   });
 }
+
+export function playSwatSlap() {
+  withRunningCtx((ctx) => {
+    const now = ctx.currentTime;
+
+    // Crisp short cartoon swatter slap (filtered noise burst)
+    const duration = 0.07;
+    const sampleCount = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1600, now);
+    filter.Q.setValueAtTime(0.9, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.28, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + duration);
+
+    // Playful descending cartoon boing chirp
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(620, now + 0.015);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.17);
+
+    oGain.gain.setValueAtTime(0.22, now + 0.015);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+    osc.connect(oGain);
+    oGain.connect(ctx.destination);
+    osc.start(now + 0.015);
+    osc.stop(now + 0.2);
+  });
+}

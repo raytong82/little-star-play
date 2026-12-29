@@ -8,6 +8,7 @@ import {
   Minus,
   Music,
   Plus,
+  Puzzle,
   Search,
   ShieldCheck,
   Sparkles,
@@ -17,6 +18,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
 import {
+  DEFAULT_PUZZLE_DIFFICULTY,
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_DECORATE_ORNAMENT_COUNT,
   MAX_MEMORY_PAIRS,
@@ -29,6 +31,7 @@ import {
   MIN_MEMORY_PREVIEW_SECONDS,
   MIN_SPOT_DIFF_SECONDS,
   MIN_WHACK_SHOW_SECONDS,
+  PuzzleDifficulty,
 } from '../storage/progressStore';
 import {
   AR_OPACITY_PRESETS,
@@ -84,6 +87,7 @@ interface ParentSettingsModalProps {
   memoryPreviewSeconds: number;
   whackShowSeconds: number;
   spotDiffSeconds: number;
+  puzzleDifficulty?: PuzzleDifficulty;
   talkPlaceSkipDemo: boolean;
   enabledDecorateThemes: DecorateThemeId[];
   decorateOrnamentCount: number;
@@ -94,6 +98,7 @@ interface ParentSettingsModalProps {
   onChangeMemoryPreviewSeconds: (seconds: number) => void;
   onChangeWhackShowSeconds: (seconds: number) => void;
   onChangeSpotDiffSeconds: (seconds: number) => void;
+  onChangePuzzleDifficulty?: (difficulty: PuzzleDifficulty) => void;
   onChangeTalkPlaceSkipDemo: (skip: boolean) => void;
   onToggleDecorateTheme: (themeId: DecorateThemeId) => void;
   onChangeDecorateOrnamentCount: (count: number) => void;
@@ -112,6 +117,11 @@ const MEMORY_PREVIEW_PRESETS = [0, 3, 5, 8, 10];
 const WHACK_SHOW_PRESETS = [1.5, 2, 3, 4, 5];
 const SPOT_DIFF_PRESETS = [15, 30, 45, 60, 90];
 const DECORATE_ORNAMENT_PRESETS = [2, 4, 6, 8];
+const PUZZLE_DIFFICULTY_OPTIONS: { id: PuzzleDifficulty; labelKey: UiTextKey }[] = [
+  { id: 'easy', labelKey: 'puzzleDiffEasy' },
+  { id: 'medium', labelKey: 'puzzleDiffMedium' },
+  { id: 'hard', labelKey: 'puzzleDiffHard' },
+];
 
 export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   open,
@@ -121,6 +131,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   memoryPreviewSeconds,
   whackShowSeconds,
   spotDiffSeconds,
+  puzzleDifficulty = DEFAULT_PUZZLE_DIFFICULTY,
   talkPlaceSkipDemo,
   enabledDecorateThemes,
   decorateOrnamentCount,
@@ -131,6 +142,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeMemoryPreviewSeconds,
   onChangeWhackShowSeconds,
   onChangeSpotDiffSeconds,
+  onChangePuzzleDifficulty,
   onChangeTalkPlaceSkipDemo,
   onToggleDecorateTheme,
   onChangeDecorateOrnamentCount,
@@ -813,6 +825,46 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
 
           <p className="text-xs text-amber-800/80 font-semibold mt-2">
             {tUi('spotDiffTimerNote', lang)}
+          </p>
+        </div>
+
+        {/* 5. Twin Puzzle Difficulty Setting */}
+        <div
+          data-testid="puzzle-difficulty-setting"
+          className="mb-4 rounded-2xl bg-teal-50 border-2 border-teal-200 p-4 text-left"
+        >
+          <div className="flex items-center gap-2 text-teal-900 font-black text-sm sm:text-base mb-2.5">
+            <Puzzle className="w-5 h-5 text-teal-600 shrink-0" />
+            <span>{tUi('puzzleDiffSetting', lang)}</span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {PUZZLE_DIFFICULTY_OPTIONS.map((opt) => {
+              const active = puzzleDifficulty === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`puzzle-diff-${opt.id}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    playPop(2);
+                    onChangePuzzleDifficulty?.(opt.id);
+                  }}
+                  className={`rounded-xl py-2 px-2 font-black text-xs sm:text-sm border-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-teal-500 text-white border-teal-600 shadow'
+                      : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-100'
+                  }`}
+                >
+                  {tUi(opt.labelKey, lang)}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-xs text-teal-800/80 font-semibold mt-2">
+            {tUi('puzzleDiffNote', lang)}
           </p>
         </div>
           </>

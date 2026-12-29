@@ -15,7 +15,7 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 | :--- | :--- |
 | **[README.md](README.md)** | Project overview, tech stack, directory layout, local dev, CI/CD & deployment. |
 | **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Deep dive into app shell, components, camera/vision pipeline, audio/i18n, persistence, and tests. |
-| **[docs/GAMES.md](docs/GAMES.md)** | Complete catalog of all **44 games / 53 components** with bilingual names, unique icons, modes, sensors, and settings. |
+| **[docs/GAMES.md](docs/GAMES.md)** | Complete catalog of all **45 games / 54 components** with bilingual names, unique icons, modes, sensors, and settings. |
 | **[AGENTS.md](AGENTS.md)** | GitHub commit/push policy, codebase invariants, and AI-assisted development recipes. |
 
 ---
@@ -24,18 +24,18 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 
 - **Instant Bilingual Switching (`廣東話` / `EN`)**: Switch languages anytime—even mid-game—and the active prompt replays immediately.
 - **Always-Visible Fullscreen Toggle**: Accessible in `TopBar` both outside (Home) and inside every game (compact icon in-game). On iPhone Safari where Web Fullscreen API is unavailable, tapping shows a quick **"Add to Home Screen"** fullscreen tip.
-- **44 Games Across 5 Overlapping Categories** with **unique emojis** and **custom inline SVG preview thumbnails** (`src/components/GameThumbnail.tsx`):
-  - **Take Turns (`輪流分享`)**: `Queue & Slide`, `Share Picnic`, `Twin Star Quest` (`turns` / `coop`), `Decorate Together` (`xmas_tree` default; `birthday_cake` & `lantern` toggleable), `Twin Pizza Chef`, plus turn-taking mode on all 5 touch quizzes plus `Magic Finger Trace`, `Twin Puzzle`, and `Sorting Train`.
-  - **No Camera (`唔使鏡頭`)**: `Count & Learn`, `Color Match`, `Shape Match`, `Big & Small`, `Animal Sounds`, `Coloring Studio`, `Rainbow Bubbles`, `Memory Match`, `Whack-a-Mole`, `Spot the Diff`, `Magic Finger Trace`, `Twin Puzzle`, `Sorting Train`, `Twin Pizza Chef`, plus `Listen & Place` and `Sound Cards`.
+- **45 Games Across 5 Overlapping Categories** with **unique emojis** and **custom inline SVG preview thumbnails** (`src/components/GameThumbnail.tsx`):
+  - **Take Turns (`輪流分享`)**: `Queue & Slide`, `Share Picnic`, `Twin Star Quest` (`turns` / `coop`), `Decorate Together` (`xmas_tree` default; `birthday_cake` & `lantern` toggleable), `Twin Pizza Chef`, plus turn-taking mode on all 5 touch quizzes plus `Magic Finger Trace`, `Twin Puzzle` (drag & drop, 3 difficulty levels), and `Sorting Train`.
+  - **No Camera (`唔使鏡頭`)**: `Count & Learn`, `Color Match`, `Shape Match`, `Big & Small`, `Animal Sounds`, `Coloring Studio`, `Rainbow Bubbles`, `Memory Match`, `Whack-a-Mole`, `Swat & Buzz` (multi-touch flying cartoon critters), `Spot the Diff`, `Magic Finger Trace`, `Twin Puzzle`, `Sorting Train`, `Twin Pizza Chef`, plus `Listen & Place` and `Sound Cards`.
   - **Speech & Songs (`言語兒歌`)**: `Listen & Place` (Voice Studio), `Sound Cards` (custom photo/audio cards + **single-file JSON export/import** across devices), `Sing Along` (tempo-synced accompaniment + vocal, shortened `"到你唱喇！"` cue, AEC voice barge-in + 1-tap `"即刻唱！"` skip, Voice Studio), `Blow & Shout` (1P toddler-tuned wind/roar effects / 2P fast-boost rocket with thruster flames & exhaust sparks).
-  - **1P & 2P Camera Games (100% On-Device `@mediapipe/tasks-vision`)**: Direct launch with no extra in-app warning modal (uses whole-site browser permission). Includes `Brush & Shine`, `Finger Count`, `Copy the Pose`, `Wave & Pop`, `Color Hunt`, `Silly Faces` (1P/2P), `Freeze Dance` (1P/2P), `Air Music Band` (1P/2P), `Open Wide Chomp` (1P/2P), `Magic Flashlight Hunt` (1P/2P), `Air Pinch & Sort` (1P/2P), `Balloon Rally` (pong / keep-up / pass), `Magic High-Five`, `Bubble Wash` (hidden animal fades `0 → 1` as bubbles wash away), `Twin Peekaboo`, `Row the Boat`, `Silly Head Stack`, `Butterfly Garden` (catch / land), `Reach Fireworks`, `Star Catchers` (hands / tilt), `Twin Rainbow Bridge`, and `Twin Umbrella Rescue`.
+  - **1P & 2P Camera Games (100% On-Device `@mediapipe/tasks-vision`)**: Direct launch with no extra in-app warning modal (uses whole-site browser permission). Includes `Brush & Shine`, `Finger Count`, `Copy the Pose`, `Wave & Pop`, `Color Hunt`, `Silly Faces` (1P/2P), `Freeze Dance` (1P/2P), `Air Music Band` (1P/2P), `Open Wide Chomp` (1P/2P), `Magic Flashlight Hunt` (1P/2P), `Air Pinch & Sort` (1P/2P, quick toddler grab), `Balloon Rally` (pong / keep-up / pass), `Magic High-Five`, `Bubble Wash` (hidden animal fades `0 → 1` as bubbles wash away), `Twin Peekaboo`, `Row the Boat`, `Silly Head Stack`, `Butterfly Garden` (catch / land), `Reach Fireworks`, `Star Catchers` (hands / tilt), `Twin Rainbow Bridge`, and `Twin Umbrella Rescue`.
 - **4-Tab Parent Settings (`ParentGateModal` protected)**:
   - **General (`綜合顯示`)**: Seasonal Decorating themes & ornament choices (`2–8`, default `4`), AR Object Visibility / Opacity (`20%–100%`).
-  - **Gameplay (`遊戲難度`)**: Rainbow Bubbles timer, Memory pairs & initial preview time, Whack-a-Mole show duration, Spot the Diff countdown.
+  - **Gameplay (`遊戲難度`)**: Rainbow Bubbles timer, Memory pairs & initial preview time, Whack-a-Mole show duration, Spot the Diff countdown, Twin Puzzle difficulty (`Easy 2×2` / `Med 3×2` / `Hard 3×3`).
   - **Audio & Cards (`聲音卡片`)**: Listen & Place skip-demo toggle + Speech Voice Studio, Sing-Along Voice Studio, Custom Sound Card manager (**with single-file JSON export/import**).
   - **Data & Info (`資料管理`)**: Privacy summary, whole-site camera/mic permission tip (especially for iOS Safari), incremental Offline Pack download/update, build timestamp & commit badge, and Reset All Progress (with confirmation dialog).
 - **Local Selfie Booth & Album**: Live front-camera frames (plus exact decorated tree/cake/lantern overlay), **tap-to-remove** emoji stickers, safe retake (video element stays mounted & restarts dead tracks), and 100% local `IndexedDB` storage.
-- **Pre-Generated Voice Audio**: **648 bundled MP3 clips** (`241` Cantonese, `241` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
+- **Pre-Generated Voice Audio**: **650 bundled MP3 clips** (`242` Cantonese, `242` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (`小鯊魚芬尼`), Mimi (`米米兔`), and Pip (`星星狐皮皮`).
 
 ---
@@ -46,11 +46,11 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 App.tsx (LanguageProvider -> AppShell)
   ├── MultiTouchLayer + TopBar (Back, Title, Mode Switcher, Lang, Fullscreen, Stars, Parent Gate)
   ├── HomeScreen (Hero, 20-Star Goal, Quick Picks, Tabs, GameThumbnail Grid, Selfie Footer)
-  ├── GameErrorBoundary -> React.Suspense -> Lazy Game Component (44 GameIds / 53 views)
+  ├── GameErrorBoundary -> React.Suspense -> Lazy Game Component (45 GameIds / 54 views)
   │     ├── CameraMatchStage       (1P split prompt + ~10 FPS on-device ML)
   │     ├── FullCameraCanvasStage  (60 FPS AR canvas + ~10 FPS on-device ML + pointer drag)
   │     └── TwinShell (twinKit)    (1P/2P hand, pinch, face & motion games + SeatFitOverlay)
-  └── Shared Systems: i18n/Audio (648 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
+  └── Shared Systems: i18n/Audio (650 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
 ```
 
 ---
@@ -80,9 +80,9 @@ little-star-play/
 ├── .github/workflows/deploy-vercel.yml   # Push-to-main CI/CD -> Vercel production
 ├── docs/
 │   ├── ARCHITECTURE.md                   # Detailed architecture & module reference
-│   └── GAMES.md                          # Complete catalog of all 44 games
+│   └── GAMES.md                          # Complete catalog of all 45 games
 ├── public/
-│   ├── audio/                            # 648 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
+│   ├── audio/                            # 650 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
 │   ├── favicon.svg
 │   └── manifest.json
 ├── scripts/

@@ -1249,6 +1249,52 @@ export const GameThumbnail: React.FC<GameThumbnailProps> = ({
             <circle cx="115" cy="74" r="1.6" fill="#1e293b" />
           </>
         );
+
+      case 'bugswat':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-bugswat-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#d9f99d" />
+                <stop offset="100%" stopColor="#fef08a" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-bugswat-bg)" />
+            {/* Buzzing flight trail */}
+            <path
+              d="M16 74 Q42 20 74 52 T116 38"
+              stroke="#65a30d"
+              strokeWidth="3.5"
+              strokeDasharray="6 6"
+              fill="none"
+              strokeLinecap="round"
+            />
+            {/* Starburst behind mosquito */}
+            <polygon points={renderStarPoints(78, 44, 24, 9, 7)} fill="#fb923c" opacity="0.65" />
+            {/* Cute cartoon mosquito */}
+            <ellipse cx="64" cy="28" rx="14" ry="8" transform="rotate(-25 64 28)" fill="#e0f2fe" stroke="#64748b" strokeWidth="1.5" />
+            <ellipse cx="90" cy="28" rx="14" ry="8" transform="rotate(25 90 28)" fill="#e0f2fe" stroke="#64748b" strokeWidth="1.5" />
+            <circle cx="72" cy="48" r="13" fill="#475569" stroke="#0f172a" strokeWidth="2" />
+            <ellipse cx="92" cy="54" rx="12" ry="8" fill="#64748b" stroke="#0f172a" strokeWidth="2" />
+            <line x1="60" y1="50" x2="46" y2="56" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="67" cy="45" r="3.5" fill="#fff" />
+            <circle cx="67" cy="45" r="1.6" fill="#0f172a" />
+            <circle cx="77" cy="45" r="3.5" fill="#fff" />
+            <circle cx="77" cy="45" r="1.6" fill="#0f172a" />
+            {/* Comic fly swatter */}
+            <g transform="translate(106 30) rotate(28)">
+              <rect x="0" y="0" width="26" height="28" rx="5" fill="#f43f5e" stroke="#9f1239" strokeWidth="2" />
+              <line x1="7" y1="4" x2="7" y2="24" stroke="#fecdd3" strokeWidth="1.8" />
+              <line x1="13" y1="4" x2="13" y2="24" stroke="#fecdd3" strokeWidth="1.8" />
+              <line x1="19" y1="4" x2="19" y2="24" stroke="#fecdd3" strokeWidth="1.8" />
+              <line x1="4" y1="10" x2="22" y2="10" stroke="#fecdd3" strokeWidth="1.8" />
+              <line x1="4" y1="18" x2="22" y2="18" stroke="#fecdd3" strokeWidth="1.8" />
+              <rect x="10" y="28" width="6" height="32" rx="3" fill="#be123c" />
+            </g>
+            {/* Dizzy sparkle */}
+            <polygon points={renderStarPoints(34, 28, 7, 3)} fill="#fde047" stroke="#f59e0b" strokeWidth="1" />
+          </>
+        );
     }
   };
 
