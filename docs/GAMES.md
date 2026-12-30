@@ -1,4 +1,4 @@
-# Little Star Play — Complete Games Reference (45 Catalog Games / 54 Components)
+# Little Star Play — Complete Games Reference (46 Catalog Games / 55 Components)
 
 This guide documents every game in **Little Star Play (`小星星樂園`)**, including its updated bilingual names, unique emoji badge, custom SVG preview thumbnail (`src/components/GameThumbnail.tsx`), sensors, modes, gameplay mechanics, configurable Parent Settings, and source files.
 
@@ -75,6 +75,7 @@ All camera games launch directly (whole-site browser permission, no extra in-app
 | `airxylophone` | 🎹 | 空中音樂樂隊 | Air Music Band | `1p` / `2p` | `camera` + `HandLandmarker` | **1P:** Wave over rainbow xylophone bars (Free Play / Song Mode). **2P (`DuetBandGame`):** Play duet bells, drums & piano together! | `src/games/AirXylophoneGame.tsx`, `src/games/twin/DuetBandGame.tsx` |
 | `feedmascot` | 🍎 | 張開口食生果 | Open Wide Chomp | `1p` / `2p` | `camera` + `FaceLandmarker` | **1P:** Open mouth wide to chomp floating fruits. **2P (`TwinDinosGame`):** Hungry twin dinos chomp fruit together! | `src/games/FeedMascotGame.tsx`, `src/games/twin/TwinDinosGame.tsx` |
 | `flashlight` | 🔦 | 魔法電筒尋寶 | Magic Flashlight Hunt | `1p` / `2p` | `camera` + `HandLandmarker` (+ touch drag) | Cozy dark veil with radial spotlight cutouts on hands or touch pointers; dwell ~0.55s to reveal 6 hidden animals (Forest, Ocean, Space themes). | `src/games/twin/FlashlightHuntGame.tsx` |
+| `nightflyers` | 🦇 | 夜間電筒捉飛飛 | Night Flyer Hunt | `1p` / `2p` | `camera` + `HandLandmarker` (+ touch drag) | Twilight spotlight hunt for 6 moving flying friends (`✨` Mix or `🦋`/`🦇`/`🐝`/`🦉`/`🧚`/`🛸`) with blinking eyes, sparkle trails, beam slowdown, and 3 combined speed/rest difficulties (`🐌` Slow · Rests, `🐢` Med · Pauses, `🐥` Fast · Non-Stop). | `src/games/twin/NightFlyersGame.tsx` |
 | `airpinch` | 🦀 | 空中夾夾樂 | Air Pinch & Sort | `1p` / `2p` | `camera` + `HandLandmarker` pinch (+ quick hover / touch drag) | Forgiving pinch (`isHandPinching`), fast **0.14s** open-hand hover grab, **0.38s** drop grace + tracking re-latch, gentle drift, magnetic matching basket drop (6 items). | `src/games/twin/AirPinchGame.tsx` |
 
 ---
@@ -101,7 +102,7 @@ Built on `src/games/twin/twinKit.tsx` (`TwinShell`) with `SeatFitOverlay` calibr
 
 ## 7. Extensible Data Modules (`src/data/`)
 
-- **`src/data/gameCatalog.ts`**: Single source of truth for all 45 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
+- **`src/data/gameCatalog.ts`**: Single source of truth for all 46 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
 - **`src/data/decorateThemes.ts`**: Defines pluggable decorating themes (`xmas_tree`, `birthday_cake`, `lantern`) including spot coordinates, ornaments, toppers, selfie ribbons, and sticker palettes.
 - **`src/data/songs.ts`**: Nursery rhyme lyrics, notes, timings, and Cantonese audio clip references for `SingAlongGame`.
 - **`src/data/speechGameData.ts`**: Composable vocabulary items, recipients, and stage definitions for `TalkPlaceGame`.

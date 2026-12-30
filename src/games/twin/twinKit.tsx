@@ -281,6 +281,8 @@ export const EmojiPicker: React.FC<{
       <button
         key={it.id}
         type="button"
+        aria-pressed={value === it.id}
+        data-testid={`emoji-pick-${it.id}`}
         onClick={() => {
           playSfx(() => playPop(2));
           onChange(it.id);
@@ -680,6 +682,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
           <button
             key={lv}
             type="button"
+            aria-pressed={speedLevel === lv}
+            data-testid={`twin-speed-${lv}`}
             onClick={() => {
               playSfx(() => playPop(lv));
               onSpeedChange(lv as 1 | 2 | 3);

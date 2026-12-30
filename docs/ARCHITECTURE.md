@@ -1,6 +1,6 @@
 # Little Star Play — Technical Architecture Reference
 
-This document is the deep technical reference for collaborators and AI coding assistants working on **Little Star Play (`小星星樂園`)**. For a quick overview and deployment guide see [../README.md](../README.md); for the full catalog of all 45 games and 54 game components see [GAMES.md](GAMES.md).
+This document is the deep technical reference for collaborators and AI coding assistants working on **Little Star Play (`小星星樂園`)**. For a quick overview and deployment guide see [../README.md](../README.md); for the full catalog of all 46 games and 55 game components see [GAMES.md](GAMES.md).
 
 ---
 
@@ -16,7 +16,7 @@ index.html
               ├── TopBar (Back, Title, Mode Switcher, Lang Toggle, Fullscreen, Stars, Parent Gate)
               ├── main
               │     ├── HomeScreen (Hero, Shared 20-Star Goal, Quick Picks, Tabs, GameThumbnail Grid)
-              │     └── GameErrorBoundary -> React.Suspense -> Lazy-Loaded Game Component (x45 GameIds / 54 views)
+              │     └── GameErrorBoundary -> React.Suspense -> Lazy-Loaded Game Component (x46 GameIds / 55 views)
               └── Modals & Overlays
                     ├── ExitConfirmModal
                     ├── ParentGateModal (addition gate: 4..9 + 4..9)
@@ -41,7 +41,7 @@ Key behaviors in `src/App.tsx`:
   - `butterflyland`: `catch` (default) | `land`
   - `balloonpong`: `pong` (default) | `keepup` | `pass`
   - `catchstars`: `hands` (default) | `tilt`
-  - `facematch`, `feedmascot`, `freezedance`, `airxylophone`, `magicblow`, `flashlight`, `airpinch`: `1p` (default) | `2p`
+  - `facematch`, `feedmascot`, `freezedance`, `airxylophone`, `magicblow`, `flashlight`, `nightflyers`, `airpinch`: `1p` (default) | `2p`
   - `decorate`: dynamically built from `progress.enabledDecorateThemes` when >1 theme is enabled.
 - **Direct Whole-Site Camera/Mic Launch**: Camera and mic games launch immediately without an extra in-app `SensorPermissionModal` warning popup, relying on the browser's whole-site permission prompt (with a short tip in **Parent Settings → Data & Info** explaining how to set iOS Safari Camera to **Allow** permanently).
 - **Pause Propagation (`isAnyOverlayOpen`)**: True whenever `exitModalOpen`, `photoBoothOpen`, `settingsModalOpen`, `parentGateOpen`, `voiceStudioOpen`, or `singVoiceStudioOpen` is open. Passed as `paused={isAnyOverlayOpen}` into active games so timers, audio loops, and camera streams pause cleanly.
@@ -58,7 +58,7 @@ Key behaviors in `src/App.tsx`:
 | :--- | :--- |
 | `TopBar.tsx` | Fixed header with Home/Back button, active game title, `modeSelector`, instant `廣東話`/`EN` toggle, always-visible fullscreen toggle (`topbar-fullscreen-btn`, compact icon inside games, iPhone Safari Add-to-Home-Screen tip popover), total stars pill, and Parent Gate settings trigger (`topbar-settings-btn`). |
 | `HomeScreen.tsx` | Scrollable home screen with Kid Avatar button, Mascot switcher, Shared 20-Star Goal bar, Quick Picks shelf (`Favorites` / `Recent` / `Today's Picks` + pin-favorite edit mode), wrapped category tabs with counts, 2–3 column game grid using `GameThumbnail`, and sticky Selfie Booth / Album footer. |
-| `GameThumbnail.tsx` | Custom inline SVG preview thumbnails (`viewBox="0 0 160 100"`) for all **45 `GameId`s** plus theme variants for `decorate` (`xmas_tree`, `birthday_cake`, `lantern`, and multi-theme montage). All `<defs>` IDs are strictly prefixed with `gt-${gameId}-` to prevent collisions when all 45 cards render simultaneously. |
+| `GameThumbnail.tsx` | Custom inline SVG preview thumbnails (`viewBox="0 0 160 100"`) for all **46 `GameId`s** plus theme variants for `decorate` (`xmas_tree`, `birthday_cake`, `lantern`, and multi-theme montage). All `<defs>` IDs are strictly prefixed with `gt-${gameId}-` to prevent collisions when all 46 cards render simultaneously. |
 | `ParentGateModal.tsx` | Addition gate (`4..9 + 4..9`) with kid-unfriendly numeric keypad protecting Parent Settings and Album deletion. |
 | `ParentSettingsModal.tsx` | Fixed-header, scrollable-body, fixed-footer modal organized into **4 tabs**: `general` (Decorate themes & ornament count, AR opacity), `gameplay` (Bubble timer, Memory pairs & preview time, Whack-a-Mole show duration, Spot the Diff timer, Twin Puzzle difficulty `easy`/`medium`/`hard`), `audio` (Talk & Place skip-demo toggle & Voice Studio, Sing-Along Voice Studio, embedded `SoundCardManagerPanel` with Export/Import), and `system` (Privacy info, whole-site camera permission tip, build timestamp/commit badge, Reset All Progress). |
 | `PhotoBoothModal.tsx` | Live front-camera Selfie Booth with mascot or decorated-creation frame overlays (Left/Right/Hidden), interactive **tap-to-remove** emoji stickers, canvas JPEG export, and local `IndexedDB` saving. Keeps `<video>` mounted under captured preview and auto-restarts ended tracks on Retake. |
@@ -159,8 +159,9 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 - **`vite.config.ts`**: Injects `__APP_BUILD_TIME__` (ISO timestamp) and `__APP_BUILD_COMMIT__` (short git SHA) displayed inside Parent Settings → **Data & Info** and used for MP3 cache-busting.
 - **Windows WDAC Compatibility**: `package.json` uses `overrides` for `rollup` (`npm:@rollup/wasm-node`) and `esbuild` (`npm:esbuild-wasm`) plus pure-JS Tailwind v3 so builds succeed without native executables.
 - **Testing (`vitest.config.ts`, `src/__tests__/setup.ts`)**:
-  - `src/__tests__/catalogAndStore.test.ts`: Validates `GAME_CATALOG` parity (45 games), sensor purity of `touch` tab, unique emojis, bilingual titles, daily picks determinism, quiz difficulty rules, and `progressStore` persistence (including `puzzleDifficulty`).
+  - `src/__tests__/catalogAndStore.test.ts`: Validates `GAME_CATALOG` parity (46 games), sensor purity of `touch` tab, unique emojis, bilingual titles, daily picks determinism, quiz difficulty rules, and `progressStore` persistence (including `puzzleDifficulty`).
   - `src/__tests__/photoBooth.test.tsx`: Validates `PhotoBoothModal` retake & tap-to-remove stickers, `AvatarCameraModal` retake, and `CameraMatchStage` / `FullCameraCanvasStage` camera release on pause.
-  - `src/__tests__/parentSettingsAndThumbnails.test.tsx`: Validates `ParentSettingsModal` 4-tab switching (incl. `puzzleDifficulty`), reset-on-close, and verifies all 45 `GameThumbnail` SVGs (+ 3 `decorate` themes) render with zero duplicate SVG element IDs.
+  - `src/__tests__/parentSettingsAndThumbnails.test.tsx`: Validates `ParentSettingsModal` 4-tab switching (incl. `puzzleDifficulty`), reset-on-close, and verifies all 46 `GameThumbnail` SVGs (+ 3 `decorate` themes) render with zero duplicate SVG element IDs.
   - `src/__tests__/fullscreenAndNewGames.test.tsx`: Validates `TopBar` fullscreen toggle outside & inside games, iPhone Safari Add-to-Home-Screen tip fallback, forgiving `isHandPinching` & `AirPinchGame` thresholds, and smoke flows for `FingerTraceGame`, `TwinPuzzleGame` (drag & drop + 3 difficulties), `PizzaChefGame`, `SortTrainGame`, and `BugSwatGame`.
-  - `src/__tests__/appSmoke.test.tsx`: End-to-end jsdom integration tests for homepage counts (45), Parent Gate, Queue & Slide, Share Picnic, Twin Star Quest, Decorate Together → Selfie Booth flow, and lazy-launched Finger Trace, Pizza Chef, and Swat & Buzz games.
+  - `src/__tests__/nightFlyersGame.test.tsx`: Validates `NightFlyersGame` pack generation, flight/rest difficulty transitions, beam slowdown, dwell catch/decay, and `TwinShell` controls.
+  - `src/__tests__/appSmoke.test.tsx`: End-to-end jsdom integration tests for homepage counts (46), Parent Gate, Queue & Slide, Share Picnic, Twin Star Quest, Decorate Together → Selfie Booth flow, and lazy-launched Finger Trace, Pizza Chef, Swat & Buzz, and Night Flyer Hunt games.

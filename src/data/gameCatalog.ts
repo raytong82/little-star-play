@@ -509,6 +509,17 @@ export const GAME_CATALOG: GameCardDef[] = [
     players: '1p2p',
     categories: ['touch'],
   },
+  {
+    id: 'nightflyers',
+    titleKey: 'nightflyers',
+    emoji: '🦇',
+    gradient: 'from-indigo-800 via-violet-700 to-amber-400',
+    border: 'border-violet-500',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(

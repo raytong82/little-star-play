@@ -235,6 +235,9 @@ const UmbrellaRescueGame = lazy(() =>
 const BugSwatGame = lazy(() =>
   import('./games/BugSwatGame').then((m) => ({ default: m.BugSwatGame })),
 );
+const NightFlyersGame = lazy(() =>
+  import('./games/twin/NightFlyersGame').then((m) => ({ default: m.NightFlyersGame })),
+);
 
 interface ModeOption {
   id: string;
@@ -371,6 +374,13 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   airpinch: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  nightflyers: {
     defaultMode: '1p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
@@ -1294,6 +1304,17 @@ const AppShell: React.FC = () => {
                 mascot={progress.mascot}
                 paused={isAnyOverlayOpen}
                 onEarnStar={() => handleEarnStar('bugswat')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'nightflyers' && (
+              <NightFlyersGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('nightflyers')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
               />

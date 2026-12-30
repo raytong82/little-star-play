@@ -51,7 +51,8 @@ export type GameId =
   | 'airpinch'
   | 'rainbowbridge'
   | 'umbrella'
-  | 'bugswat';
+  | 'bugswat'
+  | 'nightflyers';
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
 export const DEFAULT_PUZZLE_DIFFICULTY: PuzzleDifficulty = 'easy';
@@ -289,6 +290,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     rainbowbridge: 0,
     umbrella: 0,
     bugswat: 0,
+    nightflyers: 0,
   },
   favoriteGames: [],
   recentGames: [],

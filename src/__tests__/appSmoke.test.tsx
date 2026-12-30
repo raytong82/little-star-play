@@ -261,7 +261,8 @@ describe('App smoke & turn-taking integration tests', () => {
   it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
     render(<App />);
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
-    expect(screen.getByTestId('category-count-all').textContent).toBe('45');
+    expect(screen.getByTestId('category-count-all').textContent).toBe('46');
+    expect(screen.getByTestId('game-card-nightflyers')).toBeTruthy();
 
     // Launch Finger Trace via lazy import
     await waitForTapCooldown();
@@ -299,5 +300,19 @@ describe('App smoke & turn-taking integration tests', () => {
     fireEvent.click(screen.getByTestId('game-card-bugswat'));
     expect(await screen.findByTestId('bugswat-arena')).toBeTruthy();
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
+
+    // Return home and launch Night Flyer Hunt directly without sensor permission modal
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns3 = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns3[leaveBtns3.length - 1]);
+    expect(await screen.findByTestId('game-card-nightflyers')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-nightflyers'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-nightflyers')).toBeNull();
+    });
+    expect(await screen.findByTestId('emoji-pick-mix')).toBeTruthy();
   });
 });

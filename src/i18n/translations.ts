@@ -665,6 +665,10 @@ export const VOICE_CLIPS = {
     yue: '嘩！有飛蚊飛嚟飛去呀！快啲用手指拍中佢哋啦！',
     en: 'Look! Flying critters are buzzing around! Tap to swat them!',
   },
+  nightflyers_intro: {
+    yue: '用魔法電筒照住飛嚟飛去嘅小動物，搵出全部六隻啦！',
+    en: 'Shine the magic flashlight to find all the flying night friends!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1378,6 +1382,18 @@ export const UI_TEXT = {
   rainbowBridgeDoneTitle: { yue: '同心協力！動物過晒橋喇！', en: 'Teamwork! Everyone Crossed!' },
   umbrellaHint: { yue: '移動雨遮擋雨點，接住星星！', en: 'Move umbrellas to block rain & catch stars!' },
   umbrellaDoneTitle: { yue: '暖心小守護！接晒星星喇！', en: 'Umbrella Rescue Heroes!' },
+  nightflyers: { yue: '夜間電筒捉飛飛', en: 'Night Flyer Hunt' },
+  nightFlyersHint: {
+    yue: '揮動小手或用手指照住飛緊嘅小夥伴！',
+    en: 'Move your hand or finger to spotlight the flyers!',
+  },
+  nightFlyersDoneTitle: {
+    yue: '夜空電筒小英雄！搵晒全部飛飛喇！',
+    en: 'Night Flyer Hero! Found Them All!',
+  },
+  nightFlyersDiff1: { yue: '慢飛會停', en: 'Slow · Rests' },
+  nightFlyersDiff2: { yue: '中速偶爾停', en: 'Med · Pauses' },
+  nightFlyersDiff3: { yue: '快飛唔停', en: 'Fast · Non-Stop' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

@@ -28,12 +28,12 @@ Before implementing any user request:
 ## Key Entry Docs
 - **[README.md](README.md)** — Quick overview, libraries, directory layout, scripts, CI/CD & Vercel deployment.
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — App shell, shared components, camera/vision pipeline, i18n/audio, persistence, and tests.
-- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 45 `GameId` entries (54 components), names, emojis, sensors, modes, and settings.
+- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 46 `GameId` entries (55 components), names, emojis, sensors, modes, and settings.
 
 ## Critical Codebase Invariants
-1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **45** catalog games).
+1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **46** catalog games).
 2. **`touch` Category Purity**: Every game in `categories: ['touch']` must have `sensors: []`.
-3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 45 SVGs mount simultaneously on the `All` tab.
+3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 46 SVGs mount simultaneously on the `All` tab.
 4. **No Extra In-App Camera/Mic Warning Modal**: Launch camera/mic games directly without an extra app-level confirmation popup (relying on the browser's whole-site permission + Parent Settings → Data & Info tip for iOS Safari).
 5. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward.
 6. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.

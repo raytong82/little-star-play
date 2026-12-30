@@ -1295,6 +1295,72 @@ export const GameThumbnail: React.FC<GameThumbnailProps> = ({
             <polygon points={renderStarPoints(34, 28, 7, 3)} fill="#fde047" stroke="#f59e0b" strokeWidth="1" />
           </>
         );
+
+      case 'nightflyers':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-nightflyers-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#1e1b4b" />
+                <stop offset="60%" stopColor="#4c1d95" />
+                <stop offset="100%" stopColor="#312e81" />
+              </linearGradient>
+              <radialGradient id="gt-nightflyers-beam" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.96" />
+                <stop offset="68%" stopColor="#fde047" stopOpacity="0.68" />
+                <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-nightflyers-bg)" />
+            {/* Crescent moon */}
+            <circle cx="28" cy="22" r="11" fill="#fef08a" />
+            <circle cx="33" cy="19" r="9.5" fill="#1e1b4b" />
+            {/* Twinkling stars */}
+            <circle cx="56" cy="16" r="1.8" fill="#fef9c3" opacity="0.85" />
+            <circle cx="144" cy="18" r="2.2" fill="#fde047" opacity="0.9" />
+            <circle cx="18" cy="52" r="1.6" fill="#e0e7ff" opacity="0.75" />
+            <circle cx="142" cy="80" r="1.8" fill="#ddd6fe" opacity="0.7" />
+            {/* Dashed swooping flight trail */}
+            <path
+              d="M22 44 Q52 14 78 38 T104 42"
+              stroke="#fde68a"
+              strokeWidth="2.5"
+              strokeDasharray="4 4"
+              fill="none"
+              strokeLinecap="round"
+              opacity="0.75"
+            />
+            {/* Warm spotlight beam cone and glow */}
+            <polygon points="44,74 96,12 138,74" fill="#fde047" opacity="0.24" />
+            <circle cx="104" cy="44" r="34" fill="url(#gt-nightflyers-beam)" />
+            {/* Cute purple bat inside the beam */}
+            <g transform="translate(88 30)">
+              <path d="M-2 10 Q-14 0 -18 14 Q-10 14 -6 18 Q-3 13 -1 14 Z" fill="#6d28d9" stroke="#2e1065" strokeWidth="1.5" />
+              <path d="M22 10 Q34 0 38 14 Q30 14 26 18 Q23 13 21 14 Z" fill="#6d28d9" stroke="#2e1065" strokeWidth="1.5" />
+              <polygon points="3,6 1,-2 8,4" fill="#7c3aed" stroke="#2e1065" strokeWidth="1.2" />
+              <polygon points="17,6 19,-2 12,4" fill="#7c3aed" stroke="#2e1065" strokeWidth="1.2" />
+              <circle cx="10" cy="12" r="9.5" fill="#7c3aed" stroke="#2e1065" strokeWidth="1.6" />
+              <circle cx="7" cy="11" r="2" fill="#fff" />
+              <circle cx="7.4" cy="11" r="1" fill="#0f172a" />
+              <circle cx="13" cy="11" r="2" fill="#fff" />
+              <circle cx="13.4" cy="11" r="1" fill="#0f172a" />
+              <path d="M7 15.5 Q10 18 13 15.5" stroke="#fef08a" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            </g>
+            {/* Colorful little butterfly near the beam edge */}
+            <g transform="translate(119 54) rotate(-14)">
+              <ellipse cx="-6" cy="-4" rx="6.5" ry="4.5" fill="#f472b6" stroke="#be185d" strokeWidth="1.2" />
+              <ellipse cx="6" cy="-4" rx="6.5" ry="4.5" fill="#f472b6" stroke="#be185d" strokeWidth="1.2" />
+              <ellipse cx="-5" cy="3" rx="4.5" ry="3.5" fill="#38bdf8" stroke="#0369a1" strokeWidth="1.1" />
+              <ellipse cx="5" cy="3" rx="4.5" ry="3.5" fill="#38bdf8" stroke="#0369a1" strokeWidth="1.1" />
+              <ellipse cx="0" cy="0" rx="2.2" ry="6" fill="#1e293b" />
+            </g>
+            {/* Orange flashlight body in bottom-left */}
+            <g transform="translate(18 70) rotate(-30)">
+              <rect x="0" y="0" width="28" height="14" rx="4" fill="#f97316" stroke="#fff" strokeWidth="2" />
+              <rect x="24" y="-3" width="8" height="20" rx="2" fill="#fde047" stroke="#b45309" strokeWidth="1.5" />
+            </g>
+          </>
+        );
     }
   };
 
