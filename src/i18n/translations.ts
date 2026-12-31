@@ -709,6 +709,38 @@ export const VOICE_CLIPS = {
     yue: '變身小機師！歪歪頭揸飛機穿過白雲變彩虹！',
     en: 'You are a Pilot! Zoom your airplane through the clouds to make rainbows!',
   },
+  career_superhero: {
+    yue: '變身超級英雄！發射閃電力量保護大家啦！',
+    en: 'You are a Superhero! Zap lightning power to save the day!',
+  },
+  career_wizard: {
+    yue: '變身小魔法師！揮動星星魔法變出驚喜啦！',
+    en: 'You are a Little Wizard! Cast sparkling star magic for a surprise!',
+  },
+  career_pirate: {
+    yue: '變身小海盜船長！一齊去搵閃閃大寶藏啦！',
+    en: 'Ahoy, Pirate Captain! Let us open the sparkling treasure chests!',
+  },
+  career_royal: {
+    yue: '變身小王子小公主！送出愛心魔法令花園開花啦！',
+    en: 'You are Royal! Send magical hearts to make the garden bloom!',
+  },
+  career_popstar: {
+    yue: '變身小小大明星！張開口一齊唱出開心音樂啦！',
+    en: 'You are a Pop Star! Open wide and sing happy music notes!',
+  },
+  career_builder: {
+    yue: '變身小小建築師！一齊起靚靚屋仔同城堡啦！',
+    en: 'You are a Little Builder! Build cozy houses and castles together!',
+  },
+  career_diver: {
+    yue: '變身小小潛水員！吹出泡泡同海底朋友打招呼啦！',
+    en: 'You are a Deep-Sea Diver! Blow bubbles to say hello to sea friends!',
+  },
+  career_artist: {
+    yue: '變身小小畫家！揮灑彩虹顏料畫出七彩靚畫啦！',
+    en: 'You are a Little Artist! Splash rainbow paint to make colorful art!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -836,6 +868,7 @@ export const UI_TEXT = {
   tabTouch: { yue: '唔使鏡頭', en: 'No Camera' },
   mode1P: { yue: '1人', en: '1P' },
   mode2P: { yue: '2人', en: '2P' },
+  modeGroup: { yue: '多人 (2-4人)', en: '2-4P' },
   modeTurns: { yue: '輪流', en: 'Turns' },
   modeCoop: { yue: '一齊玩', en: 'Co-op' },
   modePong: { yue: '乒乓', en: 'Pong' },
@@ -1478,6 +1511,22 @@ export const UI_TEXT = {
   careerChef: { yue: '小廚師', en: 'Chef' },
   careerAstronaut: { yue: '太空人', en: 'Astronaut' },
   careerPilot: { yue: '小機師', en: 'Pilot' },
+  careerSuperhero: { yue: '超級英雄', en: 'Superhero' },
+  careerWizard: { yue: '小魔法師', en: 'Wizard' },
+  careerPirate: { yue: '小海盜船長', en: 'Pirate' },
+  careerRoyal: { yue: '小王子公主', en: 'Royal' },
+  careerPopstar: { yue: '小小大明星', en: 'Pop Star' },
+  careerBuilder: { yue: '小小建築師', en: 'Builder' },
+  careerDiver: { yue: '小小潛水員', en: 'Diver' },
+  careerArtist: { yue: '小小畫家', en: 'Artist' },
+  careerTeamSame: { yue: '全員同款', en: 'Same Team' },
+  careerTeamMix: { yue: '自由配搭', en: 'Mix Squad' },
+  careerShuffle: { yue: '隨機換裝', en: 'Shuffle Costumes' },
+  careerPlayEndless: { yue: '無限暢玩', en: 'Endless Play' },
+  careerPlayMission: { yue: '任務挑戰', en: 'Mission Mode' },
+  careerMilestoneCheer: { yue: '超級英雄加一星！', en: 'Super Hero Star!' },
+  careerMixTapHint: { yue: '點邊位臉仔即可獨立換衫！', en: 'Tap any face to swap their costume!' },
+  careerPhotoBtn: { yue: '影張合照', en: 'Snap Photo' },
   careerPlayHint: {
     yue: '擘大口、眨眼、歪頭或點小道具幫手完成任務！',
     en: 'Open wide, blink, tilt, or tap the props to help!',

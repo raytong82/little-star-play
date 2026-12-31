@@ -317,6 +317,8 @@ interface TwinShellProps {
   hideCheck?: boolean;
   hideCursors?: boolean;
   singlePlayer?: boolean;
+  maxFaces?: number;
+  stageOverlay?: React.ReactNode;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -340,12 +342,15 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   hideCheck,
   hideCursors,
   singlePlayer = false,
+  maxFaces = 2,
+  stageOverlay,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
   onRender,
 }) => {
   const { lang, speak } = useLanguage();
+  const faceCount = Math.max(1, Math.min(4, maxFaces));
   const { seatFit, setSeatFit, applyPreset, resetSeatFit, isCustom } = useSeatFit();
   const [seatFitOpen, setSeatFitOpen] = useState(false);
   const [modelStatus, setModelStatus] = useState<'loading' | 'ready' | 'error'>(
@@ -374,6 +379,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   const langRef = useRef(lang);
   const speedRef = useRef(speedLevel);
   const seatFitRef = useRef(seatFit);
+  const faceCountRef = useRef(faceCount);
+  faceCountRef.current = faceCount;
   const renderRef = useRef(onRender);
   const earnedRef = useRef(false);
 
@@ -428,7 +435,9 @@ export const TwinShell: React.FC<TwinShellProps> = ({
     let cancelled = false;
     setModelStatus('loading');
     const p: Promise<HandLandmarker | FaceLandmarker> =
-      mode === 'hands' ? createHandLandmarker(singlePlayer ? 2 : 4) : createFaceLandmarker(2);
+      mode === 'hands'
+        ? createHandLandmarker(singlePlayer ? 2 : 4)
+        : createFaceLandmarker(faceCount);
     p.then((lm) => {
       if (cancelled) {
         lm.close();
@@ -447,7 +456,7 @@ export const TwinShell: React.FC<TwinShellProps> = ({
       handLmRef.current = null;
       faceLmRef.current = null;
     };
-  }, [mode, retryKey, singlePlayer]);
+  }, [mode, retryKey, singlePlayer, faceCount]);
 
   const handleDetect = useCallback(
     (video: HTMLVideoElement, ts: number, mapper: FrameMapper) => {
@@ -599,11 +608,11 @@ export const TwinShell: React.FC<TwinShellProps> = ({
             });
           });
           raw.sort((a, b) => a.x - b.x);
-          if (raw.length >= 2) {
+          if (raw.length === 2 || (faceCountRef.current <= 2 && raw.length >= 2)) {
             raw[0].side = 'L';
             raw[1].side = 'R';
           }
-          facesRef.current = raw.slice(0, 2);
+          facesRef.current = raw.slice(0, faceCountRef.current);
           updateSeen(
             raw.some((f) => f.side === 'L'),
             raw.some((f) => f.side === 'R'),
@@ -759,14 +768,19 @@ export const TwinShell: React.FC<TwinShellProps> = ({
         statusBanner={banner}
         edgeGlow={mode === 'motion' || singlePlayer ? undefined : { left: seen.L, right: seen.R }}
         stageOverlay={
-          !singlePlayer && seatFitOpen ? (
-            <SeatFitOverlay
-              seatFit={seatFit}
-              onChange={setSeatFit}
-              onApplyPreset={applyPreset}
-              onReset={resetSeatFit}
-              onClose={() => setSeatFitOpen(false)}
-            />
+          stageOverlay || (!singlePlayer && seatFitOpen) ? (
+            <>
+              {stageOverlay}
+              {!singlePlayer && seatFitOpen && (
+                <SeatFitOverlay
+                  seatFit={seatFit}
+                  onChange={setSeatFit}
+                  onApplyPreset={applyPreset}
+                  onReset={resetSeatFit}
+                  onClose={() => setSeatFitOpen(false)}
+                />
+              )}
+            </>
           ) : undefined
         }
         modelStatus={modelStatus}

@@ -35,7 +35,7 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
   - **Audio & Cards (`聲音卡片`)**: Listen & Place skip-demo toggle + Speech Voice Studio, Sing-Along Voice Studio, Custom Sound Card manager (**with single-file JSON export/import**).
   - **Data & Info (`資料管理`)**: Privacy summary, whole-site camera/mic permission tip (especially for iOS Safari), incremental Offline Pack download/update, build timestamp & commit badge, and Reset All Progress (with confirmation dialog).
 - **Local Selfie Booth & Album**: Live front-camera frames (plus exact decorated tree/cake/lantern overlay), **tap-to-remove** emoji stickers, safe retake (video element stays mounted & restarts dead tracks), and 100% local `IndexedDB` storage.
-- **Pre-Generated Voice Audio**: **672 bundled MP3 clips** (`253` Cantonese, `253` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
+- **Pre-Generated Voice Audio**: **688 bundled MP3 clips** (`261` Cantonese, `261` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (`小鯊魚芬尼`), Mimi (`米米兔`), and Pip (`星星狐皮皮`).
 
 ---
@@ -49,8 +49,8 @@ App.tsx (LanguageProvider -> AppShell)
   ├── GameErrorBoundary -> React.Suspense -> Lazy Game Component (50 GameIds / 59 views)
   │     ├── CameraMatchStage       (1P split prompt + ~10 FPS on-device ML)
   │     ├── FullCameraCanvasStage  (60 FPS AR canvas + ~10 FPS on-device ML + pointer drag)
-  │     └── TwinShell (twinKit)    (1P/2P hand, pinch, face & motion games + SeatFitOverlay)
-  └── Shared Systems: i18n/Audio (672 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
+  │     └── TwinShell (twinKit)    (1P–4P hand, pinch, face & motion games + SeatFitOverlay)
+  └── Shared Systems: i18n/Audio (688 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
 ```
 
 ---
@@ -82,7 +82,7 @@ little-star-play/
 │   ├── ARCHITECTURE.md                   # Detailed architecture & module reference
 │   └── GAMES.md                          # Complete catalog of all 50 games
 ├── public/
-│   ├── audio/                            # 672 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
+│   ├── audio/                            # 688 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
 │   ├── favicon.svg
 │   └── manifest.json
 ├── scripts/

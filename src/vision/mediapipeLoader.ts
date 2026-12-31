@@ -104,6 +104,7 @@ export async function createPoseLandmarker(): Promise<PoseLandmarker> {
 export async function createFaceLandmarker(numFaces = 1): Promise<FaceLandmarker> {
   const mod = await import('@mediapipe/tasks-vision');
   const vision = await getVisionFileset(mod);
+  const confidence = numFaces > 2 ? 0.4 : 0.45;
 
   return createWithFallback(
     (modelAssetPath, delegate) =>
@@ -112,9 +113,9 @@ export async function createFaceLandmarker(numFaces = 1): Promise<FaceLandmarker
         runningMode: 'VIDEO',
         numFaces,
         outputFaceBlendshapes: true,
-        minFaceDetectionConfidence: 0.45,
-        minFacePresenceConfidence: 0.45,
-        minTrackingConfidence: 0.45,
+        minFaceDetectionConfidence: confidence,
+        minFacePresenceConfidence: confidence,
+        minTrackingConfidence: confidence,
       }),
     FACE_MODEL_URL,
     FACE_MODEL_CDN_FALLBACK_URL,

@@ -41,7 +41,8 @@ Key behaviors in `src/App.tsx`:
   - `butterflyland`: `catch` (default) | `land`
   - `balloonpong`: `pong` (default) | `keepup` | `pass`
   - `catchstars`: `hands` (default) | `tilt`
-  - `facematch`, `feedmascot`, `freezedance`, `airxylophone`, `magicblow`, `flashlight`, `nightflyers`, `armasks`, `careerplay`, `frogtongue`, `peeklens`, `airpinch`: `1p` (default) | `2p`
+  - `facematch`, `feedmascot`, `freezedance`, `airxylophone`, `magicblow`, `flashlight`, `nightflyers`, `armasks`, `frogtongue`, `peeklens`, `airpinch`: `1p` (default) | `2p`
+  - `careerplay`: `2p` / `2-4p` (default) | `1p`
   - `decorate`: dynamically built from `progress.enabledDecorateThemes` when >1 theme is enabled.
 - **Direct Whole-Site Camera/Mic Launch**: Camera and mic games launch immediately without an extra in-app `SensorPermissionModal` warning popup, relying on the browser's whole-site permission prompt (with a short tip in **Parent Settings → Data & Info** explaining how to set iOS Safari Camera to **Allow** permanently).
 - **Pause Propagation (`isAnyOverlayOpen`)**: True whenever `exitModalOpen`, `photoBoothOpen`, `settingsModalOpen`, `parentGateOpen`, `voiceStudioOpen`, or `singVoiceStudioOpen` is open. Passed as `paused={isAnyOverlayOpen}` into active games so timers, audio loops, and camera streams pause cleanly.
@@ -92,8 +93,8 @@ Key behaviors in `src/App.tsx`:
    - Separates a 60 FPS render/physics loop (`onRenderFrame`) from a throttled ~10 FPS ML detection loop (`onDetectFrame`).
    - Respects `arOpacityPct` from `arOpacityStore.ts`, supports camera flip (`user` / `environment`), forwards pointer down/move/up events (`setPointerCapture`), and releases the camera stream whenever `paused` becomes `true`. Fullscreen toggling lives solely in `TopBar.tsx` so there is no duplicate in-game button.
 3. **`src/games/twin/twinKit.tsx` (`TwinShell`) + `src/components/SeatFitOverlay.tsx`**
-   - Shared harness for camera games (`HighFiveGame`, `BubbleWashGame`, `TwinDinosGame`, `PassPresentGame`, `DuetBandGame`, `ShoutRocketGame`, `FaceTwinsGame`, `TwinPeekabooGame`, `WiggleFreezeGame`, `RowBoatGame`, `SillyHatStackGame`, `ButterflyLandingGame`, `ButterflyCatchGame`, `ReachFireworksGame`, `TiltFlyGame`, `CatchStarsGame`, `KeepyUppyGame`, `FlashlightHuntGame`, `AirPinchGame`, `RainbowBridgeGame`, `UmbrellaRescueGame`).
-   - Provides persistent side-by-side seat calibration (`seatFitStore.ts`), `left`/`right` player splitting (or `singlePlayer` mode with 2-hand limit and hidden split/seat-fit UI), forgiving toddler thumb-index pinch detection (`isHandPinching`), multi-touch pointer fallback (`TwinCtx.pointers`), particle bursts, speed selector (`🐌` / `🐢` / `🐥`), and automatic camera pause when `paused || !!done`.
+   - Shared harness for camera games (`HighFiveGame`, `BubbleWashGame`, `TwinDinosGame`, `PassPresentGame`, `DuetBandGame`, `ShoutRocketGame`, `FaceTwinsGame`, `TwinPeekabooGame`, `WiggleFreezeGame`, `RowBoatGame`, `SillyHatStackGame`, `ButterflyLandingGame`, `ButterflyCatchGame`, `ReachFireworksGame`, `TiltFlyGame`, `CatchStarsGame`, `KeepyUppyGame`, `FlashlightHuntGame`, `AirPinchGame`, `RainbowBridgeGame`, `UmbrellaRescueGame`, `CareerPlayGame`).
+   - Provides persistent side-by-side seat calibration (`seatFitStore.ts`), `left`/`right` player splitting (or `singlePlayer` mode with 2-hand limit and hidden split/seat-fit UI), opt-in `maxFaces` (`1`–`4`, default `2`) for group face games, optional `stageOverlay` composition above the canvas, forgiving toddler thumb-index pinch detection (`isHandPinching`), multi-touch pointer fallback (`TwinCtx.pointers`), particle bursts, speed selector (`🐌` / `🐢` / `🐥`), and automatic camera pause when `paused || !!done`.
 
 ---
 
@@ -103,7 +104,7 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 
 | Module | Exports / Responsibility |
 | :--- | :--- |
-| `mediapipeLoader.ts` | Lazy loader with cached `FilesetResolver` for `createHandLandmarker(numHands)`, `createPoseLandmarker()`, and `createFaceLandmarker()`. |
+| `mediapipeLoader.ts` | Lazy loader with cached `FilesetResolver` for `createHandLandmarker(numHands)`, `createPoseLandmarker()`, and `createFaceLandmarker(numFaces)` (lowers confidence slightly to `0.4` when tracking >2 hands or >2 faces). |
 | `fingerMatcher.ts` | Counts raised fingers from 21 hand landmarks (`countRaisedFingers`) for Finger Match. |
 | `poseMatcher.ts` | Classifies toddler body poses (`armsUp`, `tPose`, `wave`, etc.) from pose landmarks. |
 | `faceMatcher.ts` | Detects expressive facial poses (smile, open mouth, eyes wide, silly tongue/puckered shapes) via FaceLandmarker blendshapes/landmarks. |
@@ -165,7 +166,7 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
   - `src/__tests__/fullscreenAndNewGames.test.tsx`: Validates `TopBar` fullscreen toggle outside & inside games, iPhone Safari Add-to-Home-Screen tip fallback, forgiving `isHandPinching` & `AirPinchGame` thresholds, and smoke flows for `FingerTraceGame`, `TwinPuzzleGame` (drag & drop + 3 difficulties), `PizzaChefGame`, `SortTrainGame`, and `BugSwatGame`.
   - `src/__tests__/nightFlyersGame.test.tsx`: Validates `NightFlyersGame` pack generation, flight/rest difficulty transitions, beam slowdown, dwell catch/decay, and `TwinShell` controls.
   - `src/__tests__/arMasksGame.test.tsx`: Validates `ArMasksGame` 6 mask packs, difficulty sensitivity thresholds, edge-triggered mouth/blink/pucker/tilt detection with cooldown & hysteresis, and `TwinShell` controls.
-  - `src/__tests__/careerPlayGame.test.tsx`: Validates `CareerPlayGame` 6 occupation packs, valid voice clip IDs, trigger cooldown/hysteresis, mission prop spawning/celebration/respawn, and bilingual role announcements.
+  - `src/__tests__/careerPlayGame.test.tsx`: Validates `CareerPlayGame` 14 occupation packs, valid voice clip IDs, trigger cooldown/hysteresis, 4 perimeter props, 4-face slot matching (`same`/`mix`), Endless/Mission modes, photo trigger, and bilingual role announcements.
   - `src/__tests__/frogTongueGame.test.tsx`: Validates `FrogTongueGame` 6 target packs, lily-pad resting transitions, non-stop Hard mode, 1P/2P twin-frog routing, and tap catching.
   - `src/__tests__/peekLensGame.test.tsx`: Validates `PeekLensGame` 4 X-ray themes, collision-free container spots, Still/Sneaks/Super Sneaky behaviors, hold-while-scanning politeness, dwell reveal, and `TwinShell` controls.
   - `src/__tests__/appSmoke.test.tsx`: End-to-end jsdom integration tests for homepage counts (50), Parent Gate, Queue & Slide, Share Picnic, Twin Star Quest, Decorate Together → Selfie Booth flow, and lazy-launched Finger Trace, Pizza Chef, Swat & Buzz, Night Flyer Hunt, Frog Tongue Snap, Silly AR Masks, Magic Peek Lens, and Little Career Heroes games.

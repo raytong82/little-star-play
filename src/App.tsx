@@ -421,10 +421,10 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   careerplay: {
-    defaultMode: '1p',
+    defaultMode: '2p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
-      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+      { id: '2p', emoji: '👨‍👩‍👧‍👦', labelKey: 'modeGroup' },
     ],
   },
 };
@@ -1397,7 +1397,7 @@ const AppShell: React.FC = () => {
               <CareerPlayGame
                 mascot={progress.mascot}
                 paused={isAnyOverlayOpen}
-                mode={activeMode === '2p' ? '2p' : '1p'}
+                mode={activeMode === '1p' ? '1p' : '2p'}
                 onEarnStar={() => handleEarnStar('careerplay')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
