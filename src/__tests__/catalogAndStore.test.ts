@@ -25,7 +25,7 @@ import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
 
 describe('GAME_CATALOG & Sensor integrity', () => {
   it('covers every GameId in DEFAULT_PROGRESS.starsByGame with no duplicates', () => {
-    expect(GAME_CATALOG.length).toBe(46);
+    expect(GAME_CATALOG.length).toBe(49);
     const catalogIds = GAME_CATALOG.map((c) => c.id);
     const uniqueIds = new Set(catalogIds);
     expect(uniqueIds.size).toBe(GAME_CATALOG.length);
@@ -47,11 +47,11 @@ describe('GAME_CATALOG & Sensor integrity', () => {
   it('enables Christmas Tree by default and keeps extra decorating themes disabled by default', () => {
     expect(DEFAULT_PROGRESS.enabledDecorateThemes).toEqual(['xmas_tree']);
     const defaultEnabled = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES);
-    expect(defaultEnabled.length).toBe(46);
+    expect(defaultEnabled.length).toBe(49);
     expect(defaultEnabled.some((c) => c.id === 'decorate')).toBe(true);
 
     const allDisabled = getEnabledCatalog([]);
-    expect(allDisabled.length).toBe(45);
+    expect(allDisabled.length).toBe(48);
     expect(allDisabled.some((c) => c.id === 'decorate')).toBe(false);
 
     for (let day = 1; day <= 20; day++) {
@@ -81,13 +81,30 @@ describe('GAME_CATALOG & Sensor integrity', () => {
     expect(getRequiredSensors('magicblow', '2p')).toEqual(['camera', 'mic']);
   });
 
-  it('tags nightflyers as a dual 1P/2P camera game', () => {
+  it('tags nightflyers, armasks, frogtongue, and peeklens accurately', () => {
     const nightflyers = GAME_CATALOG.find((c) => c.id === 'nightflyers');
-    expect(nightflyers).toBeDefined();
     expect(nightflyers?.sensors).toEqual(['camera']);
     expect(nightflyers?.categories).toEqual(['1p', '2p']);
     expect(nightflyers?.dual1p2p).toBe(true);
     expect(nightflyers?.emoji).toBe('🦇');
+
+    const armasks = GAME_CATALOG.find((c) => c.id === 'armasks');
+    expect(armasks?.sensors).toEqual(['camera']);
+    expect(armasks?.categories).toEqual(['1p', '2p']);
+    expect(armasks?.dual1p2p).toBe(true);
+    expect(armasks?.emoji).toBe('🎭');
+
+    const frogtongue = GAME_CATALOG.find((c) => c.id === 'frogtongue');
+    expect(frogtongue?.sensors).toEqual([]);
+    expect(frogtongue?.categories).toEqual(['touch', '2p']);
+    expect(frogtongue?.dual1p2p).toBe(true);
+    expect(frogtongue?.emoji).toBe('🐸');
+
+    const peeklens = GAME_CATALOG.find((c) => c.id === 'peeklens');
+    expect(peeklens?.sensors).toEqual(['camera']);
+    expect(peeklens?.categories).toEqual(['1p', '2p']);
+    expect(peeklens?.dual1p2p).toBe(true);
+    expect(peeklens?.emoji).toBe('🪄');
   });
 
   it('has deterministic daily picks with 3 distinct games', () => {

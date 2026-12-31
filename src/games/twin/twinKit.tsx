@@ -60,8 +60,15 @@ export interface TwinFace {
   foreheadY: number;
   mouthX: number;
   mouthY: number;
+  leftEyeX: number;
+  leftEyeY: number;
+  rightEyeX: number;
+  rightEyeY: number;
   mouthOpen: number;
   smile: number;
+  blink: number;
+  pucker: number;
+  browsUp: number;
   tilt: number;
 }
 
@@ -572,8 +579,22 @@ export const TwinShell: React.FC<TwinShellProps> = ({
               foreheadY: fh.y,
               mouthX: lip.x,
               mouthY: lip.y,
+              leftEyeX: left.x,
+              leftEyeY: left.y,
+              rightEyeX: right.x,
+              rightEyeY: right.y,
               mouthOpen: score('jawOpen'),
               smile: (score('mouthSmileLeft') + score('mouthSmileRight')) / 2,
+              blink: (score('eyeBlinkLeft') + score('eyeBlinkRight')) / 2,
+              pucker: Math.max(
+                score('mouthPucker'),
+                score('cheekPuff'),
+                score('mouthFunnel'),
+              ),
+              browsUp: Math.max(
+                (score('browOuterUpLeft') + score('browOuterUpRight')) / 2,
+                score('browInnerUp'),
+              ),
               tilt: Math.atan2(right.y - left.y, right.x - left.x),
             });
           });

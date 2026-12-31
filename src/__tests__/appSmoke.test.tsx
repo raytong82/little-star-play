@@ -261,8 +261,11 @@ describe('App smoke & turn-taking integration tests', () => {
   it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
     render(<App />);
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
-    expect(screen.getByTestId('category-count-all').textContent).toBe('46');
+    expect(screen.getByTestId('category-count-all').textContent).toBe('49');
     expect(screen.getByTestId('game-card-nightflyers')).toBeTruthy();
+    expect(screen.getByTestId('game-card-armasks')).toBeTruthy();
+    expect(screen.getByTestId('game-card-frogtongue')).toBeTruthy();
+    expect(screen.getByTestId('game-card-peeklens')).toBeTruthy();
 
     // Launch Finger Trace via lazy import
     await waitForTapCooldown();
@@ -314,5 +317,47 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(screen.queryByTestId('game-card-nightflyers')).toBeNull();
     });
     expect(await screen.findByTestId('emoji-pick-mix')).toBeTruthy();
+  });
+
+  it('launches Frog Tongue Snap, Silly AR Masks, and Magic Peek Lens directly from homepage', async () => {
+    render(<App />);
+    expect(screen.getByTestId('game-card-frogtongue')).toBeTruthy();
+    expect(screen.getByTestId('game-card-armasks')).toBeTruthy();
+    expect(screen.getByTestId('game-card-peeklens')).toBeTruthy();
+
+    // Launch Frog Tongue Snap & catch a critter
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-frogtongue'));
+    expect(await screen.findByTestId('frogtongue-arena')).toBeTruthy();
+    fireEvent.pointerDown(screen.getByTestId('frogtongue-critter-0'));
+    expect(screen.getByTestId('frogtongue-progress').textContent).toContain('1 / 10');
+
+    // Return home and launch Silly AR Masks directly
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns1 = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns1[leaveBtns1.length - 1]);
+    expect(await screen.findByTestId('game-card-armasks')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-armasks'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-armasks')).toBeNull();
+    });
+    expect(await screen.findByTestId('emoji-pick-dragon')).toBeTruthy();
+
+    // Return home and launch Magic Peek Lens directly
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns2 = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns2[leaveBtns2.length - 1]);
+    expect(await screen.findByTestId('game-card-peeklens')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-peeklens'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-peeklens')).toBeNull();
+    });
+    expect(await screen.findByTestId('emoji-pick-gifts')).toBeTruthy();
   });
 });

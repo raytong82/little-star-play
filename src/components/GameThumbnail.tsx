@@ -1361,6 +1361,144 @@ export const GameThumbnail: React.FC<GameThumbnailProps> = ({
             </g>
           </>
         );
+
+      case 'armasks':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-armasks-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#a21caf" />
+                <stop offset="55%" stopColor="#7c3aed" />
+                <stop offset="100%" stopColor="#f59e0b" />
+              </linearGradient>
+              <radialGradient id="gt-armasks-glow" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stopColor="#fef08a" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#fef08a" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-armasks-bg)" />
+            <circle cx="80" cy="48" r="44" fill="url(#gt-armasks-glow)" />
+            {/* Rainbow magic rays */}
+            <line x1="20" y1="18" x2="42" y2="34" stroke="#fef08a" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+            <line x1="140" y1="18" x2="118" y2="34" stroke="#fbcfe8" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+            <polygon points={renderStarPoints(28, 72, 8, 3.5)} fill="#fde047" />
+            <polygon points={renderStarPoints(134, 70, 9, 4)} fill="#67e8f9" />
+            {/* Cute floppy bunny ears behind mask */}
+            <ellipse cx="62" cy="24" rx="8" ry="18" transform="rotate(-14 62 24)" fill="#fdf2f8" stroke="#db2777" strokeWidth="2" />
+            <ellipse cx="62" cy="24" rx="4" ry="12" transform="rotate(-14 62 24)" fill="#f472b6" />
+            <ellipse cx="98" cy="24" rx="8" ry="18" transform="rotate(14 98 24)" fill="#fdf2f8" stroke="#db2777" strokeWidth="2" />
+            <ellipse cx="98" cy="24" rx="4" ry="12" transform="rotate(14 98 24)" fill="#f472b6" />
+            {/* Smiling face */}
+            <circle cx="80" cy="56" r="28" fill="#fde68a" stroke="#fff" strokeWidth="2.5" />
+            {/* Purple & gold theater mask across eyes */}
+            <path
+              d="M46 46 Q60 32 80 42 Q100 32 114 46 Q116 62 96 60 Q85 59 80 54 Q75 59 64 60 Q44 62 46 46 Z"
+              fill="#7e22ce"
+              stroke="#fde047"
+              strokeWidth="2.5"
+            />
+            <ellipse cx="64" cy="49" rx="7" ry="5" fill="#fff" />
+            <ellipse cx="96" cy="49" rx="7" ry="5" fill="#fff" />
+            <circle cx="65" cy="49" r="2.6" fill="#1e1b4b" />
+            <circle cx="95" cy="49" r="2.6" fill="#1e1b4b" />
+            {/* Happy open mouth + sparkles */}
+            <path d="M68 68 Q80 80 92 68 Z" fill="#ec4899" stroke="#9d174d" strokeWidth="1.6" />
+            <circle cx="118" cy="30" r="4.5" fill="#a5f3fc" stroke="#fff" strokeWidth="1.5" opacity="0.85" />
+            <circle cx="42" cy="36" r="3.5" fill="#fbcfe8" stroke="#fff" strokeWidth="1.2" opacity="0.85" />
+          </>
+        );
+
+      case 'frogtongue':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-frogtongue-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#bae6fd" />
+                <stop offset="48%" stopColor="#6ee7b7" />
+                <stop offset="100%" stopColor="#0ea5e9" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-frogtongue-bg)" />
+            {/* Lily pads */}
+            <ellipse cx="32" cy="64" rx="22" ry="9" fill="#22c55e" stroke="#15803d" strokeWidth="1.8" />
+            <polygon points="32,64 52,60 52,68" fill="#38bdf8" opacity="0.7" />
+            <ellipse cx="128" cy="58" rx="20" ry="8" fill="#4ade80" stroke="#15803d" strokeWidth="1.8" />
+            {/* Water ripple */}
+            <ellipse cx="64" cy="84" rx="34" ry="8" fill="none" stroke="#e0f2fe" strokeWidth="2" opacity="0.7" />
+            {/* Elastic pink tongue shooting toward hovering bug */}
+            <path
+              d="M62 72 Q88 58 110 36"
+              stroke="#ec4899"
+              strokeWidth="7"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="110" cy="36" r="7" fill="#f472b6" stroke="#be185d" strokeWidth="1.5" />
+            {/* Cute hovering bee/fly target */}
+            <ellipse cx="106" cy="21" rx="8" ry="5" transform="rotate(-24 106 21)" fill="#e0f2fe" stroke="#64748b" strokeWidth="1.2" />
+            <ellipse cx="122" cy="22" rx="8" ry="5" transform="rotate(24 122 22)" fill="#e0f2fe" stroke="#64748b" strokeWidth="1.2" />
+            <ellipse cx="114" cy="32" rx="9" ry="7" fill="#facc15" stroke="#92400e" strokeWidth="1.6" />
+            <line x1="111" y1="26" x2="111" y2="38" stroke="#1e293b" strokeWidth="2.2" />
+            {/* Smiling green frog */}
+            <circle cx="48" cy="60" r="8" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+            <circle cx="72" cy="60" r="8" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+            <circle cx="48" cy="59" r="4" fill="#fff" />
+            <circle cx="72" cy="59" r="4" fill="#fff" />
+            <circle cx="49" cy="59" r="2" fill="#0f172a" />
+            <circle cx="73" cy="59" r="2" fill="#0f172a" />
+            <ellipse cx="60" cy="76" rx="24" ry="17" fill="#4ade80" stroke="#15803d" strokeWidth="2.2" />
+            <circle cx="43" cy="77" r="4.5" fill="#fbcfe8" opacity="0.9" />
+            <circle cx="77" cy="77" r="4.5" fill="#fbcfe8" opacity="0.9" />
+            <path d="M50 75 Q60 82 70 75" stroke="#14532d" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            {/* Sparkle burst */}
+            <polygon points={renderStarPoints(132, 24, 6.5, 2.8)} fill="#fde047" />
+          </>
+        );
+
+      case 'peeklens':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-peeklens-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ede9fe" />
+                <stop offset="100%" stopColor="#bae6fd" />
+              </linearGradient>
+              <radialGradient id="gt-peeklens-xray" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.98" />
+                <stop offset="68%" stopColor="#38bdf8" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.88" />
+              </radialGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-peeklens-bg)" />
+            {/* Closed gift boxes left & top-right */}
+            <g transform="translate(18 42)">
+              <rect width="34" height="32" rx="5" fill="#fb7185" stroke="#be1239" strokeWidth="2" />
+              <rect x="13" y="0" width="8" height="32" fill="#fde047" />
+              <rect x="0" y="12" width="34" height="7" fill="#fde047" />
+            </g>
+            <g transform="translate(114 54)">
+              <rect width="30" height="28" rx="5" fill="#34d399" stroke="#047857" strokeWidth="2" />
+              <rect x="12" y="0" width="6" height="28" fill="#fef08a" />
+              <rect x="0" y="11" width="30" height="6" fill="#fef08a" />
+            </g>
+            {/* Magnifying glass handle */}
+            <line x1="106" y1="68" x2="128" y2="90" stroke="#7c3aed" strokeWidth="10" strokeLinecap="round" />
+            <line x1="106" y1="68" x2="128" y2="90" stroke="#a78bfa" strokeWidth="5" strokeLinecap="round" />
+            {/* Glowing X-ray lens */}
+            <circle cx="84" cy="46" r="30" fill="url(#gt-peeklens-xray)" stroke="#fde047" strokeWidth="4.5" />
+            <circle cx="84" cy="46" r="33" fill="none" stroke="#7c3aed" strokeWidth="2.5" />
+            {/* Cute hidden bunny peeking inside the X-ray lens */}
+            <ellipse cx="76" cy="30" rx="5" ry="12" fill="#fff" stroke="#6366f1" strokeWidth="1.6" />
+            <ellipse cx="92" cy="30" rx="5" ry="12" fill="#fff" stroke="#6366f1" strokeWidth="1.6" />
+            <circle cx="84" cy="49" r="16" fill="#fff" stroke="#6366f1" strokeWidth="1.8" />
+            <circle cx="78" cy="47" r="2.4" fill="#1e293b" />
+            <circle cx="90" cy="47" r="2.4" fill="#1e293b" />
+            <path d="M79 54 Q84 58 89 54" stroke="#ec4899" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Twinkling stars */}
+            <polygon points={renderStarPoints(34, 22, 6, 2.5)} fill="#fbbf24" />
+            <polygon points={renderStarPoints(134, 22, 7, 3)} fill="#f472b6" />
+          </>
+        );
     }
   };
 

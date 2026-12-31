@@ -520,6 +520,39 @@ export const GAME_CATALOG: GameCardDef[] = [
     categories: ['1p', '2p'],
     dual1p2p: true,
   },
+  {
+    id: 'armasks',
+    titleKey: 'armasks',
+    emoji: '🎭',
+    gradient: 'from-fuchsia-500 via-purple-500 to-amber-400',
+    border: 'border-fuchsia-600',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'frogtongue',
+    titleKey: 'frogtongue',
+    emoji: '🐸',
+    gradient: 'from-emerald-400 via-lime-400 to-cyan-400',
+    border: 'border-emerald-600',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'peeklens',
+    titleKey: 'peeklens',
+    emoji: '🪄',
+    gradient: 'from-violet-500 via-sky-500 to-amber-300',
+    border: 'border-violet-600',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(
@@ -610,6 +643,7 @@ const TOUCH_PICK_IDS: GameId[] = [
   'twinpuzzle',
   'sorttrain',
   'bugswat',
+  'frogtongue',
 ];
 
 function hashDayString(dayKey: string): number {

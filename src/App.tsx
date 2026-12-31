@@ -238,6 +238,15 @@ const BugSwatGame = lazy(() =>
 const NightFlyersGame = lazy(() =>
   import('./games/twin/NightFlyersGame').then((m) => ({ default: m.NightFlyersGame })),
 );
+const ArMasksGame = lazy(() =>
+  import('./games/twin/ArMasksGame').then((m) => ({ default: m.ArMasksGame })),
+);
+const FrogTongueGame = lazy(() =>
+  import('./games/FrogTongueGame').then((m) => ({ default: m.FrogTongueGame })),
+);
+const PeekLensGame = lazy(() =>
+  import('./games/twin/PeekLensGame').then((m) => ({ default: m.PeekLensGame })),
+);
 
 interface ModeOption {
   id: string;
@@ -381,6 +390,27 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   nightflyers: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  armasks: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  frogtongue: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  peeklens: {
     defaultMode: '1p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
@@ -1315,6 +1345,39 @@ const AppShell: React.FC = () => {
                 paused={isAnyOverlayOpen}
                 mode={activeMode === '2p' ? '2p' : '1p'}
                 onEarnStar={() => handleEarnStar('nightflyers')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'armasks' && (
+              <ArMasksGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('armasks')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'frogtongue' && (
+              <FrogTongueGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('frogtongue')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'peeklens' && (
+              <PeekLensGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('peeklens')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
               />

@@ -669,6 +669,18 @@ export const VOICE_CLIPS = {
     yue: '用魔法電筒照住飛嚟飛去嘅小動物，搵出全部六隻啦！',
     en: 'Shine the magic flashlight to find all the flying night friends!',
   },
+  armasks_intro: {
+    yue: '戴上魔法面具！擘大口、眨眨眼、鼓起面珠或者歪歪頭，變出得意魔法啦！',
+    en: 'Put on a silly mask! Open wide, blink, puff your cheeks, or tilt your head for magic!',
+  },
+  frogtongue_intro: {
+    yue: '小青蛙肚餓喇！快啲點吓飛緊或者停低嘅小蟲蟲，伸長條脷捉住佢哋！',
+    en: 'Hungry little frog! Tap the buzzing or resting critters to snap them up!',
+  },
+  peeklens_intro: {
+    yue: '舉起魔法透視鏡照吓盒仔同雲朵裡面，搵出躲埋嘅六位好朋友啦！',
+    en: 'Hold up the magic peek lens to look inside and find all six hidden friends!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1394,6 +1406,43 @@ export const UI_TEXT = {
   nightFlyersDiff1: { yue: '慢飛會停', en: 'Slow · Rests' },
   nightFlyersDiff2: { yue: '中速偶爾停', en: 'Med · Pauses' },
   nightFlyersDiff3: { yue: '快飛唔停', en: 'Fast · Non-Stop' },
+  armasks: { yue: '百變魔法面具', en: 'Silly AR Masks' },
+  arMasksHint: {
+    yue: '擘大口、眨眼、嘟嘴或歪頭變魔法！',
+    en: 'Open wide, blink, puff cheeks, or tilt for magic!',
+  },
+  arMasksDoneTitle: {
+    yue: '鬼馬變臉小明星！魔法滿分！',
+    en: 'Silly Mask Superstar! Magic Master!',
+  },
+  arMasksDiff1: { yue: '超容易觸發', en: 'Super Easy' },
+  arMasksDiff2: { yue: '啱啱好', en: 'Just Right' },
+  arMasksDiff3: { yue: '大大個表情', en: 'Big Faces' },
+  frogtongue: { yue: '青蛙捉蟲蟲', en: 'Frog Tongue Snap' },
+  frogTongueHint: {
+    yue: '點一下飛緊或停喺荷葉嘅小傢伙！',
+    en: 'Tap the flying or resting critters to snap them!',
+  },
+  frogTongueDoneTitle: {
+    yue: '青蛙大胃王！食飽晒喇！',
+    en: 'Super Frog! All Snapped Up!',
+  },
+  frogTongueYum: { yue: '好味！', en: 'YUM!' },
+  frogTongueDiff1: { yue: '慢飛會停', en: 'Slow · Rests' },
+  frogTongueDiff2: { yue: '中速偶爾停', en: 'Med · Pauses' },
+  frogTongueDiff3: { yue: '快飛唔停', en: 'Fast · Non-Stop' },
+  peeklens: { yue: '魔法透視鏡', en: 'Magic Peek Lens' },
+  peekLensHint: {
+    yue: '揮動小手或用手指舉起透視鏡偷睇裡面！',
+    en: 'Move your hand or finger to peek inside!',
+  },
+  peekLensDoneTitle: {
+    yue: '超級透視小偵探！搵晒好朋友喇！',
+    en: 'Magic Peek Detective! Found Everyone!',
+  },
+  peekLensDiff1: { yue: '靜靜躲埋', en: 'Still · Easy' },
+  peekLensDiff2: { yue: '偶爾換位', en: 'Sneaks & Rests' },
+  peekLensDiff3: { yue: '周圍竄位', en: 'Super Sneaky' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

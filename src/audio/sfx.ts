@@ -778,3 +778,35 @@ export function playSwatSlap() {
     osc.stop(now + 0.2);
   });
 }
+
+export function playFrogSlurp() {
+  withRunningCtx((ctx) => {
+    const now = ctx.currentTime;
+
+    // Quick elastic tongue whip sweep
+    const whip = ctx.createOscillator();
+    const wGain = ctx.createGain();
+    whip.type = 'triangle';
+    whip.frequency.setValueAtTime(240, now);
+    whip.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+    wGain.gain.setValueAtTime(0.22, now);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    whip.connect(wGain);
+    wGain.connect(ctx.destination);
+    whip.start(now);
+    whip.stop(now + 0.13);
+
+    // Cheerful gulp pop
+    const gulp = ctx.createOscillator();
+    const gGain = ctx.createGain();
+    gulp.type = 'sine';
+    gulp.frequency.setValueAtTime(520, now + 0.11);
+    gulp.frequency.exponentialRampToValueAtTime(820, now + 0.2);
+    gGain.gain.setValueAtTime(0.2, now + 0.11);
+    gGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+    gulp.connect(gGain);
+    gGain.connect(ctx.destination);
+    gulp.start(now + 0.11);
+    gulp.stop(now + 0.22);
+  });
+}

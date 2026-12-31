@@ -52,7 +52,10 @@ export type GameId =
   | 'rainbowbridge'
   | 'umbrella'
   | 'bugswat'
-  | 'nightflyers';
+  | 'nightflyers'
+  | 'armasks'
+  | 'frogtongue'
+  | 'peeklens';
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
 export const DEFAULT_PUZZLE_DIFFICULTY: PuzzleDifficulty = 'easy';
@@ -291,6 +294,9 @@ export const DEFAULT_PROGRESS: ProgressState = {
     umbrella: 0,
     bugswat: 0,
     nightflyers: 0,
+    armasks: 0,
+    frogtongue: 0,
+    peeklens: 0,
   },
   favoriteGames: [],
   recentGames: [],
