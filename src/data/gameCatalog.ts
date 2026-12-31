@@ -553,6 +553,17 @@ export const GAME_CATALOG: GameCardDef[] = [
     categories: ['1p', '2p'],
     dual1p2p: true,
   },
+  {
+    id: 'careerplay',
+    titleKey: 'careerplay',
+    emoji: '🩺',
+    gradient: 'from-sky-500 via-rose-400 to-amber-400',
+    border: 'border-sky-600',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(

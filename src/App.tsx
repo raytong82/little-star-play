@@ -247,6 +247,9 @@ const FrogTongueGame = lazy(() =>
 const PeekLensGame = lazy(() =>
   import('./games/twin/PeekLensGame').then((m) => ({ default: m.PeekLensGame })),
 );
+const CareerPlayGame = lazy(() =>
+  import('./games/twin/CareerPlayGame').then((m) => ({ default: m.CareerPlayGame })),
+);
 
 interface ModeOption {
   id: string;
@@ -411,6 +414,13 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   peeklens: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  careerplay: {
     defaultMode: '1p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
@@ -1378,6 +1388,17 @@ const AppShell: React.FC = () => {
                 paused={isAnyOverlayOpen}
                 mode={activeMode === '2p' ? '2p' : '1p'}
                 onEarnStar={() => handleEarnStar('peeklens')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'careerplay' && (
+              <CareerPlayGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                onEarnStar={() => handleEarnStar('careerplay')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
               />

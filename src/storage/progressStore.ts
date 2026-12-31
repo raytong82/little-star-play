@@ -55,7 +55,8 @@ export type GameId =
   | 'nightflyers'
   | 'armasks'
   | 'frogtongue'
-  | 'peeklens';
+  | 'peeklens'
+  | 'careerplay';
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
 export const DEFAULT_PUZZLE_DIFFICULTY: PuzzleDifficulty = 'easy';
@@ -297,6 +298,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
     armasks: 0,
     frogtongue: 0,
     peeklens: 0,
+    careerplay: 0,
   },
   favoriteGames: [],
   recentGames: [],

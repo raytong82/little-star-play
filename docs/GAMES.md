@@ -1,4 +1,4 @@
-# Little Star Play — Complete Games Reference (49 Catalog Games / 58 Components)
+# Little Star Play — Complete Games Reference (50 Catalog Games / 59 Components)
 
 This guide documents every game in **Little Star Play (`小星星樂園`)**, including its updated bilingual names, unique emoji badge, custom SVG preview thumbnail (`src/components/GameThumbnail.tsx`), sensors, modes, gameplay mechanics, configurable Parent Settings, and source files.
 
@@ -73,6 +73,7 @@ All camera games launch directly (whole-site browser permission, no extra in-app
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | `facematch` | 😄 | 百變鬼馬表情 | Silly Faces | `1p` / `2p` | `camera` + `FaceLandmarker` (`faceMatcher.ts`) | **1P:** Match silly expressions (`FaceCharacterSvg`). **2P (`FaceTwinsGame`):** Side-by-side twin expression matching! | `src/games/FaceMatchGame.tsx`, `src/games/twin/FaceTwinsGame.tsx` |
 | `armasks` | 🎭 | 百變魔法面具 | Silly AR Masks | `1p` / `2p` | `camera` + `FaceLandmarker` | Live face-anchored masks (`🐉`/`🦁`/`🐸`/`🐰`/`🥸`/`👑`) with spring-damped floppy ears where opening mouth, blinking, puffing cheeks/puckering, and tilting head trigger comic magic (`8` moves to celebrate) + tap-to-pop bubble fallback. 3 sensitivity tiers (`🐌`/`🐢`/`🐥`). | `src/games/twin/ArMasksGame.tsx` |
+| `careerplay` | 🩺 | 小小職業變身 | Little Career Heroes | `1p` / `2p` | `camera` + `FaceLandmarker` | Live occupation dress-up (`🩺` Doctor, `🚒` Firefighter, `👮` Police, `👩‍🍳` Chef, `🧑‍🚀` Astronaut, `✈️` Pilot) with bilingual spoken role announcements, side-placed interactive mission props (`🧸`/`🔥`/`🚗`/`🍲`/`🪐`/`☁️`), expression/tap action projectiles, and 3 sensitivity tiers (`🐌`/`🐢`/`🐥`). | `src/games/twin/CareerPlayGame.tsx` |
 | `freezedance` | 🚦 | 紅綠燈跳舞 | Freeze Dance | `1p` / `2p` | `camera` + `PoseLandmarker` | **1P:** Dance on green light, freeze on red light. **2P (`WiggleFreezeGame`):** Twin wiggle-and-freeze party! | `src/games/FreezeDanceGame.tsx`, `src/games/twin/WiggleFreezeGame.tsx` |
 | `airxylophone` | 🎹 | 空中音樂樂隊 | Air Music Band | `1p` / `2p` | `camera` + `HandLandmarker` | **1P:** Wave over rainbow xylophone bars (Free Play / Song Mode). **2P (`DuetBandGame`):** Play duet bells, drums & piano together! | `src/games/AirXylophoneGame.tsx`, `src/games/twin/DuetBandGame.tsx` |
 | `feedmascot` | 🍎 | 張開口食生果 | Open Wide Chomp | `1p` / `2p` | `camera` + `FaceLandmarker` | **1P:** Open mouth wide to chomp floating fruits. **2P (`TwinDinosGame`):** Hungry twin dinos chomp fruit together! | `src/games/FeedMascotGame.tsx`, `src/games/twin/TwinDinosGame.tsx` |
@@ -105,7 +106,7 @@ Built on `src/games/twin/twinKit.tsx` (`TwinShell`) with `SeatFitOverlay` calibr
 
 ## 7. Extensible Data Modules (`src/data/`)
 
-- **`src/data/gameCatalog.ts`**: Single source of truth for all 49 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
+- **`src/data/gameCatalog.ts`**: Single source of truth for all 50 `GameCardDef` entries, unique emojis, gradients, `sensors`, `players`, `categories`, `CATEGORY_TABS`, `getSensorBadgeText()`, and deterministic `getTodaysPicks()`.
 - **`src/data/decorateThemes.ts`**: Defines pluggable decorating themes (`xmas_tree`, `birthday_cake`, `lantern`) including spot coordinates, ornaments, toppers, selfie ribbons, and sticker palettes.
 - **`src/data/songs.ts`**: Nursery rhyme lyrics, notes, timings, and Cantonese audio clip references for `SingAlongGame`.
 - **`src/data/speechGameData.ts`**: Composable vocabulary items, recipients, and stage definitions for `TalkPlaceGame`.

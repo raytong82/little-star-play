@@ -261,11 +261,12 @@ describe('App smoke & turn-taking integration tests', () => {
   it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
     render(<App />);
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
-    expect(screen.getByTestId('category-count-all').textContent).toBe('49');
+    expect(screen.getByTestId('category-count-all').textContent).toBe('50');
     expect(screen.getByTestId('game-card-nightflyers')).toBeTruthy();
     expect(screen.getByTestId('game-card-armasks')).toBeTruthy();
     expect(screen.getByTestId('game-card-frogtongue')).toBeTruthy();
     expect(screen.getByTestId('game-card-peeklens')).toBeTruthy();
+    expect(screen.getByTestId('game-card-careerplay')).toBeTruthy();
 
     // Launch Finger Trace via lazy import
     await waitForTapCooldown();
@@ -359,5 +360,18 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(screen.queryByTestId('game-card-peeklens')).toBeNull();
     });
     expect(await screen.findByTestId('emoji-pick-gifts')).toBeTruthy();
+  });
+
+  it('launches Little Career Heroes directly without sensor permission modal', async () => {
+    render(<App />);
+    expect(screen.getByTestId('game-card-careerplay')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-careerplay'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-careerplay')).toBeNull();
+    });
+    expect(await screen.findByTestId('emoji-pick-doctor')).toBeTruthy();
   });
 });

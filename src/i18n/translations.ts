@@ -681,6 +681,34 @@ export const VOICE_CLIPS = {
     yue: '舉起魔法透視鏡照吓盒仔同雲朵裡面，搵出躲埋嘅六位好朋友啦！',
     en: 'Hold up the magic peek lens to look inside and find all six hidden friends!',
   },
+  careerplay_intro: {
+    yue: '小小職業變身！揀個造型，擘大口、眨眨眼或者歪歪頭，幫大家完成任務啦！',
+    en: 'Little Career Heroes! Pick a costume and make silly faces to help everyone!',
+  },
+  career_doctor: {
+    yue: '變身小醫生！用愛心幫熊仔睇醫生啦！',
+    en: 'You are a Doctor! Send healing hearts to help the teddy bear!',
+  },
+  career_firefighter: {
+    yue: '變身消防員！噴水水幫手救熄火苗啦！',
+    en: 'You are a Firefighter! Spray magic water to put out the little flames!',
+  },
+  career_police: {
+    yue: '變身小警察！吹響口哨指揮小車安全過路！',
+    en: 'You are a Police Officer! Blow your whistle to help the cars go safely!',
+  },
+  career_chef: {
+    yue: '變身小廚師！施展美食魔法整好味點心！',
+    en: 'You are a Little Chef! Use cooking magic to decorate yummy treats!',
+  },
+  career_astronaut: {
+    yue: '變身太空人！發射火箭探訪星星同星球！',
+    en: 'You are an Astronaut! Blast off rockets to visit the stars and planets!',
+  },
+  career_pilot: {
+    yue: '變身小機師！歪歪頭揸飛機穿過白雲變彩虹！',
+    en: 'You are a Pilot! Zoom your airplane through the clouds to make rainbows!',
+  },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1443,6 +1471,24 @@ export const UI_TEXT = {
   peekLensDiff1: { yue: '靜靜躲埋', en: 'Still · Easy' },
   peekLensDiff2: { yue: '偶爾換位', en: 'Sneaks & Rests' },
   peekLensDiff3: { yue: '周圍竄位', en: 'Super Sneaky' },
+  careerplay: { yue: '小小職業變身', en: 'Little Career Heroes' },
+  careerDoctor: { yue: '小醫生', en: 'Doctor' },
+  careerFirefighter: { yue: '消防員', en: 'Firefighter' },
+  careerPolice: { yue: '小警察', en: 'Police' },
+  careerChef: { yue: '小廚師', en: 'Chef' },
+  careerAstronaut: { yue: '太空人', en: 'Astronaut' },
+  careerPilot: { yue: '小機師', en: 'Pilot' },
+  careerPlayHint: {
+    yue: '擘大口、眨眼、歪頭或點小道具幫手完成任務！',
+    en: 'Open wide, blink, tilt, or tap the props to help!',
+  },
+  careerPlayDoneTitle: {
+    yue: '超級小小英雄！任務全部完成！',
+    en: 'Super Career Hero! Mission Complete!',
+  },
+  careerPlayDiff1: { yue: '超容易觸發', en: 'Super Easy' },
+  careerPlayDiff2: { yue: '啱啱好', en: 'Just Right' },
+  careerPlayDiff3: { yue: '小小大英雄', en: 'Hero Mode' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

@@ -1499,6 +1499,51 @@ export const GameThumbnail: React.FC<GameThumbnailProps> = ({
             <polygon points={renderStarPoints(134, 22, 7, 3)} fill="#f472b6" />
           </>
         );
+
+      case 'careerplay':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-careerplay-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#0ea5e9" />
+                <stop offset="52%" stopColor="#fb7185" />
+                <stop offset="100%" stopColor="#fbbf24" />
+              </linearGradient>
+              <radialGradient id="gt-careerplay-glow" cx="50%" cy="48%" r="50%">
+                <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#fef9c3" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-careerplay-bg)" />
+            <circle cx="80" cy="52" r="44" fill="url(#gt-careerplay-glow)" />
+            {/* Hero stars */}
+            <polygon points={renderStarPoints(24, 22, 7, 3)} fill="#fef08a" />
+            <polygon points={renderStarPoints(138, 22, 8, 3.5)} fill="#fde047" />
+            {/* Left crisp stethoscope icon */}
+            <g transform="translate(22 50)">
+              <path d="M4 4 V16 A10 10 0 0 0 24 16 V4" stroke="#0f766e" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <path d="M14 26 V32 A6 6 0 0 0 26 32" stroke="#14b8a6" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+              <circle cx="28" cy="30" r="5" fill="#e2e8f0" stroke="#0f766e" strokeWidth="2" />
+            </g>
+            {/* Right police gold badge + mini rocket spark */}
+            <g transform="translate(128 60)">
+              <polygon points={renderStarPoints(0, 0, 14, 6.5, 6)} fill="#facc15" stroke="#b45309" strokeWidth="2" />
+              <circle cx="0" cy="0" r="4.5" fill="#38bdf8" stroke="#fff" strokeWidth="1.2" />
+            </g>
+            {/* Smiling hero child face */}
+            <circle cx="80" cy="60" r="24" fill="#fde68a" stroke="#fff" strokeWidth="2.5" />
+            <circle cx="72" cy="57" r="2.8" fill="#1e293b" />
+            <circle cx="88" cy="57" r="2.8" fill="#1e293b" />
+            <ellipse cx="66" cy="64" rx="4" ry="2.6" fill="#fda4af" opacity="0.85" />
+            <ellipse cx="94" cy="64" rx="4" ry="2.6" fill="#fda4af" opacity="0.85" />
+            <path d="M71 66 Q80 76 89 66" stroke="#be1239" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            {/* Bright red firefighter helmet with gold shield */}
+            <path d="M52 46 Q52 16 80 16 Q108 16 108 46 Z" fill="#ef4444" stroke="#991b1b" strokeWidth="2.5" />
+            <ellipse cx="80" cy="46" rx="34" ry="7" fill="#dc2626" stroke="#991b1b" strokeWidth="2" />
+            <rect x="74" y="10" width="12" height="10" rx="3" fill="#b91c1c" />
+            <polygon points="80,22 89,28 86,40 74,40 71,28" fill="#facc15" stroke="#b45309" strokeWidth="1.6" />
+          </>
+        );
     }
   };
 
