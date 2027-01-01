@@ -417,7 +417,9 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
       expect(screen.queryByTestId('game-card-voiceecho')).toBeNull();
     });
-    expect(await screen.findByTestId('voiceecho-record-btn')).toBeTruthy();
+    expect(await screen.findByTestId('voiceecho-buddy-btn')).toBeTruthy();
+    expect(screen.queryByTestId('voiceecho-demo-btn')).toBeNull();
+    expect(screen.queryByTestId('voiceecho-record-btn')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
     const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });

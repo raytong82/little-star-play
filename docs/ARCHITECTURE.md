@@ -121,9 +121,9 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 
 - **Instant Switching (`LanguageContext.tsx`)**: Holds `lang: 'yue' | 'en'`, `muted`, and `currentPrompt`. Switching languages updates UI text immediately and replays the active prompt in the newly selected language.
 - **Dictionaries (`translations.ts`)**: Typed `UI_TEXT` (`UiTextKey`) and `VOICE_CLIPS` (`VoiceClipId`) maps with helpers `tUi(key, lang)` and `tVoice(key, lang)`.
-- **Bundled Audio Assets (`public/audio/`) — 748 MP3 files**:
-  - `public/audio/yue/`: 291 Cantonese clips (`zh-HK-HiuMaanNeural`)
-  - `public/audio/en/`: 291 English clips (`en-US-AnaNeural`)
+- **Bundled Audio Assets (`public/audio/`) — 786 MP3 files**:
+  - `public/audio/yue/`: 310 Cantonese clips (`zh-HK-HiuMaanNeural`)
+  - `public/audio/en/`: 310 English clips (`en-US-AnaNeural`)
   - `public/audio/animals/`: 9 real animal sound MP3s (8 normalized clips for `AnimalsGame` — Cat, Dog, Duck, Cow, Lion, Pig, Sheep, Chick — plus `elephant.mp3` for `BubbleWashGame`)
   - `public/audio/speech-tokens/`: 92 composable Cantonese/English speech-token clips for Talk & Place
   - `public/audio/songs/`: 65 Cantonese nursery-rhyme phrase clips for Sing Along
@@ -150,6 +150,7 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
 | `HomeScreen.tsx` / `RoundCompleteOverlay.tsx` | `localStorage` | `little_star_home_tab_v1`, `little_star_auto_replay_v1` | Last selected home category tab and auto-replay preference. |
 | `App.tsx` | `sessionStorage` | `little_star_sensor_ack_v1` | Camera/mic pre-screen acknowledgements for the current session. |
 | `photoDb.ts` | `IndexedDB` | `little_star_play_photos_v1` | Saved Selfie Booth JPEGs & Coloring Studio artworks (data URL, frame ID, timestamp). |
+| `voiceEchoDb.ts` | `IndexedDB` | `little_star_play_voice_echo_v1` | Saved Silly Voice Echo audio memories (raw `ArrayBuffer`, animal/rate metadata) + 16-bit PCM `.wav` encoder (`encodeAudioBufferToWav`, `renderPitchShiftedWav`). Cleared during Reset All Progress. |
 | `sessionSoundCards.ts` | `IndexedDB` | `little_star_sound_cards_v1` | Custom photo + audio sound cards created by parents. |
 | `speechVoiceDb.ts` | `IndexedDB` | `little_star_speech_voices_v1` | Custom parent voice recordings for Talk & Place tokens. |
 | `songVoiceDb.ts` | `IndexedDB` | `little_star_song_voices_v1` | Custom parent voice recordings for Sing Along phrases. |
@@ -170,6 +171,6 @@ All computer vision runs locally via **`@mediapipe/tasks-vision@^1.3.0`**, loade
   - `src/__tests__/careerPlayGame.test.tsx`: Validates `CareerPlayGame` 14 occupation packs, valid voice clip IDs, trigger cooldown/hysteresis, 4 perimeter props, 4-face slot matching (`same`/`mix`), Endless/Mission modes, photo trigger, and bilingual role announcements.
   - `src/__tests__/frogTongueGame.test.tsx`: Validates `FrogTongueGame` 6 target packs, lily-pad resting transitions, non-stop Hard mode, 1P/2P twin-frog routing, and tap catching.
   - `src/__tests__/peekLensGame.test.tsx`: Validates `PeekLensGame` 4 X-ray themes, collision-free container spots, Still/Sneaks/Super Sneaky behaviors, hold-while-scanning politeness, dwell reveal, and `TwinShell` controls.
-  - `src/__tests__/newTouchAndSpeechGames.test.tsx`: Validates `VoiceEchoGame`, `IceCreamShopGame`, `RhythmBandGame`, `TidyUpGame`, `WeatherWardrobeGame`, `ButterflyColorGame` (4 new scenes, rainbow swatch, Save to Album), `MemoryGame` (`turnMode`), `SpotDiffGame` (`turnMode`), and `WhackAMoleGame` (`2p` split meadow).
+  - `src/__tests__/newTouchAndSpeechGames.test.tsx`: Validates `VoiceEchoGame` (tap-the-buddy recording, 8s cap, WAV encoder, Memories modal), `IceCreamShopGame`, `RhythmBandGame`, `TidyUpGame` (living room scene + strict drag-and-drop), `WeatherWardrobeGame` (3 HK weathers + 4 sequential steps on `VirtualGirlSvg`), `ButterflyColorGame` (4 new scenes, rainbow swatch, Save to Album), `MemoryGame` (`turnMode`), `SpotDiffGame` (`turnMode`), and `WhackAMoleGame` (`2p` split meadow).
   - `src/__tests__/headBoopGame.test.tsx`: Validates `HeadBoopGame` 5 themes, speeds, floor re-float, forehead collision, `createFaceLandmarker(4)` vs `(1)`, controls, and `TwinShell` `twin-endless-toggle` on `SillyHatStackGame`.
   - `src/__tests__/appSmoke.test.tsx`: End-to-end jsdom integration tests for homepage counts (`56`), `HomeScreen` sub-filters & favorite pinning, Parent Gate, Turn-Taking flows, Decorate Together → Selfie Booth, and lazy-launched games including all 6 new additions.

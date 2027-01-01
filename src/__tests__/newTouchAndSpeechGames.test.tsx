@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LanguageProvider } from '../i18n/LanguageContext';
-import { ECHO_ANIMALS, ECHO_GOAL, VoiceEchoGame, clampEchoRate } from '../games/VoiceEchoGame';
+import {
+  ECHO_ANIMALS,
+  ECHO_GOAL,
+  MAX_RECORD_MS,
+  VoiceEchoGame,
+  clampEchoRate,
+} from '../games/VoiceEchoGame';
 import {
   ICE_CREAM_CONES,
   ICE_CREAM_FLAVORS,
@@ -22,10 +28,12 @@ import {
 } from '../games/TidyUpGame';
 import {
   WARDROBE_ITEMS,
+  WARDROBE_SLOTS,
   WEATHER_SCENES,
   WeatherWardrobeGame,
-  makeWeatherChoices,
+  makeStepChoices,
 } from '../games/WeatherWardrobeGame';
+import { encodeAudioBufferToWav, renderPitchShiftedWav } from '../storage/voiceEchoDb';
 import { ButterflyColorGame } from '../games/ButterflyColorGame';
 import { MemoryGame } from '../games/MemoryGame';
 import { SpotDiffGame } from '../games/SpotDiffGame';
@@ -41,6 +49,7 @@ vi.mock('../storage/photoDb', () => ({
 }));
 vi.mock('../audio/audioManager', () => ({
   playVoice: vi.fn(),
+  playVoiceSequence: vi.fn().mockResolvedValue(undefined),
   playRandomPraise: vi.fn(),
   setAudioMuted: vi.fn(),
   stopVoice: vi.fn(),
@@ -59,14 +68,15 @@ vi.mock('../audio/sfx', () => ({
   unlockSfx: vi.fn(),
 }));
 
-describe('VoiceEchoGame', () => {
+describe('VoiceEchoGame & WAV memory encoder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('defines 6 animal buddies and clamps playback echo rates safely', () => {
+  it('defines 6 animal buddies, 8s max record cap, and clamps playback echo rates safely', () => {
     expect(ECHO_ANIMALS).toHaveLength(6);
     expect(ECHO_GOAL).toBe(6);
+    expect(MAX_RECORD_MS).toBe(8000);
     expect(new Set(ECHO_ANIMALS.map((a) => a.id)).size).toBe(6);
     expect(clampEchoRate(0.2)).toBe(0.65);
     expect(clampEchoRate(1.42)).toBe(1.42);
@@ -74,7 +84,29 @@ describe('VoiceEchoGame', () => {
     expect(clampEchoRate(Number.NaN)).toBe(1);
   });
 
-  it('switches animal buddies, toggles endless mode, and triggers demo playback', () => {
+  it('encodes an AudioBuffer into a valid RIFF/WAVE Blob and safely falls back when OfflineAudioContext is absent', async () => {
+    const samples = new Float32Array([0, 0.5, -0.5, 0.25]);
+    const fakeBuffer = {
+      numberOfChannels: 1,
+      sampleRate: 24000,
+      length: samples.length,
+      duration: samples.length / 24000,
+      getChannelData: () => samples,
+    } as unknown as AudioBuffer;
+
+    const wav = encodeAudioBufferToWav(fakeBuffer);
+    expect(wav.type).toBe('audio/wav');
+    expect(wav.size).toBe(44 + samples.length * 2);
+    const bytes = new Uint8Array(await wav.arrayBuffer());
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('RIFF');
+    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('WAVE');
+
+    const shifted = await renderPitchShiftedWav(fakeBuffer, 1.42);
+    expect(shifted.type).toBe('audio/wav');
+    expect(shifted.size).toBeGreaterThanOrEqual(44);
+  });
+
+  it('uses direct tap-the-buddy control without Hear Buddy or separate Tap to Talk buttons, and opens Memories modal', async () => {
     render(
       <LanguageProvider>
         <VoiceEchoGame
@@ -86,6 +118,10 @@ describe('VoiceEchoGame', () => {
       </LanguageProvider>,
     );
 
+    expect(screen.getByTestId('voiceecho-buddy-btn')).toBeTruthy();
+    expect(screen.queryByTestId('voiceecho-demo-btn')).toBeNull();
+    expect(screen.queryByTestId('voiceecho-record-btn')).toBeNull();
+
     expect(screen.getByTestId('voiceecho-animal-parrot').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByTestId('voiceecho-animal-robot'));
     expect(screen.getByTestId('voiceecho-animal-robot').getAttribute('aria-pressed')).toBe('true');
@@ -95,8 +131,15 @@ describe('VoiceEchoGame', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByTestId('voiceecho-demo-btn'));
-    expect(screen.getByTestId('voiceecho-record-btn')).toBeTruthy();
+    // Tapping buddy without getUserMedia in jsdom shows friendly mic error instead of crashing
+    fireEvent.click(screen.getByTestId('voiceecho-buddy-btn'));
+    expect(await screen.findByTestId('voiceecho-status-text')).toBeTruthy();
+
+    // Opens and closes Memories modal cleanly
+    fireEvent.click(screen.getByTestId('voiceecho-memories-btn'));
+    expect(await screen.findByTestId('voiceecho-memories-modal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '關閉' }));
+    expect(screen.queryByTestId('voiceecho-memories-modal')).toBeNull();
   });
 });
 
@@ -179,8 +222,8 @@ describe('RhythmBandGame', () => {
   });
 });
 
-describe('TidyUpGame', () => {
-  it('generates balanced 8-item rounds and places items into matching bins in turn mode', () => {
+describe('TidyUpGame (Living Room strict drag-and-drop)', () => {
+  it('renders living room scene, shows hint on tap-without-drag, and places item on drag-and-drop', () => {
     expect(TIDY_BINS).toHaveLength(4);
     expect(new Set(TIDY_BINS.map((b) => b.emoji)).size).toBe(4);
     const round = makeTidyRound(8);
@@ -201,27 +244,53 @@ describe('TidyUpGame', () => {
       </LanguageProvider>,
     );
 
+    expect(screen.getByTestId('tidy-livingroom-scene')).toBeTruthy();
     expect(screen.getByTestId('turn-badge-pink').getAttribute('data-active')).toBe('true');
+
     const firstItemBtn = document.querySelector('[data-testid^="tidy-item-"]') as HTMLButtonElement;
     expect(firstItemBtn).toBeTruthy();
     const itemId = firstItemBtn.getAttribute('data-testid')!.replace(/^tidy-item-/, '').replace(/-\d+$/, '');
     const def = TIDY_ITEMS.find((it) => it.id === itemId)!;
 
-    fireEvent.click(firstItemBtn);
-    fireEvent.click(screen.getByTestId(`tidy-bin-${def.bin}`));
+    // Mock bounding rects for all 4 living room furniture drop zones
+    const rects: Record<string, DOMRect> = {
+      books: { x: 20, y: 60, left: 20, top: 60, right: 160, bottom: 260, width: 140, height: 200, toJSON: () => ({}) } as DOMRect,
+      toys: { x: 20, y: 320, left: 20, top: 320, right: 160, bottom: 440, width: 140, height: 120, toJSON: () => ({}) } as DOMRect,
+      fruit: { x: 300, y: 200, left: 300, top: 200, right: 480, bottom: 300, width: 180, height: 100, toJSON: () => ({}) } as DOMRect,
+      clothes: { x: 640, y: 260, left: 640, top: 260, right: 780, bottom: 420, width: 140, height: 160, toJSON: () => ({}) } as DOMRect,
+    };
+    for (const bin of TIDY_BINS) {
+      screen.getByTestId(`tidy-bin-${bin.id}`).getBoundingClientRect = () => rects[bin.id];
+    }
+
+    // Strict drag-and-drop: tapping without dragging highlights the target furniture instead of placing
+    fireEvent.pointerDown(firstItemBtn, { clientX: 400, clientY: 400 });
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 400 });
+    expect(document.querySelectorAll('[data-testid^="tidy-item-"]').length).toBe(8);
+    expect(screen.getByTestId(`tidy-bin-${def.bin}`).getAttribute('data-hint')).toBe('true');
+
+    // Drag onto matching furniture zone places item and alternates turn
+    const targetRect = rects[def.bin];
+    const tx = targetRect.left + targetRect.width / 2;
+    const ty = targetRect.top + targetRect.height / 2;
+    fireEvent.pointerDown(firstItemBtn, { clientX: 400, clientY: 400 });
+    fireEvent.pointerMove(window, { clientX: tx, clientY: ty });
+    expect(screen.getByTestId('tidy-drag-ghost')).toBeTruthy();
+    expect(screen.getByTestId(`tidy-bin-${def.bin}`).getAttribute('data-hovered')).toBe('true');
+    fireEvent.pointerUp(window, { clientX: tx, clientY: ty });
 
     expect(screen.getByTestId('turn-badge-yellow').getAttribute('data-active')).toBe('true');
     expect(document.querySelectorAll('[data-testid^="tidy-item-"]').length).toBe(7);
   });
 });
 
-describe('WeatherWardrobeGame', () => {
-  it('creates 2 matching + 2 distractor choices and advances weather wheel & outfits', () => {
-    expect(WEATHER_SCENES).toHaveLength(4);
-    for (const scene of WEATHER_SCENES) {
-      const choices = makeWeatherChoices(scene.id);
-      expect(choices).toHaveLength(4);
-      expect(choices.filter((c) => c.weather === scene.id)).toHaveLength(2);
+describe('WeatherWardrobeGame (HK Weather & Virtual Girl)', () => {
+  it('defines 3 HK weathers and dresses the virtual girl step-by-step across top, bottom, shoes, and accessory', () => {
+    expect(WEATHER_SCENES.map((s) => s.id)).toEqual(['hot', 'cold', 'rainy']);
+    expect(WARDROBE_SLOTS).toEqual(['top', 'bottom', 'shoes', 'accessory']);
+    expect(WARDROBE_ITEMS).toHaveLength(12);
+    for (const slot of WARDROBE_SLOTS) {
+      expect(makeStepChoices(slot)).toHaveLength(3);
     }
 
     render(
@@ -236,17 +305,34 @@ describe('WeatherWardrobeGame', () => {
       </LanguageProvider>,
     );
 
-    // Starts on sunny
-    const sunnyItem = WARDROBE_ITEMS.find((i) => i.weather === 'sunny')!;
-    expect(screen.getByTestId('turn-badge-pink').getAttribute('data-active')).toBe('true');
-    fireEvent.click(screen.getByTestId(`wardrobe-item-${sunnyItem.id}`));
-    expect(screen.getByTestId(`wardrobe-item-${sunnyItem.id}`).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('weather-virtual-girl')).toBeTruthy();
+    expect(screen.getByTestId('weather-step-top').getAttribute('data-active')).toBe('true');
+
+    // Hot day step 1: wrong choice (raincoat) does not advance step
+    fireEvent.click(screen.getByTestId('wardrobe-item-raincoat'));
+    expect(screen.getByTestId('weather-step-top').getAttribute('data-active')).toBe('true');
+
+    // Hot day correct sequence: tshirt -> shorts -> sandals -> sunhat
+    fireEvent.click(screen.getByTestId('wardrobe-item-tshirt'));
+    expect(screen.getByTestId('girl-worn-tshirt')).toBeTruthy();
+    expect(screen.getByTestId('weather-step-bottom').getAttribute('data-active')).toBe('true');
     expect(screen.getByTestId('turn-badge-yellow').getAttribute('data-active')).toBe('true');
 
-    // Spin wheel to rainy
+    fireEvent.click(screen.getByTestId('wardrobe-item-shorts'));
+    expect(screen.getByTestId('girl-worn-shorts')).toBeTruthy();
+    expect(screen.getByTestId('weather-step-shoes').getAttribute('data-active')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('wardrobe-item-sandals'));
+    expect(screen.getByTestId('girl-worn-sandals')).toBeTruthy();
+    expect(screen.getByTestId('weather-step-accessory').getAttribute('data-active')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('wardrobe-item-sunhat'));
+    expect(screen.getByTestId('girl-worn-sunhat')).toBeTruthy();
+
+    // Switch weather to Cold
     fireEvent.click(screen.getByTestId('weather-spin-btn'));
-    const rainyItem = WARDROBE_ITEMS.find((i) => i.weather === 'rainy')!;
-    expect(screen.getByTestId(`wardrobe-item-${rainyItem.id}`)).toBeTruthy();
+    expect(screen.getByTestId('wardrobe-item-sweater')).toBeTruthy();
+    expect(screen.getByTestId('weather-step-top').getAttribute('data-active')).toBe('true');
   });
 });
 

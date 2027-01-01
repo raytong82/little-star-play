@@ -31,6 +31,7 @@ import {
   revokeSessionSoundCardUrls,
 } from './storage/sessionSoundCards';
 import { clearAllPhotos } from './storage/photoDb';
+import { clearAllVoiceMemories } from './storage/voiceEchoDb';
 import { clearAllCustomTokenVoices } from './storage/speechVoiceDb';
 import { clearAllCustomSongVoices } from './storage/songVoiceDb';
 import { resetSeatFit } from './storage/seatFitStore';
@@ -734,6 +735,7 @@ const AppShell: React.FC = () => {
     await clearAllCustomTokenVoices();
     await clearAllCustomSongVoices();
     await clearPersistedSessionSoundCards();
+    await clearAllVoiceMemories();
     clearSpeechTokenCache();
     try {
       window.localStorage.removeItem(AUTO_REPLAY_KEY);

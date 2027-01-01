@@ -1,12 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Mic, Square, Volume2 } from 'lucide-react';
+import {
+  BookmarkPlus,
+  Check,
+  Download,
+  FolderHeart,
+  Mic,
+  Play,
+  Square,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { VoiceClipId, tUi } from '../i18n/translations';
+import { tUi } from '../i18n/translations';
 import { MascotId } from '../storage/progressStore';
+import {
+  SavedVoiceMemory,
+  deleteVoiceMemory,
+  encodeAudioBufferToWav,
+  listVoiceMemories,
+  renderPitchShiftedWav,
+  saveVoiceMemory,
+} from '../storage/voiceEchoDb';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
 import { getSharedAudioContext, playPop, playSuccessChime } from '../audio/sfx';
-import { isAudioMuted } from '../audio/audioManager';
+import { isAudioMuted, stopVoice } from '../audio/audioManager';
 
 export interface EchoAnimalDef {
   id: string;
@@ -15,7 +33,6 @@ export interface EchoAnimalDef {
   bgClass: string;
   activeClass: string;
   accentColor: string;
-  promptClip: VoiceClipId;
   label: { yue: string; en: string };
 }
 
@@ -27,7 +44,6 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-emerald-50 border-emerald-200',
     activeClass: 'bg-emerald-400 border-emerald-600 text-white shadow-lg scale-105',
     accentColor: '#10b981',
-    promptClip: 'voiceecho_hello',
     label: { yue: '鸚鵡仔', en: 'Parrot' },
   },
   {
@@ -37,7 +53,6 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-amber-50 border-amber-200',
     activeClass: 'bg-amber-500 border-amber-700 text-white shadow-lg scale-105',
     accentColor: '#d97706',
-    promptClip: 'voiceecho_laugh',
     label: { yue: '熊啤啤', en: 'Bear' },
   },
   {
@@ -47,7 +62,6 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-pink-50 border-pink-200',
     activeClass: 'bg-pink-400 border-pink-600 text-white shadow-lg scale-105',
     accentColor: '#ec4899',
-    promptClip: 'voiceecho_meow',
     label: { yue: '小花貓', en: 'Kitty' },
   },
   {
@@ -57,7 +71,6 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-orange-50 border-orange-200',
     activeClass: 'bg-orange-400 border-orange-600 text-white shadow-lg scale-105',
     accentColor: '#f97316',
-    promptClip: 'voiceecho_woof',
     label: { yue: '小狗狗', en: 'Puppy' },
   },
   {
@@ -67,7 +80,6 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-lime-50 border-lime-200',
     activeClass: 'bg-lime-500 border-lime-700 text-white shadow-lg scale-105',
     accentColor: '#65a30d',
-    promptClip: 'voiceecho_ribbit',
     label: { yue: '青蛙仔', en: 'Froggy' },
   },
   {
@@ -77,13 +89,12 @@ export const ECHO_ANIMALS: EchoAnimalDef[] = [
     bgClass: 'bg-sky-50 border-sky-200',
     activeClass: 'bg-sky-500 border-sky-700 text-white shadow-lg scale-105',
     accentColor: '#0284c7',
-    promptClip: 'voiceecho_happy',
     label: { yue: '機械人', en: 'Robot' },
   },
 ];
 
 export const ECHO_GOAL = 6;
-const MAX_RECORD_MS = 2800;
+export const MAX_RECORD_MS = 8000;
 
 export function clampEchoRate(rate: number): number {
   if (!Number.isFinite(rate)) return 1;
@@ -98,6 +109,28 @@ function pickRecorderMimeType(): string | undefined {
   if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) return 'audio/webm;codecs=opus';
   if (MediaRecorder.isTypeSupported('audio/webm')) return 'audio/webm';
   return undefined;
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+interface LastRecording {
+  id: string;
+  audioBytes: ArrayBuffer;
+  mimeType: string;
+  audioBuffer: AudioBuffer;
+  durationSec: number;
+  animalId: string;
+  animalEmoji: string;
+  createdAt: number;
 }
 
 interface Props {
@@ -122,21 +155,28 @@ export const VoiceEchoGame: React.FC<Props> = ({
   const [phase, setPhase] = useState<EchoPhase>('idle');
   const [echoCount, setEchoCount] = useState(0);
   const [endless, setEndless] = useState(false);
-  const [micFallback, setMicFallback] = useState(false);
+  const [micError, setMicError] = useState(false);
   const [complete, setComplete] = useState(false);
   const [milestoneText, setMilestoneText] = useState<string | null>(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
+
+  const [lastRecording, setLastRecording] = useState<LastRecording | null>(null);
+  const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
+  const [memories, setMemories] = useState<SavedVoiceMemory[]>([]);
+  const [memoriesOpen, setMemoriesOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const stopTimerRef = useRef<number | null>(null);
   const tickTimerRef = useRef<number | null>(null);
-  const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
-  const demoTimerRef = useRef<number | null>(null);
   const milestoneTimerRef = useRef<number | null>(null);
+  const savedNoticeTimerRef = useRef<number | null>(null);
+  const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
   const discardedRef = useRef(false);
   const mountedRef = useRef(true);
+  const recordStartMsRef = useRef(0);
   const endlessRef = useRef(endless);
   endlessRef.current = endless;
   const selectedIdRef = useRef(selectedId);
@@ -146,6 +186,11 @@ export const VoiceEchoGame: React.FC<Props> = ({
 
   const selectedAnimal = ECHO_ANIMALS.find((a) => a.id === selectedId) ?? ECHO_ANIMALS[0];
 
+  const refreshMemories = useCallback(async () => {
+    const items = await listVoiceMemories();
+    if (mountedRef.current) setMemories(items);
+  }, []);
+
   const clearTimers = useCallback(() => {
     if (stopTimerRef.current !== null) {
       window.clearTimeout(stopTimerRef.current);
@@ -154,10 +199,6 @@ export const VoiceEchoGame: React.FC<Props> = ({
     if (tickTimerRef.current !== null) {
       window.clearInterval(tickTimerRef.current);
       tickTimerRef.current = null;
-    }
-    if (demoTimerRef.current !== null) {
-      window.clearTimeout(demoTimerRef.current);
-      demoTimerRef.current = null;
     }
   }, []);
 
@@ -171,6 +212,7 @@ export const VoiceEchoGame: React.FC<Props> = ({
   const stopPlayback = useCallback(() => {
     if (sourceNodeRef.current) {
       try {
+        sourceNodeRef.current.onended = null;
         sourceNodeRef.current.stop();
       } catch {
         // already stopped
@@ -203,21 +245,25 @@ export const VoiceEchoGame: React.FC<Props> = ({
   useEffect(() => {
     mountedRef.current = true;
     speak('voiceecho_intro', true);
+    void refreshMemories();
     return () => {
       mountedRef.current = false;
       abortActiveMedia();
       if (milestoneTimerRef.current !== null) {
         window.clearTimeout(milestoneTimerRef.current);
       }
+      if (savedNoticeTimerRef.current !== null) {
+        window.clearTimeout(savedNoticeTimerRef.current);
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (paused) {
+    if (paused || memoriesOpen) {
       abortActiveMedia();
     }
-  }, [paused, abortActiveMedia]);
+  }, [paused, memoriesOpen, abortActiveMedia]);
 
   const registerEchoComplete = useCallback(() => {
     if (!mountedRef.current) return;
@@ -243,55 +289,73 @@ export const VoiceEchoGame: React.FC<Props> = ({
     }
   }, [lang, onEarnStar]);
 
-  const playDemoClip = useCallback(
-    (animal: EchoAnimalDef) => {
-      abortActiveMedia();
-      playPop(2);
+  const playAudioBuffer = useCallback(
+    (audioBuffer: AudioBuffer, rate: number, countAsEcho: boolean) => {
+      const ctx = getSharedAudioContext();
+      if (!ctx || isAudioMuted()) return;
+      stopVoice();
+      stopPlayback();
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.playbackRate.value = clampEchoRate(rate);
+      source.connect(ctx.destination);
+      sourceNodeRef.current = source;
       setPhase('playing');
-      speak(animal.promptClip, true);
-      demoTimerRef.current = window.setTimeout(() => {
+
+      source.onended = () => {
+        sourceNodeRef.current = null;
         if (!mountedRef.current) return;
         setPhase('idle');
-        registerEchoComplete();
-      }, 1100);
+        if (countAsEcho) registerEchoComplete();
+      };
+      source.start(0);
     },
-    [abortActiveMedia, registerEchoComplete, speak],
+    [registerEchoComplete, stopPlayback],
   );
 
-  const playRecordedBlob = useCallback(
-    async (blob: Blob, rate: number) => {
+  const decodeAndPlayNewRecording = useCallback(
+    async (blob: Blob, animal: EchoAnimalDef, durationSec: number) => {
       const ctx = getSharedAudioContext();
-      if (!ctx || blob.size === 0 || isAudioMuted()) {
-        const animal = ECHO_ANIMALS.find((a) => a.id === selectedIdRef.current) ?? ECHO_ANIMALS[0];
-        playDemoClip(animal);
+      if (!ctx || blob.size === 0) {
+        if (mountedRef.current) {
+          setMicError(true);
+          setPhase('idle');
+        }
         return;
       }
       try {
-        const arr = await blob.arrayBuffer();
-        const audioBuffer = await ctx.decodeAudioData(arr);
+        const audioBytes = await blob.arrayBuffer();
+        const decodeCopy = audioBytes.slice(0);
+        const audioBuffer = await ctx.decodeAudioData(decodeCopy);
         if (!mountedRef.current || discardedRef.current) return;
 
-        stopPlayback();
-        const source = ctx.createBufferSource();
-        source.buffer = audioBuffer;
-        source.playbackRate.value = clampEchoRate(rate);
-        source.connect(ctx.destination);
-        sourceNodeRef.current = source;
-        setPhase('playing');
+        const rec: LastRecording = {
+          id: `echo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          audioBytes,
+          mimeType: blob.type || 'audio/mp4',
+          audioBuffer,
+          durationSec: Math.max(0.2, durationSec || audioBuffer.duration || 0.5),
+          animalId: animal.id,
+          animalEmoji: animal.emoji,
+          createdAt: Date.now(),
+        };
+        setLastRecording(rec);
+        setMicError(false);
 
-        source.onended = () => {
-          sourceNodeRef.current = null;
-          if (!mountedRef.current) return;
+        if (isAudioMuted()) {
           setPhase('idle');
           registerEchoComplete();
-        };
-        source.start(0);
+          return;
+        }
+        playAudioBuffer(audioBuffer, animal.rate, true);
       } catch {
-        const animal = ECHO_ANIMALS.find((a) => a.id === selectedIdRef.current) ?? ECHO_ANIMALS[0];
-        playDemoClip(animal);
+        if (mountedRef.current) {
+          setMicError(true);
+          setPhase('idle');
+        }
       }
     },
-    [playDemoClip, registerEchoComplete, stopPlayback],
+    [playAudioBuffer, registerEchoComplete],
   );
 
   const stopRecordingNow = useCallback(() => {
@@ -310,8 +374,8 @@ export const VoiceEchoGame: React.FC<Props> = ({
     }
   }, [clearTimers, stopMicStream]);
 
-  const startRecording = useCallback(async () => {
-    if (paused || complete) return;
+  const handleBuddyTap = useCallback(async () => {
+    if (paused || complete || memoriesOpen) return;
     if (phase === 'recording') {
       stopRecordingNow();
       return;
@@ -321,13 +385,14 @@ export const VoiceEchoGame: React.FC<Props> = ({
       return;
     }
 
+    stopVoice();
+
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      setMicFallback(true);
-      playDemoClip(selectedAnimal);
+      setMicError(true);
       return;
     }
 
@@ -336,7 +401,7 @@ export const VoiceEchoGame: React.FC<Props> = ({
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
-      if (!mountedRef.current || paused) {
+      if (!mountedRef.current || paused || memoriesOpen) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -359,6 +424,7 @@ export const VoiceEchoGame: React.FC<Props> = ({
         stopMicStream();
         clearTimers();
         if (!mountedRef.current) return;
+        const durationSec = Math.min(MAX_RECORD_MS / 1000, Math.max(0.2, (Date.now() - recordStartMsRef.current) / 1000));
         setRecordSeconds(0);
         if (wasDiscarded) {
           setPhase('idle');
@@ -368,19 +434,18 @@ export const VoiceEchoGame: React.FC<Props> = ({
         const blob = new Blob(chunksRef.current, { type });
         chunksRef.current = [];
         const animal = ECHO_ANIMALS.find((a) => a.id === selectedIdRef.current) ?? ECHO_ANIMALS[0];
-        void playRecordedBlob(blob, animal.rate);
+        void decodeAndPlayNewRecording(blob, animal, durationSec);
       };
 
-      playPop(1);
-      setMicFallback(false);
+      setMicError(false);
       setPhase('recording');
       setRecordSeconds(0);
+      recordStartMsRef.current = Date.now();
       recorder.start();
 
-      const startedAt = Date.now();
       tickTimerRef.current = window.setInterval(() => {
         if (!mountedRef.current) return;
-        const sec = Math.min(MAX_RECORD_MS / 1000, (Date.now() - startedAt) / 1000);
+        const sec = Math.min(MAX_RECORD_MS / 1000, (Date.now() - recordStartMsRef.current) / 1000);
         setRecordSeconds(sec);
       }, 100);
 
@@ -388,7 +453,7 @@ export const VoiceEchoGame: React.FC<Props> = ({
         stopRecordingNow();
       }, MAX_RECORD_MS);
     } catch {
-      setMicFallback(true);
+      setMicError(true);
       stopMicStream();
       setPhase('idle');
     }
@@ -396,14 +461,88 @@ export const VoiceEchoGame: React.FC<Props> = ({
     abortActiveMedia,
     clearTimers,
     complete,
+    decodeAndPlayNewRecording,
+    memoriesOpen,
     paused,
     phase,
-    playDemoClip,
-    playRecordedBlob,
-    selectedAnimal,
     stopMicStream,
     stopRecordingNow,
   ]);
+
+  const handleSaveCurrentMemory = async () => {
+    if (!lastRecording) return;
+    playPop(3);
+    const memory: SavedVoiceMemory = {
+      id: lastRecording.id,
+      animalId: selectedAnimal.id,
+      animalEmoji: selectedAnimal.emoji,
+      rate: selectedAnimal.rate,
+      durationSec: lastRecording.durationSec,
+      mimeType: lastRecording.mimeType,
+      audioBytes: lastRecording.audioBytes.slice(0),
+      createdAt: lastRecording.createdAt,
+    };
+    try {
+      await saveVoiceMemory(memory);
+      await refreshMemories();
+      playSuccessChime();
+      setSavedNoticeId(lastRecording.id);
+      if (savedNoticeTimerRef.current !== null) window.clearTimeout(savedNoticeTimerRef.current);
+      savedNoticeTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setSavedNoticeId(null);
+      }, 2200);
+    } catch {
+      // ignore IndexedDB errors
+    }
+  };
+
+  const handleDownloadLastOriginal = () => {
+    if (!lastRecording) return;
+    playPop(2);
+    const wav = encodeAudioBufferToWav(lastRecording.audioBuffer);
+    triggerBlobDownload(wav, `little-star-voice-original-${lastRecording.createdAt}.wav`);
+  };
+
+  const handleDownloadLastFunny = async () => {
+    if (!lastRecording) return;
+    playPop(2);
+    const wav = await renderPitchShiftedWav(lastRecording.audioBuffer, selectedAnimal.rate);
+    triggerBlobDownload(
+      wav,
+      `little-star-voice-${selectedAnimal.id}-${lastRecording.createdAt}.wav`,
+    );
+  };
+
+  const decodeSavedMemory = async (mem: SavedVoiceMemory): Promise<AudioBuffer | null> => {
+    const ctx = getSharedAudioContext();
+    if (!ctx) return null;
+    try {
+      return await ctx.decodeAudioData(mem.audioBytes.slice(0));
+    } catch {
+      return null;
+    }
+  };
+
+  const handleReplayMemory = async (mem: SavedVoiceMemory, funny: boolean) => {
+    const buf = await decodeSavedMemory(mem);
+    if (!buf) return;
+    playAudioBuffer(buf, funny ? mem.rate : 1.0, false);
+  };
+
+  const handleDownloadMemory = async (mem: SavedVoiceMemory, funny: boolean) => {
+    const buf = await decodeSavedMemory(mem);
+    if (!buf) return;
+    const wav = funny ? await renderPitchShiftedWav(buf, mem.rate) : encodeAudioBufferToWav(buf);
+    const tag = funny ? mem.animalId : 'original';
+    triggerBlobDownload(wav, `little-star-voice-${tag}-${mem.createdAt}.wav`);
+  };
+
+  const handleDeleteMemory = async (id: string) => {
+    playPop(0);
+    await deleteVoiceMemory(id);
+    setConfirmDeleteId(null);
+    await refreshMemories();
+  };
 
   const handleRestart = () => {
     abortActiveMedia();
@@ -417,18 +556,19 @@ export const VoiceEchoGame: React.FC<Props> = ({
   };
 
   const progressRatio = endless ? (echoCount % ECHO_GOAL) / ECHO_GOAL : Math.min(1, echoCount / ECHO_GOAL);
+  const isCurrentSaved = lastRecording !== null && (savedNoticeId === lastRecording.id || memories.some((m) => m.id === lastRecording.id));
 
   return (
-    <div className="relative h-full w-full flex flex-col items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-6 sm:py-4 overflow-y-auto bg-gradient-to-b from-emerald-50 via-sky-50 to-amber-50">
+    <div className="relative h-full w-full flex flex-col items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3 overflow-y-auto bg-gradient-to-b from-emerald-50 via-sky-50 to-amber-50">
       {/* Top status bar */}
-      <div className="w-full max-w-3xl flex items-center justify-between gap-2 shrink-0">
+      <div className="w-full max-w-3xl flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/90 border-2 border-emerald-200 px-3 py-1 shadow-sm">
           <span className="text-lg">🦜</span>
           <span className="font-black text-sm sm:text-base text-emerald-900">
             {endless ? `× ${echoCount}` : `${Math.min(echoCount, ECHO_GOAL)} / ${ECHO_GOAL}`}
           </span>
           {!endless && (
-            <div className="w-16 sm:w-24 h-2.5 rounded-full bg-emerald-100 overflow-hidden">
+            <div className="w-14 sm:w-20 h-2.5 rounded-full bg-emerald-100 overflow-hidden">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-300"
                 style={{ width: `${progressRatio * 100}%` }}
@@ -437,40 +577,68 @@ export const VoiceEchoGame: React.FC<Props> = ({
           )}
         </div>
 
-        <button
-          type="button"
-          data-testid="voiceecho-endless-toggle"
-          aria-pressed={endless}
-          onClick={() => {
-            playPop(2);
-            setEndless((prev) => !prev);
-          }}
-          className={`kid-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs sm:text-sm font-black border-2 cursor-pointer ${
-            endless
-              ? 'bg-emerald-500 border-emerald-600 text-white'
-              : 'bg-white border-emerald-300 text-emerald-800'
-          }`}
-        >
-          <span>{endless ? '♾️' : '🎯'}</span>
-          <span>{tUi(endless ? 'careerPlayEndless' : 'careerPlayMission', lang)}</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="voiceecho-memories-btn"
+            onClick={() => {
+              playPop(2);
+              setConfirmDeleteId(null);
+              void refreshMemories();
+              setMemoriesOpen(true);
+            }}
+            className="kid-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs sm:text-sm font-black border-2 bg-amber-200 hover:bg-amber-100 border-amber-400 text-amber-950 cursor-pointer shadow-sm"
+          >
+            <FolderHeart className="w-4 h-4" />
+            <span>
+              {tUi('voiceEchoMemoriesBtn', lang)} ({memories.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="voiceecho-endless-toggle"
+            aria-pressed={endless}
+            onClick={() => {
+              playPop(2);
+              setEndless((prev) => !prev);
+            }}
+            className={`kid-btn inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs sm:text-sm font-black border-2 cursor-pointer ${
+              endless
+                ? 'bg-emerald-500 border-emerald-600 text-white'
+                : 'bg-white border-emerald-300 text-emerald-800'
+            }`}
+          >
+            <span>{endless ? '♾️' : '🎯'}</span>
+            <span>{tUi(endless ? 'careerPlayEndless' : 'careerPlayMission', lang)}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Main buddy showcase */}
-      <div className="relative flex-1 min-h-0 w-full max-w-2xl flex flex-col items-center justify-center gap-3">
+      {/* Main tappable buddy showcase */}
+      <div className="relative flex-1 min-h-0 w-full max-w-2xl flex flex-col items-center justify-center gap-2.5 sm:gap-3">
         {milestoneText && (
-          <div className="absolute top-1 z-10 rounded-full bg-amber-300 border-4 border-white px-4 py-1 text-sm sm:text-base font-black text-amber-950 shadow-lg animate-bounce">
+          <div className="absolute top-0 z-10 rounded-full bg-amber-300 border-4 border-white px-4 py-1 text-sm sm:text-base font-black text-amber-950 shadow-lg animate-bounce">
             ⭐ {milestoneText}
           </div>
         )}
 
-        <div
-          className={`relative flex flex-col items-center justify-center w-40 h-40 sm:w-52 sm:h-52 rounded-full border-8 bg-white shadow-xl transition-transform duration-300 ${
+        <button
+          type="button"
+          data-testid="voiceecho-buddy-btn"
+          aria-pressed={phase === 'recording'}
+          aria-label={
             phase === 'recording'
-              ? 'border-rose-400 scale-105 animate-pulse'
+              ? tUi('voiceEchoStop', lang)
+              : `${selectedAnimal.label[lang]} — ${tUi('voiceEchoRecord', lang)}`
+          }
+          onClick={() => void handleBuddyTap()}
+          className={`kid-btn relative flex flex-col items-center justify-center w-44 h-44 sm:w-56 sm:h-56 rounded-full border-8 bg-white shadow-xl cursor-pointer transition-transform duration-200 ${
+            phase === 'recording'
+              ? 'border-rose-400 scale-105 animate-pulse ring-4 ring-rose-300'
               : phase === 'playing'
-                ? 'border-emerald-400 scale-110 animate-bounce'
-                : 'border-sky-200'
+                ? 'border-emerald-400 scale-110 animate-bounce ring-4 ring-emerald-200'
+                : 'border-sky-300 hover:scale-105 active:scale-95'
           }`}
         >
           {/* Sound wave rings */}
@@ -481,59 +649,118 @@ export const VoiceEchoGame: React.FC<Props> = ({
               }`}
             />
           )}
-          <span className="text-7xl sm:text-8xl select-none" aria-hidden="true">
+          <span className="text-7xl sm:text-8xl select-none leading-none" aria-hidden="true">
             {selectedAnimal.emoji}
           </span>
           <span className="text-xs sm:text-sm font-black text-slate-700 mt-1">
             {selectedAnimal.label[lang]} · {selectedAnimal.rate.toFixed(2)}×
           </span>
-        </div>
 
-        <p className="text-center font-black text-sm sm:text-base text-sky-900 max-w-md px-2">
-          {phase === 'recording'
-            ? `🎙️ ${recordSeconds.toFixed(1)}s / ${(MAX_RECORD_MS / 1000).toFixed(1)}s`
-            : phase === 'playing'
-              ? `🔊 ${tUi('voiceEchoPlaying', lang)}`
-              : micFallback
-                ? tUi('voiceEchoMicFallback', lang)
-                : tUi('voiceEchoHint', lang)}
-        </p>
-
-        {/* Big Record + Demo Controls */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            data-testid="voiceecho-record-btn"
-            onClick={() => void startRecording()}
-            className={`kid-btn inline-flex items-center gap-2 rounded-3xl px-6 py-3.5 sm:px-8 sm:py-4 font-black text-base sm:text-xl border-4 shadow-lg cursor-pointer ${
+          {/* Corner mic/stop pill directly on the buddy */}
+          <span
+            className={`absolute -bottom-2 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-black border-2 border-white shadow-md ${
               phase === 'recording'
-                ? 'bg-rose-500 border-rose-700 text-white animate-pulse'
-                : 'bg-sky-500 hover:bg-sky-400 border-sky-700 text-white'
+                ? 'bg-rose-500 text-white'
+                : phase === 'playing'
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-sky-500 text-white'
             }`}
           >
             {phase === 'recording' ? (
               <>
-                <Square className="w-6 h-6 fill-white" />
+                <Square className="w-3.5 h-3.5 fill-white" />
                 <span>{tUi('voiceEchoStop', lang)}</span>
+              </>
+            ) : phase === 'playing' ? (
+              <>
+                <Play className="w-3.5 h-3.5 fill-white" />
+                <span>{tUi('voiceEchoPlaying', lang)}</span>
               </>
             ) : (
               <>
-                <Mic className="w-6 h-6" />
+                <Mic className="w-3.5 h-3.5" />
                 <span>{tUi('voiceEchoRecord', lang)}</span>
               </>
             )}
-          </button>
+          </span>
+        </button>
 
-          <button
-            type="button"
-            data-testid="voiceecho-demo-btn"
-            onClick={() => playDemoClip(selectedAnimal)}
-            className="kid-btn inline-flex items-center gap-2 rounded-3xl px-5 py-3.5 sm:px-6 sm:py-4 bg-amber-300 hover:bg-amber-200 border-4 border-amber-500 text-amber-950 font-black text-base sm:text-lg shadow-md cursor-pointer"
+        <p
+          data-testid="voiceecho-status-text"
+          className={`text-center font-black text-sm sm:text-base max-w-md px-2 ${
+            micError ? 'text-rose-700' : 'text-sky-900'
+          }`}
+        >
+          {phase === 'recording'
+            ? `🎙️ ${recordSeconds.toFixed(1)}s / ${(MAX_RECORD_MS / 1000).toFixed(1)}s`
+            : phase === 'playing'
+              ? `🔊 ${tUi('voiceEchoPlaying', lang)}`
+              : micError
+                ? tUi('voiceEchoMicError', lang)
+                : tUi('voiceEchoHint', lang)}
+        </p>
+
+        {/* Replay / Save / Download action bar for the latest recording */}
+        {lastRecording && (
+          <div
+            data-testid="voiceecho-actions"
+            className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-white/90 rounded-2xl border-2 border-sky-200 px-2.5 py-2 shadow-sm max-w-xl"
           >
-            <Volume2 className="w-5 h-5" />
-            <span>{tUi('voiceEchoDemo', lang)}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              data-testid="voiceecho-replay-funny-btn"
+              onClick={() => playAudioBuffer(lastRecording.audioBuffer, selectedAnimal.rate, false)}
+              className="kid-btn inline-flex items-center gap-1 rounded-xl bg-emerald-400 hover:bg-emerald-300 border-2 border-emerald-600 text-emerald-950 font-black text-xs sm:text-sm px-2.5 py-1.5 cursor-pointer"
+            >
+              <span>{selectedAnimal.emoji}</span>
+              <span>{tUi('voiceEchoReplayFunny', lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="voiceecho-replay-original-btn"
+              onClick={() => playAudioBuffer(lastRecording.audioBuffer, 1.0, false)}
+              className="kid-btn inline-flex items-center gap-1 rounded-xl bg-sky-200 hover:bg-sky-100 border-2 border-sky-400 text-sky-950 font-black text-xs sm:text-sm px-2.5 py-1.5 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>{tUi('voiceEchoReplayOriginal', lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="voiceecho-save-btn"
+              onClick={() => void handleSaveCurrentMemory()}
+              className={`kid-btn inline-flex items-center gap-1 rounded-xl border-2 font-black text-xs sm:text-sm px-2.5 py-1.5 cursor-pointer ${
+                isCurrentSaved
+                  ? 'bg-pink-500 border-pink-700 text-white'
+                  : 'bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-950'
+              }`}
+            >
+              {isCurrentSaved ? <Check className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
+              <span>{isCurrentSaved ? tUi('voiceEchoSaved', lang) : tUi('voiceEchoSaveMemory', lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="voiceecho-download-orig-btn"
+              onClick={handleDownloadLastOriginal}
+              className="kid-btn inline-flex items-center gap-1 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{tUi('voiceEchoDownloadOrig', lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="voiceecho-download-funny-btn"
+              onClick={() => void handleDownloadLastFunny()}
+              className="kid-btn inline-flex items-center gap-1 rounded-xl bg-amber-200 hover:bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-xs px-2.5 py-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{tUi('voiceEchoDownloadFunny', lang)}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 6 Animal Selector Row */}
@@ -566,6 +793,124 @@ export const VoiceEchoGame: React.FC<Props> = ({
           );
         })}
       </div>
+
+      {/* Saved Voice Memories Modal */}
+      {memoriesOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div
+            data-testid="voiceecho-memories-modal"
+            className="animate-pop-in relative w-full max-w-xl max-h-[85dvh] flex flex-col rounded-[2rem] bg-white border-4 border-amber-300 shadow-2xl p-5"
+          >
+            <div className="flex items-center justify-between mb-3 shrink-0">
+              <h2 className="text-xl sm:text-2xl font-black text-amber-800">
+                🎵 {tUi('voiceEchoMemoriesTitle', lang)}
+              </h2>
+              <button
+                type="button"
+                aria-label={tUi('close', lang)}
+                onClick={() => {
+                  playPop(0);
+                  setMemoriesOpen(false);
+                }}
+                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto touch-pan-y space-y-2.5 pr-1">
+              {memories.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <span className="text-5xl mb-2">🎙️</span>
+                  <p className="font-bold text-slate-500">{tUi('voiceEchoNoMemories', lang)}</p>
+                </div>
+              ) : (
+                memories.map((mem) => (
+                  <div
+                    key={mem.id}
+                    data-testid={`voiceecho-memory-${mem.id}`}
+                    className="flex flex-col gap-2 rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-3xl leading-none">{mem.animalEmoji}</span>
+                        <div className="min-w-0">
+                          <div className="font-black text-sm text-amber-950">
+                            {new Date(mem.createdAt).toLocaleString()}
+                          </div>
+                          <div className="text-xs font-bold text-amber-800/80">
+                            {mem.durationSec.toFixed(1)}s · {mem.rate.toFixed(2)}×
+                          </div>
+                        </div>
+                      </div>
+
+                      {confirmDeleteId === mem.id ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteMemory(mem.id)}
+                          className="kid-btn rounded-xl bg-rose-500 text-white font-black text-xs px-2.5 py-1.5 cursor-pointer shrink-0"
+                        >
+                          {tUi('voiceEchoDeleteConfirm', lang)}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label="Delete memory"
+                          onClick={() => {
+                            playPop(0);
+                            setConfirmDeleteId(mem.id);
+                          }}
+                          className="kid-btn rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-600 p-2 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleReplayMemory(mem, true)}
+                        className="kid-btn inline-flex items-center gap-1 rounded-xl bg-emerald-400 text-emerald-950 font-black text-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>{tUi('voiceEchoReplayFunny', lang)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleReplayMemory(mem, false)}
+                        className="kid-btn inline-flex items-center gap-1 rounded-xl bg-sky-200 text-sky-950 font-black text-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>{tUi('voiceEchoReplayOriginal', lang)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadMemory(mem, false)}
+                        className="kid-btn inline-flex items-center gap-1 rounded-xl bg-white border border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{tUi('voiceEchoDownloadOrig', lang)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadMemory(mem, true)}
+                        className="kid-btn inline-flex items-center gap-1 rounded-xl bg-amber-200 border border-amber-400 text-amber-950 font-black text-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{tUi('voiceEchoDownloadFunny', lang)}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {complete && (
         <RoundCompleteOverlay

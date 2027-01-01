@@ -26,8 +26,8 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
 - **Always-Visible Fullscreen Toggle**: Accessible in `TopBar` both outside (Home) and inside every game (compact icon in-game). On iPhone Safari where Web Fullscreen API is unavailable, tapping shows a quick **"Add to Home Screen"** fullscreen tip.
 - **56 Games Across 5 Overlapping Categories** with **unique emojis**, **custom inline SVG preview thumbnails** (`src/components/GameThumbnail.tsx`), **favorite pinning on `All`**, and **quick `All` sub-filter pills** (`Dress-Up & AR`, `Hunt & Peek`, `Creative & Music`):
   - **Take Turns (`輪流分享`)**: `Queue & Slide`, `Share Picnic`, `Twin Star Quest` (`turns` / `coop`), `Decorate Together` (`xmas_tree` default; `birthday_cake` & `lantern` toggleable), `Twin Pizza Chef`, `Twin Ice Cream Shop`, `Tidy-Up Helper`, `Weather Wardrobe`, plus turn-taking mode on all 5 touch quizzes, `Memory Match`, `Spot the Diff`, `Magic Finger Trace`, `Twin Puzzle` (drag & drop, 3 difficulty levels), and `Sorting Train`.
-  - **No Camera (`唔使鏡頭`)**: `Count & Learn`, `Color Match`, `Shape Match`, `Big & Small`, `Animal Sounds`, `Coloring Studio` (10 scenes, `✨` Rainbow swatch, Save to Album), `Rainbow Bubbles`, `Memory Match` (`1p` / `turns`), `Whack-a-Mole` (`1p` / `2p` split meadow), `Swat & Buzz` (multi-touch flying cartoon critters), `Frog Tongue Snap` (1P/2P multi-touch twin frogs with speed/rest difficulties), `Spot the Diff` (`1p` / `turns`), `Magic Finger Trace`, `Twin Puzzle`, `Sorting Train`, `Twin Pizza Chef`, `Twin Ice Cream Shop`, `Animal Rhythm Band` (`1p` / `2p` split stage, Free Jam & Follow Glow), `Tidy-Up Helper`, `Weather Wardrobe`, plus `Listen & Place` and `Sound Cards`.
-  - **Speech & Songs (`言語兒歌`)**: `Listen & Place` (Voice Studio), `Sound Cards` (custom photo/audio cards + **single-file JSON export/import** across devices), `Sing Along` (tempo-synced accompaniment + vocal, shortened `"到你唱喇！"` cue, AEC voice barge-in + 1-tap `"即刻唱！"` skip, Voice Studio), `Silly Voice Echo` (6 pitch-shifted animal buddies + 1-tap demo fallback), `Blow & Shout` (1P toddler-tuned wind/roar effects / 2P fast-boost rocket with thruster flames & exhaust sparks).
+  - **No Camera (`唔使鏡頭`)**: `Count & Learn`, `Color Match`, `Shape Match`, `Big & Small`, `Animal Sounds`, `Coloring Studio` (10 scenes, `✨` Rainbow swatch, Save to Album), `Rainbow Bubbles`, `Memory Match` (`1p` / `turns`), `Whack-a-Mole` (`1p` / `2p` split meadow), `Swat & Buzz` (multi-touch flying cartoon critters), `Frog Tongue Snap` (1P/2P multi-touch twin frogs with speed/rest difficulties), `Spot the Diff` (`1p` / `turns`), `Magic Finger Trace`, `Twin Puzzle`, `Sorting Train`, `Twin Pizza Chef`, `Twin Ice Cream Shop`, `Animal Rhythm Band` (`1p` / `2p` split stage, Free Jam & Follow Glow), `Tidy-Up Helper` (illustrated living room strict drag-and-drop), `Weather Wardrobe` (HK Hot/Cold/Rainy days with layered virtual girl), plus `Listen & Place` and `Sound Cards`.
+  - **Speech & Songs (`言語兒歌`)**: `Listen & Place` (Voice Studio), `Sound Cards` (custom photo/audio cards + **single-file JSON export/import** across devices), `Sing Along` (tempo-synced accompaniment + vocal, shortened `"到你唱喇！"` cue, AEC voice barge-in + 1-tap `"即刻唱！"` skip, Voice Studio), `Silly Voice Echo` (tap-the-buddy recording up to `8s`, 6 pitch-shifted animal buddies, local replay/save/WAV download memories), `Blow & Shout` (1P toddler-tuned wind/roar effects / 2P fast-boost rocket with thruster flames & exhaust sparks).
   - **1P & 2P Camera Games (100% On-Device `@mediapipe/tasks-vision`)**: Direct launch with no extra in-app warning modal (uses whole-site browser permission). Includes `Brush & Shine`, `Finger Count`, `Copy the Pose`, `Wave & Pop`, `Color Hunt`, `Silly Faces` (1P/2P), `Silly AR Masks` (1P/2-4P default, 12 masks, Same/Mix, Endless/Mission, quick `📷` photo button), `Little Career Heroes` (1P/2-4P, 14 AR occupation roles with interactive props & spoken role changes), `Head-Boop Party` (1P/2-4P, 5 balloon themes, Endless/Mission + tap fallback), `Freeze Dance` (1P/2P), `Air Music Band` (1P/2P), `Open Wide Chomp` (1P/2P), `Magic Flashlight Hunt` (1P/2P), `Night Flyer Hunt` (1P/2P, moving flying creatures with rest/speed difficulties), `Magic Peek Lens` (1P/2P, X-ray lens revealing hidden/sneaking friends), `Air Pinch & Sort` (1P/2P, quick toddler grab), `Balloon Rally` (pong / keep-up / pass), `Magic High-Five`, `Bubble Wash` (hidden animal fades `0 → 1` as bubbles wash away), `Twin Peekaboo`, `Row the Boat`, `Silly Head Stack`, `Butterfly Garden` (catch / land), `Reach Fireworks`, `Star Catchers` (hands / tilt), `Twin Rainbow Bridge`, and `Twin Umbrella Rescue` (with `TwinShell` Endless toggle on 6 short-round AR games + longer `PassPresent`/`TwinPeekaboo` rounds).
 - **4-Tab Parent Settings (`ParentGateModal` protected)**:
   - **General (`綜合顯示`)**: Seasonal Decorating themes & ornament choices (`2–8`, default `4`), AR Object Visibility / Opacity (`20%–100%`).
@@ -35,7 +35,7 @@ A joyful, bilingual (**Cantonese 廣東話 & English**) educational web app buil
   - **Audio & Cards (`聲音卡片`)**: Listen & Place skip-demo toggle + Speech Voice Studio, Sing-Along Voice Studio, Custom Sound Card manager (**with single-file JSON export/import**).
   - **Data & Info (`資料管理`)**: Privacy summary, whole-site camera/mic permission tip (especially for iOS Safari), incremental Offline Pack download/update, build timestamp & commit badge, and Reset All Progress (with confirmation dialog).
 - **Local Selfie Booth & Album**: Live front-camera frames (plus exact decorated tree/cake/lantern overlay), **tap-to-remove** emoji stickers, safe retake (video element stays mounted & restarts dead tracks), and 100% local `IndexedDB` storage.
-- **Pre-Generated Voice Audio**: **748 bundled MP3 clips** (`291` Cantonese, `291` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
+- **Pre-Generated Voice Audio**: **786 bundled MP3 clips** (`310` Cantonese, `310` English, `9` animal MP3s, `92` speech tokens, `65` nursery-rhyme phrases) with Web Audio SFX and Web Speech API fallback.
 - **3 Original Cartoon Mascots**: Finny (`小鯊魚芬尼`), Mimi (`米米兔`), and Pip (`星星狐皮皮`).
 
 ---
@@ -50,7 +50,7 @@ App.tsx (LanguageProvider -> AppShell)
   │     ├── CameraMatchStage       (1P split prompt + ~10 FPS on-device ML)
   │     ├── FullCameraCanvasStage  (60 FPS AR canvas + ~10 FPS on-device ML + pointer drag)
   │     └── TwinShell (twinKit)    (1P–4P hand, pinch, face & motion games + SeatFitOverlay + Endless toggle)
-  └── Shared Systems: i18n/Audio (748 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
+  └── Shared Systems: i18n/Audio (786 MP3s + Web Audio), Vision (MediaPipe), Local Storage (localStorage + IndexedDB)
 ```
 
 ---
@@ -82,7 +82,7 @@ little-star-play/
 │   ├── ARCHITECTURE.md                   # Detailed architecture & module reference
 │   └── GAMES.md                          # Complete catalog of all 56 games
 ├── public/
-│   ├── audio/                            # 748 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
+│   ├── audio/                            # 786 pre-generated MP3s (yue, en, animals, speech-tokens, songs)
 │   ├── favicon.svg
 │   └── manifest.json
 ├── scripts/
