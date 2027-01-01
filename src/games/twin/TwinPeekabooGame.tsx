@@ -25,7 +25,7 @@ const ANIMALS = [
   { id: '🐰', emoji: '🐰' },
   { id: '🐼', emoji: '🐼' },
 ];
-const GOAL = 5;
+const GOAL = 8;
 
 interface SideSt {
   wasSeen: boolean;

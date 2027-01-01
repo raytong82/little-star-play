@@ -29,7 +29,8 @@ const PICKER = [
   { id: '🎩', emoji: '🎩' },
   { id: '🐥', emoji: '🐥' },
 ];
-const GOAL = 4;
+const GOAL = 8;
+const ENDLESS_STEP = 4;
 
 interface FallingScoop {
   emoji: string;
@@ -52,6 +53,7 @@ interface St {
   L: SideSt;
   R: SideSt;
   score: number;
+  nextMilestone: number;
   idle: number;
   banner: number;
   falling: FallingScoop[];
@@ -63,6 +65,7 @@ const fresh = (): St => ({
   L: side0(),
   R: side0(),
   score: 0,
+  nextMilestone: ENDLESS_STEP,
   idle: 0,
   banner: 0,
   falling: [],
@@ -73,10 +76,15 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [theme, setTheme] = useState('🍦');
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -226,9 +234,17 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
     } else if (t.faces.length === 0) {
       drawLabel(ctx, tUi('twinStackHint', lang), w / 2, h * 0.3, u * 0.065, '#fde047');
     }
-    drawLabel(ctx, `${Math.min(s.score, GOAL)} / ${GOAL} ${themeRef.current}`, w / 2, u * 0.1, u * 0.08);
+    const scoreText = endlessRef.current ? `♾️ ${s.score} ${themeRef.current}` : `${Math.min(s.score, GOAL)} / ${GOAL} ${themeRef.current}`;
+    drawLabel(ctx, scoreText, w / 2, u * 0.1, u * 0.08);
 
-    if (s.score >= GOAL && !doneRef.current) {
+    if (endlessRef.current) {
+      if (s.score >= s.nextMilestone) {
+        s.nextMilestone += ENDLESS_STEP;
+        earnStarRef.current();
+        playSfx(() => playFanfare());
+        burst(s.particles, w * 0.5, h * 0.3, 45, CONFETTI_COLORS, 290);
+      }
+    } else if (s.score >= GOAL && !doneRef.current) {
       doneRef.current = true;
       playSfx(() => playFanfare());
       setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${themeRef.current} 🎉` });
@@ -243,6 +259,15 @@ export const SillyHatStackGame: React.FC<TwinGameProps> = (props) => {
       options={<EmojiPicker items={PICKER} value={theme} onChange={setTheme} />}
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          st.current.nextMilestone = (Math.floor(st.current.score / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

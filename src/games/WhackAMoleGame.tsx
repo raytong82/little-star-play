@@ -15,6 +15,7 @@ import { playRandomPraise } from '../audio/audioManager';
 interface WhackAMoleGameProps {
   mascot: MascotId;
   showSeconds?: number;
+  mode?: '1p' | '2p';
   paused?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
@@ -47,7 +48,8 @@ interface HoleState {
 }
 
 const HOLE_COUNT = 6;
-const TARGET_HITS = 10;
+const TARGET_HITS_1P = 10;
+const TARGET_HITS_2P = 16;
 const TICK_MS = 100;
 const DIZZY_DURATION_MS = 950;
 
@@ -254,11 +256,14 @@ const WhackCharacterSvg: React.FC<{ character: WhackCharId; dizzy: boolean }> = 
 export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
   mascot,
   showSeconds = DEFAULT_WHACK_SHOW_SECONDS,
+  mode = '1p',
   paused = false,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
 }) => {
+  const isTwoPlayer = mode === '2p';
+  const targetHits = isTwoPlayer ? TARGET_HITS_2P : TARGET_HITS_1P;
   const effectiveShowSeconds = clampWhackShowSeconds(showSeconds);
   const showMs = Math.round(effectiveShowSeconds * 1000);
 
@@ -266,6 +271,8 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
   const [character, setCharacter] = useState<WhackCharId>('mole');
   const [holes, setHoles] = useState<HoleState[]>(createInitialHoles);
   const [hits, setHits] = useState(0);
+  const [pinkHits, setPinkHits] = useState(0);
+  const [yellowHits, setYellowHits] = useState(0);
   const [completed, setCompleted] = useState(false);
 
   const holesRef = useRef<HoleState[]>(createInitialHoles());
@@ -289,6 +296,21 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
     };
   }, [speak]);
 
+  // Reset cleanly if mode switches between 1P and 2P
+  useEffect(() => {
+    const fresh = createInitialHoles();
+    holesRef.current = fresh;
+    hitsRef.current = 0;
+    finishingRef.current = false;
+    lastHoleRef.current = null;
+    spawnCooldownRef.current = 200;
+    setHoles(fresh);
+    setHits(0);
+    setPinkHits(0);
+    setYellowHits(0);
+    setCompleted(false);
+  }, [isTwoPlayer]);
+
   // Main game loop (100ms tick)
   useEffect(() => {
     if (paused || completed) return;
@@ -309,30 +331,48 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
       }
 
       if (!finishingRef.current) {
-        const upCount = next.filter((h) => h.status === 'up').length;
-        spawnCooldownRef.current -= TICK_MS;
+        if (isTwoPlayer) {
+          // Keep at least 1 critter active on each sister's side (0..2 Pink, 3..5 Yellow)
+          for (const range of [
+            [0, 1, 2],
+            [3, 4, 5],
+          ]) {
+            const sideUp = range.filter((i) => next[i].status === 'up').length;
+            if (sideUp === 0) {
+              const hiddenSide = range.filter((i) => next[i].status === 'hidden');
+              if (hiddenSide.length > 0) {
+                const chosen = hiddenSide[Math.floor(Math.random() * hiddenSide.length)];
+                next[chosen].status = 'up';
+                next[chosen].remainingMs = showMs;
+                changed = true;
+              }
+            }
+          }
+        } else {
+          const upCount = next.filter((h) => h.status === 'up').length;
+          spawnCooldownRef.current -= TICK_MS;
 
-        // Keep 1-2 characters popped up, spawning quickly if board is empty so toddlers never wait
-        const shouldSpawn =
-          (upCount === 0 && spawnCooldownRef.current <= 0) ||
-          (upCount === 1 && spawnCooldownRef.current <= -700 && Math.random() < 0.35);
+          const shouldSpawn =
+            (upCount === 0 && spawnCooldownRef.current <= 0) ||
+            (upCount === 1 && spawnCooldownRef.current <= -700 && Math.random() < 0.35);
 
-        if (shouldSpawn && upCount < 2) {
-          const hiddenIndices = next
-            .map((h, idx) => (h.status === 'hidden' ? idx : -1))
-            .filter((idx) => idx !== -1);
+          if (shouldSpawn && upCount < 2) {
+            const hiddenIndices = next
+              .map((h, idx) => (h.status === 'hidden' ? idx : -1))
+              .filter((idx) => idx !== -1);
 
-          if (hiddenIndices.length > 0) {
-            const preferred =
-              hiddenIndices.length > 1
-                ? hiddenIndices.filter((idx) => idx !== lastHoleRef.current)
-                : hiddenIndices;
-            const chosenIdx = preferred[Math.floor(Math.random() * preferred.length)];
-            next[chosenIdx].status = 'up';
-            next[chosenIdx].remainingMs = showMs;
-            lastHoleRef.current = chosenIdx;
-            spawnCooldownRef.current = 420;
-            changed = true;
+            if (hiddenIndices.length > 0) {
+              const preferred =
+                hiddenIndices.length > 1
+                  ? hiddenIndices.filter((idx) => idx !== lastHoleRef.current)
+                  : hiddenIndices;
+              const chosenIdx = preferred[Math.floor(Math.random() * preferred.length)];
+              next[chosenIdx].status = 'up';
+              next[chosenIdx].remainingMs = showMs;
+              lastHoleRef.current = chosenIdx;
+              spawnCooldownRef.current = 420;
+              changed = true;
+            }
           }
         }
       }
@@ -344,7 +384,7 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
     }, TICK_MS);
 
     return () => window.clearInterval(timer);
-  }, [paused, completed, showMs]);
+  }, [paused, completed, showMs, isTwoPlayer]);
 
   const handleTapHole = (idx: number) => {
     if (paused || completed || finishingRef.current) return;
@@ -364,6 +404,10 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
     const nextHits = hitsRef.current + 1;
     hitsRef.current = nextHits;
     setHits(nextHits);
+    if (isTwoPlayer) {
+      if (idx < 3) setPinkHits((p) => p + 1);
+      else setYellowHits((y) => y + 1);
+    }
 
     if (nextHits % 2 === 0) {
       onEarnStar();
@@ -372,7 +416,7 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
       playRandomPraise(langRef.current);
     }
 
-    if (nextHits >= TARGET_HITS) {
+    if (nextHits >= targetHits) {
       finishingRef.current = true;
       completeTimerRef.current = window.setTimeout(() => {
         setCompleted(true);
@@ -393,6 +437,8 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
     spawnCooldownRef.current = 200;
     setHoles(fresh);
     setHits(0);
+    setPinkHits(0);
+    setYellowHits(0);
     setCompleted(false);
     speak('whack_intro', true);
   };
@@ -402,6 +448,53 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
     lang === 'yue'
       ? `${activeChar.emoji} 篤中咗 ${hits} 次！`
       : `${activeChar.emoji} Bonked ${hits} times!`;
+
+  const renderHole = (idx: number) => {
+    const hole = holes[idx];
+    const isVisible = hole.status !== 'hidden';
+    const isDizzy = hole.status === 'dizzy';
+    return (
+      <button
+        key={idx}
+        type="button"
+        data-testid={`whack-hole-${idx}`}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          handleTapHole(idx);
+        }}
+        aria-label={
+          isVisible ? `${activeChar.label[lang]} hole ${idx + 1}` : `Empty hole ${idx + 1}`
+        }
+        className="relative w-full h-full min-h-0 min-w-0 max-w-[260px] mx-auto flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
+      >
+        {isDizzy && (
+          <span
+            key={hole.hitId}
+            className="animate-bonk-pop pointer-events-none absolute top-0 left-1/2 z-30 text-2xl sm:text-4xl font-black drop-shadow"
+          >
+            💫⭐
+          </span>
+        )}
+        <div
+          className="flex-1 min-h-0 w-[92%] relative flex items-end justify-center overflow-hidden rounded-t-[3rem]"
+          style={{ containerType: 'size' }}
+        >
+          <div className="absolute bottom-0 w-full h-[26%] min-h-[16px] max-h-[44px] rounded-[50%] bg-amber-950 border-2 sm:border-4 border-amber-800 shadow-inner" />
+          <div
+            style={{ width: 'min(94cqw, 94cqh)', height: 'min(94cqw, 94cqh)' }}
+            className={`relative z-10 transition-transform duration-300 ease-out ${
+              isVisible ? 'translate-y-[6%]' : 'translate-y-[120%]'
+            }`}
+          >
+            <WhackCharacterSvg character={character} dizzy={isDizzy} />
+          </div>
+        </div>
+        <div className="relative z-20 shrink-0 w-[96%] h-[20%] min-h-[20px] max-h-[44px] -mt-[8%] rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-2 sm:border-4 border-emerald-700 shadow-md flex items-center justify-center">
+          <div className="w-[70%] h-1.5 sm:h-2 rounded-full bg-lime-200/40 -mt-1.5 sm:-mt-2.5" />
+        </div>
+      </button>
+    );
+  };
 
   return (
     <div className="flex flex-col items-center h-full w-full max-w-5xl mx-auto px-2 sm:px-5 py-1.5 sm:py-2.5 gap-1.5 overflow-hidden bg-gradient-to-b from-sky-100 via-lime-50 to-emerald-100">
@@ -443,21 +536,31 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
 
       {/* Hit Progress & Configured Show Time HUD */}
       <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        {isTwoPlayer && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-pink-100 border-2 border-pink-300 px-2.5 py-0.5 text-xs sm:text-sm font-black text-pink-900">
+            🩷 {pinkHits}
+          </span>
+        )}
         <div className="flex items-center gap-1.5 bg-white/90 rounded-full px-3 py-1 border-2 border-emerald-300 shadow-sm">
-          <div className="flex items-center gap-1">
-            {Array.from({ length: TARGET_HITS }).map((_, i) => (
+          <div className="hidden sm:flex items-center gap-1">
+            {Array.from({ length: Math.min(targetHits, 16) }).map((_, i) => (
               <span
                 key={i}
-                className={`h-2.5 sm:h-3 rounded-full transition-all ${
-                  i < hits ? 'w-3 sm:w-3.5 bg-amber-400' : 'w-2 sm:w-2.5 bg-emerald-200'
+                className={`h-2.5 rounded-full transition-all ${
+                  i < hits ? 'w-3 bg-amber-400' : 'w-2 bg-emerald-200'
                 }`}
               />
             ))}
           </div>
           <span className="font-black text-xs sm:text-sm text-emerald-950 ml-1">
-            🔨 {hits}/{TARGET_HITS}
+            🔨 {hits}/{targetHits}
           </span>
         </div>
+        {isTwoPlayer && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 border-2 border-yellow-400 px-2.5 py-0.5 text-xs sm:text-sm font-black text-amber-950">
+            💛 {yellowHits}
+          </span>
+        )}
 
         <div className="inline-flex items-center gap-1 rounded-full bg-white/90 border-2 border-sky-200 px-3 py-1 text-xs sm:text-sm font-black text-sky-900 shadow-sm">
           <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-500" />
@@ -468,68 +571,39 @@ export const WhackAMoleGame: React.FC<WhackAMoleGameProps> = ({
         </div>
       </div>
 
-      {/* 6 Big Grassy Mole Burrows */}
-      <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 sm:grid-cols-3 sm:grid-rows-2 gap-x-2.5 gap-y-1.5 sm:gap-4 w-full max-w-5xl place-items-stretch">
-        {holes.map((hole, idx) => {
-          const isVisible = hole.status !== 'hidden';
-          const isDizzy = hole.status === 'dizzy';
-
-          return (
-            <button
-              key={idx}
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                handleTapHole(idx);
-              }}
-              aria-label={
-                isVisible
-                  ? `${activeChar.label[lang]} hole ${idx + 1}`
-                  : `Empty hole ${idx + 1}`
-              }
-              className="relative w-full h-full min-h-0 min-w-0 max-w-[260px] mx-auto flex flex-col items-center justify-end cursor-pointer select-none focus:outline-none touch-none"
-            >
-              {/* Floating BONK stars burst when hit */}
-              {isDizzy && (
-                <span
-                  key={hole.hitId}
-                  className="animate-bonk-pop pointer-events-none absolute top-0 left-1/2 z-30 text-2xl sm:text-4xl font-black drop-shadow"
-                >
-                  💫⭐
-                </span>
-              )}
-
-              {/* Dark burrow opening rim behind character */}
-              <div
-                className="flex-1 min-h-0 w-[92%] relative flex items-end justify-center overflow-hidden rounded-t-[3rem]"
-                style={{ containerType: 'size' }}
-              >
-                <div className="absolute bottom-0 w-full h-[26%] min-h-[16px] max-h-[44px] rounded-[50%] bg-amber-950 border-2 sm:border-4 border-amber-800 shadow-inner" />
-
-                {/* Pop-up Character scaled fluidly to burrow cell */}
-                <div
-                  style={{ width: 'min(94cqw, 94cqh)', height: 'min(94cqw, 94cqh)' }}
-                  className={`relative z-10 transition-transform duration-300 ease-out ${
-                    isVisible ? 'translate-y-[6%]' : 'translate-y-[120%]'
-                  }`}
-                >
-                  <WhackCharacterSvg character={character} dizzy={isDizzy} />
-                </div>
-              </div>
-
-              {/* Front grassy soil mound lip covering bottom edge of hole */}
-              <div className="relative z-20 shrink-0 w-[96%] h-[20%] min-h-[20px] max-h-[44px] -mt-[8%] rounded-[50%] bg-gradient-to-b from-lime-400 via-emerald-500 to-amber-700 border-2 sm:border-4 border-emerald-700 shadow-md flex items-center justify-center">
-                <div className="w-[70%] h-1.5 sm:h-2 rounded-full bg-lime-200/40 -mt-1.5 sm:-mt-2.5" />
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Meadow Burrows (1P 6-grid OR 2P Split Pink/Yellow Meadows) */}
+      {isTwoPlayer ? (
+        <div
+          data-testid="whack-split-meadow"
+          className="flex-1 min-h-0 w-full max-w-5xl grid grid-cols-2 gap-2 sm:gap-4"
+        >
+          <div className="flex flex-col gap-1.5 rounded-3xl bg-pink-100/70 border-4 border-pink-300 p-2 min-h-0">
+            <div className="text-center font-black text-xs sm:text-sm text-pink-800 shrink-0">
+              🩷 {tUi('pinkSister', lang)}
+            </div>
+            <div className="flex-1 min-h-0 grid grid-rows-3 gap-1.5">
+              {[0, 1, 2].map((idx) => renderHole(idx))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5 rounded-3xl bg-yellow-100/70 border-4 border-yellow-400 p-2 min-h-0">
+            <div className="text-center font-black text-xs sm:text-sm text-amber-900 shrink-0">
+              💛 {tUi('yellowSister', lang)}
+            </div>
+            <div className="flex-1 min-h-0 grid grid-rows-3 gap-1.5">
+              {[3, 4, 5].map((idx) => renderHole(idx))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 sm:grid-cols-3 sm:grid-rows-2 gap-x-2.5 gap-y-1.5 sm:gap-4 w-full max-w-5xl place-items-stretch">
+          {holes.map((_, idx) => renderHole(idx))}
+        </div>
+      )}
 
       {completed && (
         <RoundCompleteOverlay
           mascot={mascot}
-          starsEarned={5}
+          starsEarned={isTwoPlayer ? 8 : 5}
           title={tUi('whackCompleteTitle', lang)}
           subtitle={hitSummary}
           onPlayAgain={handlePlayAgain}

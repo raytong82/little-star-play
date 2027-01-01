@@ -9,12 +9,14 @@ import {
   clampSpotDiffSeconds,
 } from '../storage/progressStore';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { TurnTakingBar, TwinPlayer, getTurnBgClass } from '../components/TurnTakingBar';
 import { playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise } from '../audio/audioManager';
 
 interface SpotDiffGameProps {
   mascot: MascotId;
   durationSeconds?: number;
+  turnMode?: boolean;
   paused?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
@@ -356,6 +358,7 @@ const renderSceneContent = (sceneId: SceneId, variant: 'A' | 'B') => {
 export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
   mascot,
   durationSeconds = DEFAULT_SPOT_DIFF_SECONDS,
+  turnMode = false,
   paused = false,
   onEarnStar,
   onOpenPhotoBooth,
@@ -375,6 +378,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
     key: number;
   } | null>(null);
   const [showWonModal, setShowWonModal] = useState(false);
+  const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
+  const [pinkStars, setPinkStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
+  const [cheerCount, setCheerCount] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const rippleTimerRef = useRef<number | null>(null);
@@ -406,6 +413,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
     setPhase('playing');
     setShowWonModal(false);
     setMissRipple(null);
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setYellowStars(0);
+    setCheerCount(0);
   }, [effectiveDuration, clearTimers]);
 
   // Countdown tick
@@ -459,6 +470,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
       setMissRipple(null);
       playSuccessChime();
       onEarnStar();
+      if (turnMode) {
+        if (activePlayer === 'pink') setPinkStars((s) => s + 1);
+        else setYellowStars((s) => s + 1);
+      }
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
       playRandomPraise(langRef.current);
 
@@ -469,6 +484,8 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
             setShowWonModal(true);
           }, 850),
         );
+      } else if (turnMode) {
+        setActivePlayer((p) => (p === 'pink' ? 'yellow' : 'pink'));
       }
     } else {
       // No life lost and no timer penalty on misses — just a gentle visual tap ripple
@@ -491,6 +508,10 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
     setPhase('playing');
     setShowWonModal(false);
     setMissRipple(null);
+    setActivePlayer('pink');
+    setPinkStars(0);
+    setYellowStars(0);
+    setCheerCount(0);
     speak('spotdiff_intro', true);
   };
 
@@ -596,7 +617,11 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
   );
 
   return (
-    <div className="relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2.5 sm:px-6 pb-2 pt-3 gap-1.5 overflow-hidden">
+    <div
+      className={`relative flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2.5 sm:px-6 pb-2 pt-3 gap-1.5 overflow-hidden ${
+        turnMode ? getTurnBgClass(activePlayer) : ''
+      }`}
+    >
       {/* Slim Countdown Progress Bar */}
       <div className="pointer-events-none absolute top-0 left-0 right-0 z-10 h-2 bg-amber-200/70">
         <div
@@ -608,6 +633,20 @@ export const SpotDiffGame: React.FC<SpotDiffGameProps> = ({
           style={{ width: `${progressPct}%` }}
         />
       </div>
+
+      {turnMode && (
+        <div className="w-full shrink-0">
+          <TurnTakingBar
+            activePlayer={activePlayer}
+            pinkStars={pinkStars}
+            yellowStars={yellowStars}
+            cheerCount={cheerCount}
+            onCheer={() => setCheerCount((c) => c + 1)}
+            canSwap={foundIds.length === 0}
+            onSwapStarter={() => setActivePlayer((p) => (p === 'pink' ? 'yellow' : 'pink'))}
+          />
+        </div>
+      )}
 
       {/* Top HUD */}
       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white/90 rounded-full px-3.5 py-1.5 border-2 border-amber-300 shadow-sm shrink-0">

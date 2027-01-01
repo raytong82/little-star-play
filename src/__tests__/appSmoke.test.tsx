@@ -261,12 +261,18 @@ describe('App smoke & turn-taking integration tests', () => {
   it('keeps fullscreen toggle visible outside and inside lazy-loaded Finger Trace and Pizza Chef games', async () => {
     render(<App />);
     expect(screen.getByTestId('topbar-fullscreen-btn')).toBeTruthy();
-    expect(screen.getByTestId('category-count-all').textContent).toBe('50');
+    expect(screen.getByTestId('category-count-all').textContent).toBe('56');
     expect(screen.getByTestId('game-card-nightflyers')).toBeTruthy();
     expect(screen.getByTestId('game-card-armasks')).toBeTruthy();
     expect(screen.getByTestId('game-card-frogtongue')).toBeTruthy();
     expect(screen.getByTestId('game-card-peeklens')).toBeTruthy();
     expect(screen.getByTestId('game-card-careerplay')).toBeTruthy();
+    expect(screen.getByTestId('game-card-voiceecho')).toBeTruthy();
+    expect(screen.getByTestId('game-card-icecream')).toBeTruthy();
+    expect(screen.getByTestId('game-card-rhythmband')).toBeTruthy();
+    expect(screen.getByTestId('game-card-tidyup')).toBeTruthy();
+    expect(screen.getByTestId('game-card-headboop')).toBeTruthy();
+    expect(screen.getByTestId('game-card-weatherdress')).toBeTruthy();
 
     // Launch Finger Trace via lazy import
     await waitForTapCooldown();
@@ -373,5 +379,89 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(screen.queryByTestId('game-card-careerplay')).toBeNull();
     });
     expect(await screen.findByTestId('emoji-pick-doctor')).toBeTruthy();
+  });
+
+  it('supports HomeScreen quick sub-filters and pins favorites to the front on All tab', () => {
+    window.localStorage.setItem(
+      'little_star_play_progress_v1',
+      JSON.stringify({ favoriteGames: ['weatherdress'] }),
+    );
+    render(<App />);
+
+    expect(screen.getByTestId('home-subfilter-row')).toBeTruthy();
+    const allCards = Array.from(document.querySelectorAll('[data-testid^="game-card-"]'));
+    expect(allCards[0].getAttribute('data-testid')).toBe('game-card-weatherdress');
+
+    fireEvent.click(screen.getByTestId('subfilter-ar_dressup'));
+    expect(screen.getByTestId('game-card-headboop')).toBeTruthy();
+    expect(screen.queryByTestId('game-card-tidyup')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('subfilter-hunt_peek'));
+    expect(screen.getByTestId('game-card-nightflyers')).toBeTruthy();
+    expect(screen.queryByTestId('game-card-headboop')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('subfilter-creative_music'));
+    expect(screen.getByTestId('game-card-rhythmband')).toBeTruthy();
+    expect(screen.getByTestId('game-card-icecream')).toBeTruthy();
+    expect(screen.getByTestId('game-card-voiceecho')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('subfilter-all'));
+    expect(screen.getByTestId('game-card-tidyup')).toBeTruthy();
+  });
+
+  it('launches Silly Voice Echo and Twin Ice Cream Shop directly from homepage', async () => {
+    render(<App />);
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-voiceecho'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-voiceecho')).toBeNull();
+    });
+    expect(await screen.findByTestId('voiceecho-record-btn')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns[leaveBtns.length - 1]);
+    expect(await screen.findByTestId('game-card-icecream')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-icecream'));
+    expect(await screen.findByTestId('icecream-stage')).toBeTruthy();
+  });
+
+  it('launches Animal Rhythm Band and Tidy-Up Helper directly from homepage', async () => {
+    render(<App />);
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-rhythmband'));
+    expect(await screen.findByTestId('band-pad-drum')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns[leaveBtns.length - 1]);
+    expect(await screen.findByTestId('game-card-tidyup')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-tidyup'));
+    expect(await screen.findByTestId('tidy-bin-toys')).toBeTruthy();
+  });
+
+  it('launches Head-Boop Party and Weather Wardrobe directly from homepage', async () => {
+    render(<App />);
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-headboop'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('sensor-permission-modal')).toBeNull();
+      expect(screen.queryByTestId('game-card-headboop')).toBeNull();
+    });
+    expect(await screen.findByTestId('headboop-playmode-endless')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+    const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });
+    fireEvent.click(leaveBtns[leaveBtns.length - 1]);
+    expect(await screen.findByTestId('game-card-weatherdress')).toBeTruthy();
+
+    await waitForTapCooldown();
+    fireEvent.click(screen.getByTestId('game-card-weatherdress'));
+    expect(await screen.findByTestId('weather-spin-btn')).toBeTruthy();
   });
 });

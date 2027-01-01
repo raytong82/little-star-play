@@ -319,6 +319,8 @@ interface TwinShellProps {
   singlePlayer?: boolean;
   maxFaces?: number;
   stageOverlay?: React.ReactNode;
+  endlessMode?: boolean;
+  onEndlessToggle?: (endless: boolean) => void;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
   onGoHome: () => void;
@@ -344,6 +346,8 @@ export const TwinShell: React.FC<TwinShellProps> = ({
   singlePlayer = false,
   maxFaces = 2,
   stageOverlay,
+  endlessMode,
+  onEndlessToggle,
   onEarnStar,
   onOpenPhotoBooth,
   onGoHome,
@@ -703,6 +707,26 @@ export const TwinShell: React.FC<TwinShellProps> = ({
 
   const controls = (
     <div className="flex items-center gap-1 shrink-0">
+      {onEndlessToggle && (
+        <button
+          type="button"
+          data-testid="twin-endless-toggle"
+          aria-pressed={Boolean(endlessMode)}
+          aria-label={tUi(endlessMode ? 'careerPlayEndless' : 'careerPlayMission', lang)}
+          title={tUi(endlessMode ? 'careerPlayEndless' : 'careerPlayMission', lang)}
+          onClick={() => {
+            playSfx(() => playPop(2));
+            onEndlessToggle(!endlessMode);
+          }}
+          className={`kid-btn flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl border-2 text-sm sm:text-base cursor-pointer shadow-sm ${
+            endlessMode
+              ? 'bg-emerald-500 text-white border-emerald-600'
+              : 'bg-white/90 hover:bg-emerald-50 border-emerald-300 text-emerald-900'
+          }`}
+        >
+          {endlessMode ? '♾️' : '🎯'}
+        </button>
+      )}
       <div
         className="flex items-center gap-0.5 bg-white/90 rounded-2xl p-0.5 border-2 border-amber-200 shadow-sm"
         role="group"

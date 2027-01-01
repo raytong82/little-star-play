@@ -250,6 +250,24 @@ const PeekLensGame = lazy(() =>
 const CareerPlayGame = lazy(() =>
   import('./games/twin/CareerPlayGame').then((m) => ({ default: m.CareerPlayGame })),
 );
+const VoiceEchoGame = lazy(() =>
+  import('./games/VoiceEchoGame').then((m) => ({ default: m.VoiceEchoGame })),
+);
+const IceCreamShopGame = lazy(() =>
+  import('./games/twin/IceCreamShopGame').then((m) => ({ default: m.IceCreamShopGame })),
+);
+const RhythmBandGame = lazy(() =>
+  import('./games/RhythmBandGame').then((m) => ({ default: m.RhythmBandGame })),
+);
+const TidyUpGame = lazy(() =>
+  import('./games/TidyUpGame').then((m) => ({ default: m.TidyUpGame })),
+);
+const HeadBoopGame = lazy(() =>
+  import('./games/twin/HeadBoopGame').then((m) => ({ default: m.HeadBoopGame })),
+);
+const WeatherWardrobeGame = lazy(() =>
+  import('./games/WeatherWardrobeGame').then((m) => ({ default: m.WeatherWardrobeGame })),
+);
 
 interface ModeOption {
   id: string;
@@ -400,10 +418,10 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     ],
   },
   armasks: {
-    defaultMode: '1p',
+    defaultMode: '2p',
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
-      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+      { id: '2p', emoji: '👨‍👩‍👧‍👦', labelKey: 'modeGroup' },
     ],
   },
   frogtongue: {
@@ -425,6 +443,62 @@ const GAME_MODE_OPTIONS: Partial<Record<GameId, { defaultMode: string; options: 
     options: [
       { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
       { id: '2p', emoji: '👨‍👩‍👧‍👦', labelKey: 'modeGroup' },
+    ],
+  },
+  memory: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  spotdiff: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  whack: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  icecream: {
+    defaultMode: 'turns',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  rhythmband: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👥', labelKey: 'mode2P' },
+    ],
+  },
+  tidyup: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
+    ],
+  },
+  headboop: {
+    defaultMode: '2p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: '2p', emoji: '👨‍👩‍👧‍👦', labelKey: 'modeGroup' },
+    ],
+  },
+  weatherdress: {
+    defaultMode: '1p',
+    options: [
+      { id: '1p', emoji: '1️⃣', labelKey: 'mode1P' },
+      { id: 'turns', emoji: '👭', labelKey: 'modeTurns' },
     ],
   },
 };
@@ -922,6 +996,7 @@ const AppShell: React.FC = () => {
                 mascot={progress.mascot}
                 pairCount={progress.memoryPairs}
                 previewSeconds={progress.memoryPreviewSeconds}
+                turnMode={activeMode === 'turns'}
                 paused={isAnyOverlayOpen}
                 onEarnStar={() => handleEarnStar('memory')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
@@ -968,6 +1043,7 @@ const AppShell: React.FC = () => {
               <WhackAMoleGame
                 mascot={progress.mascot}
                 showSeconds={progress.whackShowSeconds}
+                mode={activeMode === '2p' ? '2p' : '1p'}
                 paused={isAnyOverlayOpen}
                 onEarnStar={() => handleEarnStar('whack')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
@@ -979,6 +1055,7 @@ const AppShell: React.FC = () => {
               <SpotDiffGame
                 mascot={progress.mascot}
                 durationSeconds={progress.spotDiffSeconds}
+                turnMode={activeMode === 'turns'}
                 paused={isAnyOverlayOpen}
                 onEarnStar={() => handleEarnStar('spotdiff')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
@@ -1364,7 +1441,7 @@ const AppShell: React.FC = () => {
               <ArMasksGame
                 mascot={progress.mascot}
                 paused={isAnyOverlayOpen}
-                mode={activeMode === '2p' ? '2p' : '1p'}
+                mode={activeMode === '1p' ? '1p' : '2p'}
                 onEarnStar={() => handleEarnStar('armasks')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
@@ -1399,6 +1476,68 @@ const AppShell: React.FC = () => {
                 paused={isAnyOverlayOpen}
                 mode={activeMode === '1p' ? '1p' : '2p'}
                 onEarnStar={() => handleEarnStar('careerplay')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'voiceecho' && (
+              <VoiceEchoGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('voiceecho')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'icecream' && (
+              <IceCreamShopGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('icecream')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'rhythmband' && (
+              <RhythmBandGame
+                mascot={progress.mascot}
+                mode={activeMode === '2p' ? '2p' : '1p'}
+                paused={isAnyOverlayOpen}
+                onEarnStar={() => handleEarnStar('rhythmband')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'tidyup' && (
+              <TidyUpGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('tidyup')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'headboop' && (
+              <HeadBoopGame
+                mascot={progress.mascot}
+                paused={isAnyOverlayOpen}
+                mode={activeMode === '1p' ? '1p' : '2p'}
+                onEarnStar={() => handleEarnStar('headboop')}
+                onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
+                onGoHome={handleConfirmGoHome}
+              />
+            )}
+
+            {activeGame === 'weatherdress' && (
+              <WeatherWardrobeGame
+                mascot={progress.mascot}
+                turnMode={activeMode === 'turns'}
+                onEarnStar={() => handleEarnStar('weatherdress')}
                 onOpenPhotoBooth={() => setPhotoBoothOpen(true)}
                 onGoHome={handleConfirmGoHome}
               />

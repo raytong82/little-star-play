@@ -24,7 +24,8 @@ const HATS = [
   { id: '🐰', emoji: '🐰' },
 ];
 const FRUITS = ['🍎', '🍌', '🍓', '🍇', '🍉', '🍊'];
-const GOAL = 6;
+const GOAL = 12;
+const ENDLESS_STEP = 8;
 const OPEN = 0.35;
 
 interface SideSt {
@@ -40,19 +41,25 @@ interface St {
   L: SideSt;
   R: SideSt;
   hatch: number;
+  nextMilestone: number;
   particles: Particle[];
 }
 const side0 = (): SideSt => ({ p: 0, eaten: 0, wait: 0, fruit: 0, x: 0, y: 0, chomp: 0 });
-const fresh = (): St => ({ L: side0(), R: side0(), hatch: 0, particles: [] });
+const fresh = (): St => ({ L: side0(), R: side0(), hatch: 0, nextMilestone: ENDLESS_STEP, particles: [] });
 
 export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [hat, setHat] = useState('🦖');
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
   const hatRef = useRef(hat);
   hatRef.current = hat;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -75,7 +82,7 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
       ss.y = ss.y === 0 ? my : ss.y;
       ss.chomp = Math.max(0, ss.chomp - dt);
 
-      if (ss.eaten >= GOAL) {
+      if (!endlessRef.current && ss.eaten >= GOAL) {
         drawEmoji(ctx, '🥚', homeX, h * 0.55, u * 0.36, Math.sin(performance.now() / 120) * 0.15 * (s.hatch > 0 ? 1 : 0.4), 1);
         drawLabel(ctx, '🎉', homeX, h * 0.8, u * 0.12);
       } else {
@@ -95,6 +102,12 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
             ss.y = h * 0.14;
             playSfx(() => playChomp());
             burst(s.particles, mx, my, 16, [SIDE_COLOR[side], '#fde047', '#ffffff'], 190);
+            if (endlessRef.current && s.L.eaten + s.R.eaten >= s.nextMilestone) {
+              s.nextMilestone += ENDLESS_STEP;
+              earnStarRef.current();
+              playSfx(() => playFanfare());
+              burst(s.particles, w * 0.5, h * 0.3, 45, CONFETTI_COLORS, 290);
+            }
           }
           // open-wide hint ring around the mouth
           if (ss.p > 0.7 && !open) {
@@ -114,14 +127,13 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
       if (face) {
         drawEmoji(ctx, hatRef.current, face.foreheadX, face.foreheadY - face.size * 0.15, face.size * 0.88, face.tilt * 0.8, 1);
       }
-      // little progress eggs
-      const bx = side === 'L' ? w * 0.06 : w * 0.56;
-      for (let i = 0; i < GOAL; i++) {
-        drawEmoji(ctx, i < ss.eaten ? '⭐' : '▫️', bx + i * w * 0.07, u * 0.14, u * 0.08, 0, 1, false);
-      }
+      // compact progress counter per side
+      const bx = side === 'L' ? t.zones.centerL : t.zones.centerR;
+      const sideLabel = endlessRef.current ? `♾️ ${ss.eaten} 🍎` : `${Math.min(ss.eaten, GOAL)} / ${GOAL} ⭐`;
+      drawLabel(ctx, sideLabel, bx, u * 0.12, u * 0.068, SIDE_COLOR[side]);
     });
 
-    if (s.L.eaten >= GOAL && s.R.eaten >= GOAL) {
+    if (!endlessRef.current && s.L.eaten >= GOAL && s.R.eaten >= GOAL) {
       s.hatch += dt;
       if (s.hatch > 1.2 && !doneRef.current) {
         doneRef.current = true;
@@ -142,6 +154,16 @@ export const TwinDinosGame: React.FC<TwinGameProps> = (props) => {
       options={<EmojiPicker items={HATS} value={hat} onChange={setHat} />}
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          const total = st.current.L.eaten + st.current.R.eaten;
+          st.current.nextMilestone = (Math.floor(total / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

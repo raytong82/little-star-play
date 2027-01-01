@@ -153,8 +153,9 @@ export const GAME_CATALOG: GameCardDef[] = [
     gradient: 'from-indigo-400 via-violet-400 to-purple-500',
     border: 'border-indigo-600',
     sensors: [],
-    players: '1p',
-    categories: ['touch'],
+    players: '1p2p',
+    categories: ['turn', 'touch'],
+    supportsTurnMode: true,
   },
   {
     id: 'whack',
@@ -163,8 +164,9 @@ export const GAME_CATALOG: GameCardDef[] = [
     gradient: 'from-lime-400 via-emerald-400 to-green-500',
     border: 'border-emerald-600',
     sensors: [],
-    players: '1p',
-    categories: ['touch'],
+    players: '1p2p',
+    categories: ['touch', '2p'],
+    dual1p2p: true,
   },
   {
     id: 'spotdiff',
@@ -173,8 +175,9 @@ export const GAME_CATALOG: GameCardDef[] = [
     gradient: 'from-amber-400 via-yellow-400 to-sky-400',
     border: 'border-amber-500',
     sensors: [],
-    players: '1p',
-    categories: ['touch'],
+    players: '1p2p',
+    categories: ['turn', 'touch'],
+    supportsTurnMode: true,
   },
 
   // Speech, Language & Song Games
@@ -564,6 +567,71 @@ export const GAME_CATALOG: GameCardDef[] = [
     categories: ['1p', '2p'],
     dual1p2p: true,
   },
+  {
+    id: 'voiceecho',
+    titleKey: 'voiceecho',
+    emoji: '🦜',
+    gradient: 'from-emerald-400 via-teal-400 to-sky-500',
+    border: 'border-emerald-600',
+    sensors: ['mic'],
+    players: '1p',
+    categories: ['speech'],
+  },
+  {
+    id: 'icecream',
+    titleKey: 'icecream',
+    emoji: '🍨',
+    gradient: 'from-pink-300 via-amber-200 to-sky-300',
+    border: 'border-pink-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['turn', 'touch'],
+    supportsTurnMode: true,
+  },
+  {
+    id: 'rhythmband',
+    titleKey: 'rhythmband',
+    emoji: '🥁',
+    gradient: 'from-amber-300 via-rose-400 to-purple-500',
+    border: 'border-rose-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['touch', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'tidyup',
+    titleKey: 'tidyup',
+    emoji: '🧸',
+    gradient: 'from-amber-300 via-emerald-300 to-teal-400',
+    border: 'border-amber-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['turn', 'touch'],
+    supportsTurnMode: true,
+  },
+  {
+    id: 'headboop',
+    titleKey: 'headboop',
+    emoji: '🎉',
+    gradient: 'from-indigo-400 via-fuchsia-400 to-amber-300',
+    border: 'border-fuchsia-500',
+    sensors: ['camera'],
+    players: '1p2p',
+    categories: ['1p', '2p'],
+    dual1p2p: true,
+  },
+  {
+    id: 'weatherdress',
+    titleKey: 'weatherdress',
+    emoji: '🌦️',
+    gradient: 'from-amber-200 via-sky-300 to-indigo-300',
+    border: 'border-sky-500',
+    sensors: [],
+    players: '1p2p',
+    categories: ['turn', 'touch'],
+    supportsTurnMode: true,
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, GameCardDef> = GAME_CATALOG.reduce(
@@ -638,7 +706,7 @@ export function getEnabledCatalog(
   return GAME_CATALOG.filter((card) => isGameEnabled(card.id, enabledDecorateThemes));
 }
 
-const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars', 'pizzachef'];
+const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars', 'pizzachef', 'icecream'];
 const TOUCH_PICK_IDS: GameId[] = [
   'numbers',
   'colors',
@@ -655,6 +723,10 @@ const TOUCH_PICK_IDS: GameId[] = [
   'sorttrain',
   'bugswat',
   'frogtongue',
+  'icecream',
+  'rhythmband',
+  'tidyup',
+  'weatherdress',
 ];
 
 function hashDayString(dayKey: string): number {

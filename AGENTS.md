@@ -28,14 +28,14 @@ Before implementing any user request:
 ## Key Entry Docs
 - **[README.md](README.md)** — Quick overview, libraries, directory layout, scripts, CI/CD & Vercel deployment.
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — App shell, shared components, camera/vision pipeline, i18n/audio, persistence, and tests.
-- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 50 `GameId` entries (59 components), names, emojis, sensors, modes, and settings.
+- **[docs/GAMES.md](docs/GAMES.md)** — Full catalog of all 56 `GameId` entries (65 components), names, emojis, sensors, modes, and settings.
 
 ## Critical Codebase Invariants
-1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **50** catalog games).
+1. **`GameId` & `GAME_CATALOG` Parity**: Every `GameId` in `src/storage/progressStore.ts` must appear exactly once in `GAME_CATALOG` (`src/data/gameCatalog.ts`), `DEFAULT_PROGRESS.starsByGame`, `src/App.tsx`, and `src/components/GameThumbnail.tsx` (currently **56** catalog games).
 2. **`touch` Category Purity**: Every game in `categories: ['touch']` must have `sensors: []`.
-3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 50 SVGs mount simultaneously on the `All` tab.
+3. **Unique Emojis & Collision-Free SVG Thumbnails**: Every item in `GAME_CATALOG` must have a unique `emoji`. Every `<defs>` element ID inside `GameThumbnail.tsx` must be prefixed with `gt-${gameId}-` (plus theme suffix for `decorate`) because all 56 SVGs mount simultaneously on the `All` tab.
 4. **No Extra In-App Camera/Mic Warning Modal**: Launch camera/mic games directly without an extra app-level confirmation popup (relying on the browser's whole-site permission + Parent Settings → Data & Info tip for iOS Safari).
-5. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward. (`TwinShell` supports optional `maxFaces` 1–4, default `2`, and `stageOverlay` composition without changing existing 2P games.)
+5. **Single-Camera Pause-Release Contract**: Camera stages/games (`CameraMatchStage`, `FullCameraCanvasStage`, `BrushTeethGame`, `TwinShell`) must stop `MediaStream` tracks and clear `video.srcObject = null` whenever `paused` (or `completed`) is true so `PhotoBoothModal` can acquire the camera immediately afterward. (`TwinShell` supports optional `maxFaces` 1–4, default `2`, `stageOverlay` composition, and `endlessMode`/`onEndlessToggle` without changing existing 2P games.)
 6. **Keep `<video>` Mounted on Camera Retake**: In `PhotoBoothModal` and `AvatarCameraModal`, keep `<video>` mounted behind the captured `<img>` preview and re-attach/play (or re-acquire if tracks ended) when returning to framing mode.
 7. **Echo-Safe Audio Cues & Barge-In**: In `SingAlongGame`, enable `echoCancellation: true` on the mic stream, use the shortened `"到你唱喇！"` (`sing_your_turn`) cue with a 180ms post-playback cooldown, and allow early singing via sustained AEC-guarded voice barge-in (`shouldTriggerVoiceBargeIn`) or the 1-tap `"即刻唱！"` / `"Sing Now!"` button.
 8. **React StrictMode Safety**: Never trigger audio (`playPop`), storage writes, or other side effects inside React `setState` updater callbacks.

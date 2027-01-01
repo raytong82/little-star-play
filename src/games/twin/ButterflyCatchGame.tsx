@@ -31,7 +31,8 @@ const THEMES: { id: ThemeId; emoji: string; colors: string[] }[] = [
   { id: '🐠', emoji: '🐠', colors: ['#38bdf8', '#22d3ee', '#fb923c', '#ffffff'] },
 ];
 
-const GOAL = 12;
+const GOAL = 18;
+const ENDLESS_STEP = 10;
 
 interface Critter {
   x: number;
@@ -59,6 +60,7 @@ interface St {
   spawnTimer: number;
   spawned: number;
   caught: number;
+  nextMilestone: number;
   idle: number;
   jarPulse: number;
   clock: number;
@@ -71,6 +73,7 @@ const fresh = (): St => ({
   spawnTimer: 0.25,
   spawned: 0,
   caught: 0,
+  nextMilestone: ENDLESS_STEP,
   idle: 0,
   jarPulse: 0,
   clock: 0,
@@ -80,10 +83,15 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [theme, setTheme] = useState<ThemeId>('🦋');
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
   const themeRef = useRef<ThemeId>(theme);
   themeRef.current = theme;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -307,14 +315,22 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
     // Top Magic Meadow Jar & shared counter
     const jarScale = 1 + s.jarPulse * 0.28;
     drawEmoji(ctx, '🫙', jarX, jarY, u * 0.2 * jarScale, 0, 1);
-    drawProgressBar(ctx, jarX - u * 0.2, u * 0.21, u * 0.4, u * 0.042, s.caught / GOAL, '#fde047');
-    drawLabel(ctx, `${Math.min(s.caught, GOAL)} / ${GOAL} ${activeTheme.emoji}`, jarX, u * 0.3, u * 0.072, '#ffffff', 0.95);
+    drawProgressBar(ctx, jarX - u * 0.2, u * 0.21, u * 0.4, u * 0.042, endlessRef.current ? ((s.caught % ENDLESS_STEP) / ENDLESS_STEP) : (s.caught / GOAL), '#fde047');
+    const jarLabel = endlessRef.current ? `♾️ ${s.caught} ${activeTheme.emoji}` : `${Math.min(s.caught, GOAL)} / ${GOAL} ${activeTheme.emoji}`;
+    drawLabel(ctx, jarLabel, jarX, u * 0.3, u * 0.072, '#ffffff', 0.95);
 
     if (!t.hands.length) {
       drawLabel(ctx, tUi('twinCatchFlyHint', lang), t.zones.splitX, h * 0.88, u * 0.062, '#fde047', 0.88);
     }
 
-    if (s.caught >= GOAL && !doneRef.current) {
+    if (endlessRef.current) {
+      if (s.caught >= s.nextMilestone) {
+        s.nextMilestone += ENDLESS_STEP;
+        earnStarRef.current();
+        burst(s.particles, jarX, u * 0.16, 50, CONFETTI_COLORS, 290);
+        playSfx(() => playFanfare());
+      }
+    } else if (s.caught >= GOAL && !doneRef.current) {
       doneRef.current = true;
       burst(s.particles, jarX, u * 0.16, 55, CONFETTI_COLORS, 300);
       playSfx(() => playFanfare());
@@ -330,6 +346,15 @@ export const ButterflyCatchGame: React.FC<TwinGameProps> = (props) => {
       options={<EmojiPicker items={THEMES} value={theme} onChange={(id) => setTheme(id as ThemeId)} />}
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          st.current.nextMilestone = (Math.floor(st.current.caught / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

@@ -25,7 +25,8 @@ const SHAPES = [
   { id: '🌈', emoji: '🌈' },
   { id: '🐾', emoji: '🐾' },
 ];
-const GOAL = 12;
+const GOAL = 18;
+const ENDLESS_STEP = 10;
 
 interface Rocket {
   x: number;
@@ -48,6 +49,7 @@ interface BurstEmoji {
 
 interface St {
   launched: number;
+  nextMilestone: number;
   clock: number;
   idle: number;
   cool: Record<Side, number>;
@@ -60,6 +62,7 @@ interface St {
 
 const fresh = (): St => ({
   launched: 0,
+  nextMilestone: ENDLESS_STEP,
   clock: 0,
   idle: 0,
   cool: { L: 0, R: 0 },
@@ -74,10 +77,15 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [shape, setShape] = useState('⭐');
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
   const shapeRef = useRef(shape);
   shapeRef.current = shape;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -231,9 +239,17 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
     }
 
     stepParticles(ctx, s.particles, dt, 0.85);
-    drawLabel(ctx, `${Math.min(s.launched, GOAL)} / ${GOAL} ${shapeRef.current}`, w / 2, u * 0.1, u * 0.08, '#ffffff', 0.95);
+    const label = endlessRef.current ? `♾️ ${s.launched} ${shapeRef.current}` : `${Math.min(s.launched, GOAL)} / ${GOAL} ${shapeRef.current}`;
+    drawLabel(ctx, label, w / 2, u * 0.1, u * 0.08, '#ffffff', 0.95);
 
-    if (s.launched >= GOAL && !doneRef.current) {
+    if (endlessRef.current) {
+      if (s.launched >= s.nextMilestone) {
+        s.nextMilestone += ENDLESS_STEP;
+        earnStarRef.current();
+        burst(s.particles, w / 2, h * 0.35, 55, CONFETTI_COLORS, 300);
+        playSfx(() => playFanfare());
+      }
+    } else if (s.launched >= GOAL && !doneRef.current) {
       doneRef.current = true;
       burst(s.particles, w / 2, h * 0.35, 60, CONFETTI_COLORS, 320);
       playSfx(() => playFanfare());
@@ -249,6 +265,15 @@ export const ReachFireworksGame: React.FC<TwinGameProps> = (props) => {
       options={<EmojiPicker items={SHAPES} value={shape} onChange={setShape} />}
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          st.current.nextMilestone = (Math.floor(st.current.launched / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

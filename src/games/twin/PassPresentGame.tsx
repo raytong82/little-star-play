@@ -25,7 +25,7 @@ const GIFTS = [
   { id: '🎈', emoji: '🎈' },
 ];
 const SURPRISES = ['🧸', '🚗', '🦄', '🪀', '🍭', '🐥'];
-const GOAL = 3;
+const GOAL = 6;
 
 interface St {
   holder: Side;

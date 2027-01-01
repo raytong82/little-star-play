@@ -40,6 +40,46 @@ export function loadHomeTab(): HomeCategory {
 }
 
 type QuickTab = 'fav' | 'recent' | 'today';
+type AllSubFilter = 'all' | 'ar_dressup' | 'hunt_peek' | 'creative_music';
+
+const SUB_FILTER_IDS: Record<Exclude<AllSubFilter, 'all'>, GameId[]> = {
+  ar_dressup: [
+    'careerplay',
+    'armasks',
+    'facematch',
+    'hatstack',
+    'feedmascot',
+    'headboop',
+    'brushteeth',
+    'posematch',
+  ],
+  hunt_peek: [
+    'flashlight',
+    'nightflyers',
+    'peeklens',
+    'twinpeekaboo',
+    'colorhunt',
+    'spotdiff',
+    'bubblewash',
+    'bugswat',
+    'frogtongue',
+    'whack',
+    'airbubbles',
+  ],
+  creative_music: [
+    'butterfly',
+    'decorate',
+    'rhythmband',
+    'airxylophone',
+    'singalong',
+    'voiceecho',
+    'fingertrace',
+    'soundcards',
+    'pizzachef',
+    'icecream',
+    'weatherdress',
+  ],
+};
 
 interface HomeScreenProps {
   progress: ProgressState;
@@ -74,6 +114,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     if (progress.recentGames.length > 0) return 'recent';
     return 'today';
   });
+  const [subFilter, setSubFilter] = useState<AllSubFilter>('all');
   const [editFavorites, setEditFavorites] = useState(false);
 
   // Track pointer movement + short mount cooldown so quitting a game or scrolling never accidentally launches a game
@@ -90,6 +131,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setSubFilter('all');
+  }, [activeTab]);
 
   const handleContainerPointerDown = (e: React.PointerEvent) => {
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
@@ -108,6 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleTabClick = (next: HomeCategory) => {
     if (didScrollRef.current) return;
     playPop(2);
+    setSubFilter('all');
     onSelectTab(next);
   };
 
@@ -150,10 +196,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return todaysPicks;
   }, [quickTab, progress.favoriteGames, progress.recentGames, enabledCardById, todaysPicks]);
 
-  const visibleCards =
-    activeTab === 'all'
-      ? enabledCatalog
-      : enabledCatalog.filter((c) => c.categories.includes(activeTab));
+  const visibleCards = useMemo(() => {
+    const base =
+      activeTab === 'all'
+        ? enabledCatalog
+        : enabledCatalog.filter((c) => c.categories.includes(activeTab));
+
+    const filtered =
+      activeTab === 'all' && subFilter !== 'all'
+        ? base.filter((c) => SUB_FILTER_IDS[subFilter].includes(c.id))
+        : base;
+
+    if (activeTab === 'all' && progress.favoriteGames.length > 0) {
+      const favSet = new Set(progress.favoriteGames);
+      return [
+        ...filtered.filter((c) => favSet.has(c.id)),
+        ...filtered.filter((c) => !favSet.has(c.id)),
+      ];
+    }
+    return filtered;
+  }, [activeTab, enabledCatalog, subFilter, progress.favoriteGames]);
 
   const launchCard = (card: GameCardDef, fromTab?: HomeCategory) => {
     if (!readyForTapRef.current || didScrollRef.current) return;
@@ -464,6 +526,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             })}
           </div>
 
+          {activeTab === 'all' && (
+            <div
+              data-testid="home-subfilter-row"
+              className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pb-1"
+            >
+              {(
+                [
+                  { id: 'all', emoji: '✨', labelKey: 'subFilterAll' },
+                  { id: 'ar_dressup', emoji: '🎭', labelKey: 'subFilterAr' },
+                  { id: 'hunt_peek', emoji: '🔦', labelKey: 'subFilterHunt' },
+                  { id: 'creative_music', emoji: '🎨', labelKey: 'subFilterCreative' },
+                ] as const
+              ).map((sf) => {
+                const active = subFilter === sf.id;
+                return (
+                  <button
+                    key={sf.id}
+                    type="button"
+                    data-testid={`subfilter-${sf.id}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (didScrollRef.current) return;
+                      playPop(2);
+                      setSubFilter(sf.id);
+                    }}
+                    className={`kid-btn inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-extrabold text-[11px] sm:text-xs border cursor-pointer transition-all ${
+                      active
+                        ? 'bg-amber-400 text-amber-950 border-amber-500 shadow'
+                        : 'bg-white/80 text-sky-800 border-sky-200 hover:bg-sky-50'
+                    }`}
+                  >
+                    <span>{sf.emoji}</span>
+                    <span>{tUi(sf.labelKey, lang)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Educational Game Cards Grid */}

@@ -1544,6 +1544,175 @@ export const GameThumbnail: React.FC<GameThumbnailProps> = ({
             <polygon points="80,22 89,28 86,40 74,40 71,28" fill="#facc15" stroke="#b45309" strokeWidth="1.6" />
           </>
         );
+
+      case 'voiceecho':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-voiceecho-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#6ee7b7" />
+                <stop offset="100%" stopColor="#38bdf8" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-voiceecho-bg)" />
+            {/* Sound wave arcs */}
+            <path d="M104 34 Q118 50 104 66" stroke="#fef08a" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <path d="M116 24 Q136 50 116 76" stroke="#fff" strokeWidth="3.5" fill="none" strokeLinecap="round" opacity="0.9" />
+            {/* Cute parrot body */}
+            <ellipse cx="66" cy="58" rx="22" ry="28" fill="#10b981" stroke="#065f46" strokeWidth="2.5" />
+            <ellipse cx="60" cy="64" rx="11" ry="18" fill="#34d399" />
+            {/* Wing */}
+            <path d="M44 50 Q30 62 46 78 Q56 68 54 52 Z" fill="#0ea5e9" stroke="#0369a1" strokeWidth="2" />
+            {/* Head crest */}
+            <path d="M58 28 Q54 14 66 20 Q72 10 76 24 Z" fill="#ef4444" />
+            {/* Eye & beak */}
+            <circle cx="72" cy="44" r="6" fill="#fff" />
+            <circle cx="74" cy="44" r="3" fill="#0f172a" />
+            <path d="M84 44 Q98 48 90 60 Q82 56 82 48 Z" fill="#facc15" stroke="#b45309" strokeWidth="2" />
+            {/* Musical note */}
+            <text x="128" y="34" fill="#fef08a" fontSize="22" fontWeight="900">♪</text>
+          </>
+        );
+
+      case 'icecream':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-icecream-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fbcfe8" />
+                <stop offset="55%" stopColor="#fef3c7" />
+                <stop offset="100%" stopColor="#bae6fd" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-icecream-bg)" />
+            {/* Counter plate */}
+            <ellipse cx="80" cy="90" rx="54" ry="8" fill="#fde68a" stroke="#f59e0b" strokeWidth="2" />
+            {/* Waffle cone */}
+            <polygon points="62,56 98,56 80,92" fill="#f59e0b" stroke="#b45309" strokeWidth="2.5" strokeLinejoin="round" />
+            <line x1="68" y1="67" x2="92" y2="67" stroke="#fef3c7" strokeWidth="2" opacity="0.7" />
+            <line x1="73" y1="78" x2="87" y2="78" stroke="#fef3c7" strokeWidth="2" opacity="0.7" />
+            {/* Bottom mint scoop */}
+            <circle cx="80" cy="48" r="19" fill="#86efac" stroke="#16a34a" strokeWidth="2.2" />
+            {/* Top strawberry scoop */}
+            <circle cx="80" cy="27" r="16" fill="#fb7185" stroke="#be123c" strokeWidth="2.2" />
+            {/* Cherry */}
+            <circle cx="80" cy="11" r="6" fill="#ef4444" stroke="#991b1b" strokeWidth="1.5" />
+            <path d="M80 6 Q88 2 94 7" stroke="#15803d" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {/* Rainbow sprinkles & sparkles */}
+            <rect x="72" y="22" width="6" height="2.6" rx="1.3" fill="#fde047" transform="rotate(20 72 22)" />
+            <rect x="86" y="28" width="6" height="2.6" rx="1.3" fill="#38bdf8" transform="rotate(-20 86 28)" />
+            <polygon points={renderStarPoints(34, 34, 7, 3)} fill="#facc15" />
+            <polygon points={renderStarPoints(126, 30, 8, 3.5)} fill="#f472b6" />
+          </>
+        );
+
+      case 'rhythmband':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-rhythmband-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fde68a" />
+                <stop offset="50%" stopColor="#fda4af" />
+                <stop offset="100%" stopColor="#c4b5fd" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-rhythmband-bg)" />
+            {/* Colorful stage pads */}
+            <rect x="18" y="34" width="38" height="46" rx="12" fill="#f43f5e" stroke="#fff" strokeWidth="2.5" />
+            <rect x="61" y="28" width="38" height="52" rx="12" fill="#facc15" stroke="#fff" strokeWidth="2.5" />
+            <rect x="104" y="34" width="38" height="46" rx="12" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+            {/* Drum center */}
+            <ellipse cx="80" cy="54" rx="15" ry="9" fill="#fff" stroke="#b45309" strokeWidth="2.5" />
+            <line x1="68" y1="40" x2="77" y2="52" stroke="#78350f" strokeWidth="3.5" strokeLinecap="round" />
+            <line x1="92" y1="40" x2="83" y2="52" stroke="#78350f" strokeWidth="3.5" strokeLinecap="round" />
+            {/* Mini piano keys on left */}
+            <rect x="26" y="48" width="22" height="20" rx="3" fill="#fff" />
+            <rect x="31" y="48" width="4" height="11" fill="#1e293b" />
+            <rect x="39" y="48" width="4" height="11" fill="#1e293b" />
+            {/* Bell on right */}
+            <circle cx="123" cy="57" r="10" fill="#fde047" stroke="#0369a1" strokeWidth="2" />
+            {/* Floating music notes */}
+            <text x="26" y="24" fill="#be1239" fontSize="20" fontWeight="900">♪</text>
+            <text x="122" y="24" fill="#4f46e5" fontSize="22" fontWeight="900">♫</text>
+          </>
+        );
+
+      case 'tidyup':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-tidyup-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fef3c7" />
+                <stop offset="100%" stopColor="#a7f3d0" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-tidyup-bg)" />
+            {/* Toy box */}
+            <rect x="38" y="44" width="84" height="44" rx="10" fill="#f59e0b" stroke="#b45309" strokeWidth="3" />
+            <rect x="34" y="38" width="92" height="12" rx="6" fill="#fbbf24" stroke="#b45309" strokeWidth="2.5" />
+            <rect x="66" y="58" width="28" height="12" rx="5" fill="#fef3c7" />
+            {/* Cute items neatly landing in the box */}
+            <rect x="48" y="20" width="20" height="22" rx="4" fill="#38bdf8" stroke="#0369a1" strokeWidth="2" />
+            <circle cx="84" cy="24" r="12" fill="#fb7185" stroke="#be123c" strokeWidth="2" />
+            <circle cx="75" cy="14" r="5" fill="#fb7185" />
+            <circle cx="93" cy="14" r="5" fill="#fb7185" />
+            <polygon points="108,42 98,22 118,22" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+            {/* Sparkles */}
+            <polygon points={renderStarPoints(24, 30, 7, 3)} fill="#facc15" />
+            <polygon points={renderStarPoints(136, 26, 7, 3)} fill="#34d399" />
+          </>
+        );
+
+      case 'headboop':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-headboop-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#818cf8" />
+                <stop offset="52%" stopColor="#f472b6" />
+                <stop offset="100%" stopColor="#fde047" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-headboop-bg)" />
+            {/* Floating balloons above */}
+            <ellipse cx="44" cy="28" rx="15" ry="18" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+            <ellipse cx="84" cy="22" rx="16" ry="19" fill="#fb7185" stroke="#fff" strokeWidth="2.5" />
+            <ellipse cx="122" cy="30" rx="14" ry="17" fill="#4ade80" stroke="#fff" strokeWidth="2.5" />
+            {/* Happy kid head with glowing headband bumper */}
+            <circle cx="80" cy="70" r="24" fill="#fde68a" stroke="#fff" strokeWidth="2.5" />
+            <path d="M56 64 A26 26 0 0 1 104 64" fill="none" stroke="#facc15" strokeWidth="7" strokeLinecap="round" />
+            <circle cx="72" cy="68" r="2.8" fill="#1e293b" />
+            <circle cx="88" cy="68" r="2.8" fill="#1e293b" />
+            <path d="M72 78 Q80 86 88 78" stroke="#be1239" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            {/* Boop impact stars */}
+            <polygon points={renderStarPoints(80, 44, 8, 3.5)} fill="#fef08a" />
+          </>
+        );
+
+      case 'weatherdress':
+        return (
+          <>
+            <defs>
+              <linearGradient id="gt-weatherdress-bg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#fde68a" />
+                <stop offset="50%" stopColor="#bae6fd" />
+                <stop offset="100%" stopColor="#e0e7ff" />
+              </linearGradient>
+            </defs>
+            <rect width="160" height="100" fill="url(#gt-weatherdress-bg)" />
+            {/* Sun left */}
+            <circle cx="38" cy="28" r="14" fill="#facc15" stroke="#f59e0b" strokeWidth="2" />
+            {/* Cloud & rain right */}
+            <path d="M104 34 Q104 20 118 20 Q126 12 138 22 Q148 24 146 36 Z" fill="#fff" stroke="#94a3b8" strokeWidth="2" />
+            <line x1="116" y1="40" x2="112" y2="50" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="130" y1="40" x2="126" y2="50" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+            {/* Cute raincoat / scarf outfit center */}
+            <path d="M62 48 L72 40 H88 L98 48 L108 62 L98 68 L94 60 V88 H66 V60 L62 68 L52 62 Z" fill="#fb7185" stroke="#be123c" strokeWidth="2.5" strokeLinejoin="round" />
+            <rect x="68" y="42" width="24" height="10" rx="5" fill="#facc15" stroke="#b45309" strokeWidth="1.8" />
+            <circle cx="80" cy="64" r="3.5" fill="#fef08a" />
+            <circle cx="80" cy="76" r="3.5" fill="#fef08a" />
+          </>
+        );
     }
   };
 

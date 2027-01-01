@@ -24,7 +24,8 @@ const SETS = [
   { id: 'drums', emoji: '🥁', notes: [130.8, 164.8, 196, 261.6] },
   { id: 'piano', emoji: '🎹', notes: [293.7, 370, 440, 587.3] },
 ];
-const GOAL = 5;
+const GOAL = 10;
+const ENDLESS_STEP = 8;
 const PAD_COLORS = ['#38bdf8', '#60a5fa', '#f472b6', '#fb7185'];
 
 interface St {
@@ -34,20 +35,33 @@ interface St {
   clock: number;
   idle: number;
   duets: number;
+  nextMilestone: number;
   particles: Particle[];
 }
 const fresh = (): St => ({
-  glow: [0, 0, 0, 0], cool: [0, 0, 0, 0], last: { L: -9, R: -9 }, clock: 0, idle: 0, duets: 0, particles: [],
+  glow: [0, 0, 0, 0],
+  cool: [0, 0, 0, 0],
+  last: { L: -9, R: -9 },
+  clock: 0,
+  idle: 0,
+  duets: 0,
+  nextMilestone: ENDLESS_STEP,
+  particles: [],
 });
 
 export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [setId, setSetId] = useState('bells');
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
   const setRef = useRef(setId);
   setRef.current = setId;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -88,7 +102,13 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
         s.last = { L: -9, R: -9 };
         burst(s.particles, t.zones.splitX, h * 0.3, 50, CONFETTI_COLORS, 300);
         set.notes.forEach((n, k) => window.setTimeout(() => playSfx(() => playNote(n * 1.5, 0.5)), k * 90));
-        if (s.duets >= GOAL && !doneRef.current) {
+        if (endlessRef.current) {
+          if (s.duets >= s.nextMilestone) {
+            s.nextMilestone += ENDLESS_STEP;
+            earnStarRef.current();
+            playSfx(() => playFanfare());
+          }
+        } else if (s.duets >= GOAL && !doneRef.current) {
           doneRef.current = true;
           playSfx(() => playFanfare());
           setDone({ title: tUi('twinDoneTitle', lang), subtitle: `${set.emoji} x ${s.duets}` });
@@ -127,7 +147,8 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
       drawEmoji(ctx, set.emoji, cx, y, r * 1.25, 0, 0.98);
     }
     stepParticles(ctx, s.particles, dt);
-    drawLabel(ctx, `${set.emoji} ${s.duets} / ${GOAL} 🎶`, w / 2, u * 0.1, u * 0.08);
+    const label = endlessRef.current ? `${set.emoji} ♾️ ${s.duets} 🎶` : `${set.emoji} ${Math.min(s.duets, GOAL)} / ${GOAL} 🎶`;
+    drawLabel(ctx, label, w / 2, u * 0.1, u * 0.08);
   };
 
   return (
@@ -138,6 +159,15 @@ export const DuetBandGame: React.FC<TwinGameProps> = (props) => {
       options={<EmojiPicker items={SETS} value={setId} onChange={setSetId} />}
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          st.current.nextMilestone = (Math.floor(st.current.duets / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

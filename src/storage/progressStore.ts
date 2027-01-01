@@ -56,7 +56,13 @@ export type GameId =
   | 'armasks'
   | 'frogtongue'
   | 'peeklens'
-  | 'careerplay';
+  | 'careerplay'
+  | 'voiceecho'
+  | 'icecream'
+  | 'rhythmband'
+  | 'tidyup'
+  | 'headboop'
+  | 'weatherdress';
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
 export const DEFAULT_PUZZLE_DIFFICULTY: PuzzleDifficulty = 'easy';
@@ -299,6 +305,12 @@ export const DEFAULT_PROGRESS: ProgressState = {
     frogtongue: 0,
     peeklens: 0,
     careerplay: 0,
+    voiceecho: 0,
+    icecream: 0,
+    rhythmband: 0,
+    tidyup: 0,
+    headboop: 0,
+    weatherdress: 0,
   },
   favoriteGames: [],
   recentGames: [],

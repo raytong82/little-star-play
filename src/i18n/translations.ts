@@ -741,6 +741,88 @@ export const VOICE_CLIPS = {
     yue: '變身小小畫家！揮灑彩虹顏料畫出七彩靚畫啦！',
     en: 'You are a Little Artist! Splash rainbow paint to make colorful art!',
   },
+  // Coloring Studio new scenes & rainbow swatch
+  color_rainbow: { yue: '閃閃彩虹色！', en: 'Sparkly rainbow!' },
+  coloring_intro_dino: {
+    yue: '幫得意小恐龍填上靚靚顏色啦！',
+    en: 'Let us color the friendly little dinosaur!',
+  },
+  coloring_fly_dino: {
+    yue: '嘩！彩虹小恐龍好開心跳起嚟呀！',
+    en: 'Yay! Your rainbow dinosaur is dancing happily!',
+  },
+  coloring_intro_unicorn: {
+    yue: '幫魔法獨角獸填上七彩顏色啦！',
+    en: 'Let us paint the magical unicorn!',
+  },
+  coloring_fly_unicorn: {
+    yue: '嘩！閃亮獨角獸飛上彩虹喇！',
+    en: 'Wow! Your sparkling unicorn is flying on a rainbow!',
+  },
+  coloring_intro_firetruck: {
+    yue: '幫威風消防車填上靚靚顏色啦！',
+    en: 'Let us color the brave fire truck!',
+  },
+  coloring_fly_firetruck: {
+    yue: '嗚嗚嗚！七彩消防車出發救人喇！',
+    en: 'Wee-woo! Your colorful fire truck is zooming out!',
+  },
+  coloring_intro_castle: {
+    yue: '幫夢幻彩虹城堡填上靚靚顏色啦！',
+    en: 'Let us paint the rainbow castle!',
+  },
+  coloring_fly_castle: {
+    yue: '嘩！你嘅彩虹城堡閃閃發光好靚呀！',
+    en: 'Whoa! Your rainbow castle is shining so bright!',
+  },
+  // Silly Voice Echo
+  voiceecho_intro: {
+    yue: '揀隻得意動物，對住咪講嘢，佢會用搞鬼聲音學你講返㗎！',
+    en: 'Pick a silly buddy and talk into the mic to hear your funny echo!',
+  },
+  voiceecho_hello: { yue: '哈囉！你叫咩名呀？', en: 'Hello! What is your name?' },
+  voiceecho_laugh: { yue: '哈哈哈！好好笑呀！', en: 'Ha ha ha! That is so silly!' },
+  voiceecho_meow: { yue: '喵喵！今日開唔開心呀？', en: 'Meow meow! Are you happy today?' },
+  voiceecho_woof: { yue: '汪汪！一齊大聲叫啦！', en: 'Woof woof! Let us say hello loud!' },
+  voiceecho_ribbit: { yue: '呱呱！跳高高大聲笑啦！', en: 'Ribbit ribbit! Give a big funny giggle!' },
+  voiceecho_happy: { yue: '嗶嗶啵！機械人同你講哈囉！', en: 'Beep boop! Hello from your robot buddy!' },
+  // Twin Ice Cream Shop
+  icecream_intro: {
+    yue: '歡迎嚟雪糕店！一齊輪流揀甜筒、雪糕球同配料啦！',
+    en: 'Welcome to the Ice Cream Shop! Take turns building yummy cones!',
+  },
+  icecream_cone: { yue: '第一步，揀一個香脆甜筒或者杯仔！', en: 'First, pick a crunchy cone or cup!' },
+  icecream_scoop: { yue: '加一球好好味嘅雪糕上去啦！', en: 'Add a yummy scoop of ice cream!' },
+  icecream_topping: { yue: '灑上閃閃配料同車厘子！', en: 'Add tasty toppings on top!' },
+  icecream_yummy: { yue: '嘩！雪糕整好喇，好味到舔舔脷！', en: 'Yummy! Your ice cream cone is ready to serve!' },
+  // Animal Rhythm Band
+  rhythmband_intro: {
+    yue: '歡迎嚟動物小樂隊！拍吓動物樂器一齊jam歌啦！',
+    en: 'Welcome to the Animal Rhythm Band! Tap the animals to make music!',
+  },
+  // Tidy-Up Helper
+  tidyup_intro: {
+    yue: '執玩具時間！幫每樣嘢搵啱屬於佢嘅收納箱啦！',
+    en: 'Tidy-up time! Put every item into the matching box!',
+  },
+  tidyup_done: {
+    yue: '嘩！間房執得好乾淨好整齊！真係乖寶寶！',
+    en: 'Wow! Everything is neat and tidy! Great helper!',
+  },
+  // Head-Boop Balloon Party
+  headboop_intro: {
+    yue: '頭頂氣球派對！用頭仔頂高氣球唔好俾佢跌落地下呀！',
+    en: 'Head-Boop Balloon Party! Boop the floating balloons up with your head!',
+  },
+  // Weather Wardrobe
+  weatherdress_intro: {
+    yue: '轉吓天氣輪，幫好朋友揀啱今日著嘅衫仔啦！',
+    en: 'Spin the weather wheel and dress your buddy for the weather!',
+  },
+  weather_sunny: { yue: '今日出大太陽好曬呀！要戴咩呢？', en: 'It is sunny and bright today! What should we wear?' },
+  weather_rainy: { yue: '今日落大雨呀！點樣唔會整濕呢？', en: 'It is raining today! What keeps us dry?' },
+  weather_snowy: { yue: '今日落雪好凍呀！點樣保暖呢？', en: 'It is snowy and cold! What keeps us warm?' },
+  weather_windy: { yue: '今日吹大風好涼呀！著咩最舒服呢？', en: 'It is windy outside! What should we put on?' },
 } as const;
 
 export type VoiceClipId = keyof typeof VOICE_CLIPS;
@@ -1538,6 +1620,65 @@ export const UI_TEXT = {
   careerPlayDiff1: { yue: '超容易觸發', en: 'Super Easy' },
   careerPlayDiff2: { yue: '啱啱好', en: 'Just Right' },
   careerPlayDiff3: { yue: '小小大英雄', en: 'Hero Mode' },
+  // HomeScreen quick sub-filters
+  subFilterAll: { yue: '全部', en: 'All' },
+  subFilterAr: { yue: '變身AR', en: 'Dress-Up & AR' },
+  subFilterHunt: { yue: '尋寶捉捉', en: 'Hunt & Peek' },
+  subFilterCreative: { yue: '創作音樂', en: 'Creative & Music' },
+  // Coloring Studio save-to-album
+  saveToAlbum: { yue: '存入相簿', en: 'Save to Album' },
+  savedToAlbum: { yue: '已存入相簿！', en: 'Saved to Album!' },
+  // AR Masks 4P & Endless labels
+  arMasksDoneTitle4P: { yue: '鬼馬面具派對！魔法滿分！', en: 'Mask Party Superstars!' },
+  // Silly Voice Echo
+  voiceecho: { yue: '學動物講嘢', en: 'Silly Voice Echo' },
+  voiceEchoRecord: { yue: '按住/點一下講嘢', en: 'Tap to Talk' },
+  voiceEchoStop: { yue: '講完！聽回音', en: 'Stop & Echo!' },
+  voiceEchoPlaying: { yue: '學緊你講嘢⋯', en: 'Echoing...' },
+  voiceEchoDemo: { yue: '聽動物示範', en: 'Hear Buddy' },
+  voiceEchoHint: { yue: '揀隻動物，點咪高峰講句嘢聽搞鬼回音！', en: 'Pick a buddy and tap the mic for a silly pitch echo!' },
+  voiceEchoMicFallback: { yue: '未開到咪高峰，照樣可以聽動物搞鬼示範！', en: 'Mic unavailable — tap Hear Buddy to play silly voices!' },
+  voiceEchoDoneTitle: { yue: '搞鬼配音小明星！', en: 'Silly Voice Superstar!' },
+  voiceEchoMilestone: { yue: '回音加一星！', en: 'Echo Star!' },
+  // Twin Ice Cream Shop
+  icecream: { yue: '齊齊整雪糕', en: 'Twin Ice Cream Shop' },
+  icecreamStepCone: { yue: '揀甜筒或杯仔！', en: 'Pick a cone or cup!' },
+  icecreamStepScoop1: { yue: '揀第一球雪糕！', en: 'Pick scoop #1!' },
+  icecreamStepScoop2: { yue: '揀第二球雪糕！', en: 'Pick scoop #2!' },
+  icecreamStepTopping: { yue: '加閃閃配料！', en: 'Add yummy toppings!' },
+  icecreamServeBtn: { yue: '請客開餐！', en: 'Serve Treat!' },
+  icecreamDoneTitle: { yue: '甜品小廚神！雪糕好好味！', en: 'Ice Cream Master Chefs!' },
+  // Animal Rhythm Band
+  rhythmband: { yue: '動物小樂隊', en: 'Animal Rhythm Band' },
+  bandModeFree: { yue: '自由演奏', en: 'Free Jam' },
+  bandModeFollow: { yue: '跟住發光彈', en: 'Follow Glow' },
+  bandMilestoneCheer: { yue: '小小音樂家加一星！', en: 'Music Star!' },
+  bandSongLabel: { yue: '兒歌', en: 'Song' },
+  // Tidy-Up Helper
+  tidyup: { yue: '執玩具小幫手', en: 'Tidy-Up Helper' },
+  tidyBinToys: { yue: '玩具箱', en: 'Toy Box' },
+  tidyBinBooks: { yue: '書架', en: 'Bookshelf' },
+  tidyBinClothes: { yue: '衫籃', en: 'Laundry' },
+  tidyBinFruit: { yue: '生果籃', en: 'Fruit Bowl' },
+  tidyHint: { yue: '點物件再點收納箱，或直接拖過去！', en: 'Tap an item then its box, or drag it in!' },
+  tidyDoneTitle: { yue: '執屋小能手！好乾淨整齊！', en: 'Super Tidy-Up Helper!' },
+  // Head-Boop Balloon Party
+  headboop: { yue: '頭頂氣球派對', en: 'Head-Boop Party' },
+  headBoopHint: { yue: '用頭仔頂起氣球，亦可以直接點氣球！', en: 'Boop balloons with your head, or tap them!' },
+  headBoopDoneTitle: { yue: '頭頂氣球大王！好犀利！', en: 'Head-Boop Champions!' },
+  headBoopMilestone: { yue: '氣球加一星！', en: 'Balloon Star!' },
+  // Weather Wardrobe
+  weatherdress: { yue: '天氣小衣櫃', en: 'Weather Wardrobe' },
+  weatherSpinBtn: { yue: '轉天氣輪', en: 'Next Weather' },
+  weatherSunny: { yue: '晴天', en: 'Sunny' },
+  weatherRainy: { yue: '雨天', en: 'Rainy' },
+  weatherSnowy: { yue: '雪天', en: 'Snowy' },
+  weatherWindy: { yue: '大風', en: 'Windy' },
+  weatherDoneTitle: { yue: '天氣配搭小達人！', en: 'Weather Wardrobe Star!' },
+  // Whack-a-Mole 2P
+  whackCoopLabel: { yue: '齊齊拍地鼠', en: 'Co-op Whack' },
+  // TwinShell Endless milestone
+  twinMilestoneCheer: { yue: '太叻喇！加一星！', en: 'Awesome! +1 Star!' },
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT;

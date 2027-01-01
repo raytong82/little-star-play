@@ -12,6 +12,7 @@ import {
 } from '../storage/progressStore';
 import { MascotMood, MascotSvg } from '../components/Mascots';
 import { RoundCompleteOverlay } from '../components/RoundCompleteOverlay';
+import { TurnTakingBar, TwinPlayer, getTurnBgClass } from '../components/TurnTakingBar';
 import { playGentleTryAgain, playPop, playSuccessChime } from '../audio/sfx';
 import { playRandomPraise } from '../audio/audioManager';
 
@@ -19,6 +20,7 @@ interface MemoryGameProps {
   mascot: MascotId;
   pairCount?: number;
   previewSeconds?: number;
+  turnMode?: boolean;
   paused?: boolean;
   onEarnStar: () => void;
   onOpenPhotoBooth: () => void;
@@ -217,6 +219,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   mascot,
   pairCount = DEFAULT_MEMORY_PAIRS,
   previewSeconds = DEFAULT_MEMORY_PREVIEW_SECONDS,
+  turnMode = false,
   paused = false,
   onEarnStar,
   onOpenPhotoBooth,
@@ -233,10 +236,16 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   const [completed, setCompleted] = useState(false);
   const [previewTimeLeft, setPreviewTimeLeft] = useState(effectivePreviewSeconds);
   const [roundId, setRoundId] = useState(0);
+  const [activePlayer, setActivePlayer] = useState<TwinPlayer>('pink');
+  const [pinkStars, setPinkStars] = useState(0);
+  const [yellowStars, setYellowStars] = useState(0);
+  const [cheerCount, setCheerCount] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const mountedRef = useRef(true);
   const langRef = useRef(lang);
+  const activePlayerRef = useRef<TwinPlayer>('pink');
+  activePlayerRef.current = activePlayer;
   const wasPreviewingRef = useRef(effectivePreviewSeconds > 0);
 
   const isPreviewing = previewTimeLeft > 0;
@@ -267,6 +276,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       setChecking(false);
       setMood('idle');
       setCompleted(false);
+      setActivePlayer('pink');
+      activePlayerRef.current = 'pink';
+      setPinkStars(0);
+      setYellowStars(0);
+      setCheerCount(0);
       wasPreviewingRef.current = previewSec > 0;
       setPreviewTimeLeft(previewSec);
       setRoundId((r) => r + 1);
@@ -320,6 +334,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     const [firstUid, secondUid] = nextFlipped;
     const firstCard = deck.find((c) => c.uid === firstUid);
     const secondCard = deck.find((c) => c.uid === secondUid);
+    const turnOwner = activePlayerRef.current;
 
     if (firstCard && secondCard && firstCard.pairId === secondCard.pairId) {
       const nextMatched = [...matchedPairIds, firstCard.pairId];
@@ -328,6 +343,10 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           if (!mountedRef.current) return;
           playSuccessChime();
           onEarnStar();
+          if (turnMode) {
+            if (turnOwner === 'pink') setPinkStars((s) => s + 1);
+            else setYellowStars((s) => s + 1);
+          }
           setMood('cheer');
           confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
           playRandomPraise(langRef.current);
@@ -343,6 +362,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
               }, 750),
             );
           } else {
+            if (turnMode) {
+              const nextP: TwinPlayer = turnOwner === 'pink' ? 'yellow' : 'pink';
+              setActivePlayer(nextP);
+              activePlayerRef.current = nextP;
+            }
             timersRef.current.push(
               window.setTimeout(() => {
                 if (!mountedRef.current) return;
@@ -366,6 +390,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           setFlippedUids([]);
           setChecking(false);
           setMood('idle');
+          if (turnMode) {
+            const nextP: TwinPlayer = turnOwner === 'pink' ? 'yellow' : 'pink';
+            setActivePlayer(nextP);
+            activePlayerRef.current = nextP;
+          }
         }, 1650),
       );
     }
@@ -383,7 +412,24 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
             : 'grid-cols-4 grid-rows-4 max-w-3xl';
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-2.5 sm:px-6 py-2 sm:py-3 gap-1.5 overflow-hidden">
+    <div
+      className={`flex flex-col items-center justify-between h-full w-full max-w-4xl mx-auto px-2.5 sm:px-6 py-2 sm:py-3 gap-1.5 overflow-hidden ${
+        turnMode ? getTurnBgClass(activePlayer) : ''
+      }`}
+    >
+      {turnMode && (
+        <div className="w-full shrink-0">
+          <TurnTakingBar
+            activePlayer={activePlayer}
+            pinkStars={pinkStars}
+            yellowStars={yellowStars}
+            cheerCount={cheerCount}
+            onCheer={() => setCheerCount((c) => c + 1)}
+            canSwap={matchedPairIds.length === 0 && flippedUids.length === 0}
+            onSwapStarter={() => setActivePlayer((p) => (p === 'pink' ? 'yellow' : 'pink'))}
+          />
+        </div>
+      )}
       {/* Progress pair dots */}
       <div className="flex items-center gap-2 shrink-0">
         {Array.from({ length: effectivePairs }).map((_, i) => (

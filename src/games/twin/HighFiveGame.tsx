@@ -18,23 +18,38 @@ import {
 } from './twinKit';
 
 const ANIMALS = ['🐶', '🐱', '🐰', '🐼', '🦁', '🐸', '🐵', '🐘'];
-const GOAL = 5;
+const GOAL = 10;
+const ENDLESS_STEP = 6;
 
 interface St {
   hold: number;
   success: number;
   cooldown: number;
   idle: number;
+  nextMilestone: number;
   parade: { emoji: string; x: number }[];
   particles: Particle[];
 }
-const fresh = (): St => ({ hold: 0, success: 0, cooldown: 0, idle: 0, parade: [], particles: [] });
+const fresh = (): St => ({
+  hold: 0,
+  success: 0,
+  cooldown: 0,
+  idle: 0,
+  nextMilestone: ENDLESS_STEP,
+  parade: [],
+  particles: [],
+});
 
 export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
   const { lang } = useLanguage();
   const [level, setLevel] = useState<1 | 2 | 3>(2);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [done, setDone] = useState<{ title: string; subtitle?: string } | null>(null);
   const st = useRef<St>(fresh());
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const earnStarRef = useRef(props.onEarnStar);
+  earnStarRef.current = props.onEarnStar;
   const doneRef = useRef(false);
 
   const restart = useCallback(() => {
@@ -72,10 +87,19 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
       s.idle = 0;
       burst(s.particles, t.zones.splitX, t.zones.seatY, 40, CONFETTI_COLORS, 260);
       playSfx(() => playSuccessChime());
-      if (s.parade.length >= GOAL && !doneRef.current) {
+      if (endlessRef.current) {
+        if (s.parade.length >= s.nextMilestone) {
+          s.nextMilestone += ENDLESS_STEP;
+          earnStarRef.current();
+          playSfx(() => playFanfare());
+          burst(s.particles, w * 0.5, h * 0.3, 45, CONFETTI_COLORS, 290);
+        } else {
+          playCue('cue_highfive', t.lang);
+        }
+      } else if (s.parade.length >= GOAL && !doneRef.current) {
         doneRef.current = true;
         playSfx(() => playFanfare());
-        setDone({ title: tUi('twinDoneTitle', lang), subtitle: s.parade.map((p) => p.emoji).join(' ') });
+        setDone({ title: tUi('twinDoneTitle', lang), subtitle: s.parade.slice(0, GOAL).map((p) => p.emoji).join(' ') });
       } else {
         playCue('cue_highfive', t.lang);
       }
@@ -101,13 +125,14 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
     drawEmoji(ctx, '🤚', zx + zoneW + u * 0.02, h * 0.18, u * 0.16, 0.3, rightIn ? 0.92 : 0.55);
     drawProgressBar(ctx, w / 2 - u * 0.3, h * 0.88, u * 0.6, u * 0.05, s.hold / need, '#facc15');
 
-    // animal parade
-    s.parade.forEach((p, i) => {
+    // animal parade (show up to last 8 so endless parade stays tidy)
+    s.parade.slice(-8).forEach((p, i) => {
       p.x = Math.min(w - u * 0.15 - i * u * 0.22, p.x + dt * w * 0.12);
       drawEmoji(ctx, p.emoji, p.x, h * 0.91 - Math.abs(Math.sin(performance.now() / 220 + i)) * u * 0.05, u * 0.2, 0, 0.96);
     });
     stepParticles(ctx, s.particles, dt);
-    drawLabel(ctx, `${s.parade.length} / ${GOAL} 🐾`, w / 2, u * 0.08, u * 0.075);
+    const label = endlessRef.current ? `♾️ ${s.parade.length} 🐾` : `${Math.min(s.parade.length, GOAL)} / ${GOAL} 🐾`;
+    drawLabel(ctx, label, w / 2, u * 0.08, u * 0.075);
   };
 
   return (
@@ -117,6 +142,15 @@ export const HighFiveGame: React.FC<TwinGameProps> = (props) => {
       introClip="highfive_intro"
       speedLevel={level}
       onSpeedChange={setLevel}
+      endlessMode={endlessMode}
+      onEndlessToggle={(v) => {
+        setEndlessMode(v);
+        if (v) {
+          doneRef.current = false;
+          setDone(null);
+          st.current.nextMilestone = (Math.floor(st.current.parade.length / ENDLESS_STEP) + 1) * ENDLESS_STEP;
+        }
+      }}
       onRestart={restart}
       done={done}
       onRender={onRender}

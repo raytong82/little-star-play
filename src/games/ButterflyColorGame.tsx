@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Camera, Check, Eraser, Home, RotateCw, Sparkles, Volume2 } from 'lucide-react';
+import { Camera, Check, Eraser, Home, RotateCw, Save, Sparkles, Volume2 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Language, VoiceClipId, tUi, tVoice } from '../i18n/translations';
-import { playFanfare, playPop } from '../audio/sfx';
+import { playFanfare, playPop, playSuccessChime } from '../audio/sfx';
+import { savePhoto } from '../storage/photoDb';
 
 interface ButterflyColorGameProps {
   onEarnStar: () => void;
@@ -11,12 +12,23 @@ interface ButterflyColorGameProps {
   onGoHome: () => void;
 }
 
-type TemplateId = 'butterfly' | 'balloon' | 'rocket' | 'finny' | 'mimi' | 'pip';
+type TemplateId =
+  | 'butterfly'
+  | 'balloon'
+  | 'rocket'
+  | 'finny'
+  | 'mimi'
+  | 'pip'
+  | 'dino'
+  | 'unicorn'
+  | 'firetruck'
+  | 'castle';
 
 interface PaintColor {
   id: string;
   hex: string;
   voiceClip: VoiceClipId;
+  previewBg?: string;
 }
 
 const PALETTE: PaintColor[] = [
@@ -27,6 +39,12 @@ const PALETTE: PaintColor[] = [
   { id: 'blue', hex: '#38bdf8', voiceClip: 'color_blue' },
   { id: 'purple', hex: '#a855f7', voiceClip: 'color_purple' },
   { id: 'pink', hex: '#ec4899', voiceClip: 'color_pink' },
+  {
+    id: 'rainbow',
+    hex: 'url(#coloring-rainbow-grad)',
+    voiceClip: 'color_rainbow',
+    previewBg: 'linear-gradient(135deg, #f43f5e, #facc15, #4ade80, #38bdf8, #a855f7)',
+  },
 ];
 
 const TEMPLATES: {
@@ -77,6 +95,34 @@ const TEMPLATES: {
     label: { yue: '星星狐', en: 'Pip' },
     introClip: 'coloring_intro_pip',
     flyClip: 'coloring_fly_pip',
+  },
+  {
+    id: 'dino',
+    emoji: '🦕',
+    label: { yue: '小恐龍', en: 'Dino' },
+    introClip: 'coloring_intro_dino',
+    flyClip: 'coloring_fly_dino',
+  },
+  {
+    id: 'unicorn',
+    emoji: '🦄',
+    label: { yue: '獨角獸', en: 'Unicorn' },
+    introClip: 'coloring_intro_unicorn',
+    flyClip: 'coloring_fly_unicorn',
+  },
+  {
+    id: 'firetruck',
+    emoji: '🚒',
+    label: { yue: '消防車', en: 'Fire Truck' },
+    introClip: 'coloring_intro_firetruck',
+    flyClip: 'coloring_fly_firetruck',
+  },
+  {
+    id: 'castle',
+    emoji: '🏰',
+    label: { yue: '城堡', en: 'Castle' },
+    introClip: 'coloring_intro_castle',
+    flyClip: 'coloring_fly_castle',
   },
 ];
 
@@ -179,6 +225,63 @@ const INITIAL_COLORS: Record<TemplateId, Record<string, string>> = {
     tail: '#ffe4e6',
     tailTip: '#ffffff',
   },
+  dino: {
+    body: '#dcfce7',
+    belly: '#fef9c3',
+    neck: '#bbf7d0',
+    head: '#dcfce7',
+    tail: '#bbf7d0',
+    leg1: '#86efac',
+    leg2: '#86efac',
+    spine1: '#fde047',
+    spine2: '#fbcfe8',
+    spine3: '#fde047',
+    spine4: '#bae6fd',
+    spot1: '#fef3c7',
+    spot2: '#e0f2fe',
+  },
+  unicorn: {
+    body: '#ffffff',
+    head: '#fdf4ff',
+    horn: '#fef08a',
+    mane1: '#fbcfe8',
+    mane2: '#e9d5ff',
+    mane3: '#bae6fd',
+    tail1: '#fbcfe8',
+    tail2: '#fef08a',
+    wing: '#e0f2fe',
+    hoof1: '#fde68a',
+    hoof2: '#fde68a',
+    heart: '#fda4af',
+  },
+  firetruck: {
+    body: '#fee2e2',
+    cab: '#fecaca',
+    window: '#e0f2fe',
+    ladder1: '#fef9c3',
+    ladder2: '#fef3c7',
+    siren: '#fde047',
+    stripe: '#ffffff',
+    wheel1: '#e2e8f0',
+    wheel2: '#e2e8f0',
+    hub1: '#fde047',
+    hub2: '#fde047',
+    hose: '#bae6fd',
+  },
+  castle: {
+    wall: '#fdf4ff',
+    towerL: '#e0f2fe',
+    towerR: '#fce7f3',
+    roofL: '#fbcfe8',
+    roofC: '#fde047',
+    roofR: '#bae6fd',
+    door: '#fef3c7',
+    windowL: '#fef9c3',
+    windowR: '#fef9c3',
+    flagL: '#fda4af',
+    flagC: '#facc15',
+    flagR: '#a5f3fc',
+  },
 };
 
 const FLY_DURATION_MS = 7200;
@@ -196,7 +299,9 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
   }));
   const [phase, setPhase] = useState<'painting' | 'flying' | 'flown'>('painting');
   const [isPointerPainting, setIsPointerPainting] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
   const timersRef = useRef<number[]>([]);
+  const svgContainerRef = useRef<HTMLDivElement | null>(null);
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -218,16 +323,73 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
     setTemplate(next);
     setPartColors({ ...INITIAL_COLORS[next] });
     setPhase('painting');
+    setSavedNotice(false);
     speak(nextMeta.introClip, true);
   };
 
   const paintPart = (part: string) => {
     if (phase !== 'painting') return;
-    setPartColors((prev) => {
-      if (prev[part] === selectedColor.hex) return prev;
-      playPop(2 + (PALETTE.findIndex((c) => c.id === selectedColor.id) % 5));
-      return { ...prev, [part]: selectedColor.hex };
-    });
+    if (partColors[part] === selectedColor.hex) return;
+    playPop(2 + (PALETTE.findIndex((c) => c.id === selectedColor.id) % 5));
+    setPartColors((prev) => ({ ...prev, [part]: selectedColor.hex }));
+  };
+
+  const handleSaveToAlbum = async () => {
+    const svgEl = svgContainerRef.current?.querySelector('svg');
+    const serialized = svgEl
+      ? new XMLSerializer().serializeToString(svgEl)
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280"><rect width="360" height="280" fill="#e0f2fe"/><text x="180" y="150" font-size="96" text-anchor="middle">${activeTemplate.emoji}</text></svg>`;
+    const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+    let finalUrl = svgDataUrl;
+
+    try {
+      const img = new Image();
+      const loaded = await new Promise<boolean>((resolve) => {
+        const timer = window.setTimeout(() => resolve(false), 250);
+        img.onload = () => {
+          window.clearTimeout(timer);
+          resolve(true);
+        };
+        img.onerror = () => {
+          window.clearTimeout(timer);
+          resolve(false);
+        };
+        img.src = svgDataUrl;
+      });
+      if (loaded) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 600;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#f0f9ff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 40, 20, 720, 560);
+          finalUrl = canvas.toDataURL('image/png');
+        }
+      }
+    } catch {
+      finalUrl = svgDataUrl;
+    }
+
+    try {
+      await savePhoto({
+        id: `art_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        dataUrl: finalUrl,
+        frameId: `coloring_${template}`,
+        createdAt: Date.now(),
+      });
+    } catch {
+      // Ignore IndexedDB unavailability in headless/private browsers
+    }
+
+    playSuccessChime();
+    setSavedNotice(true);
+    timersRef.current.push(
+      window.setTimeout(() => {
+        setSavedNotice(false);
+      }, 2200),
+    );
   };
 
   const handleSelectColor = (color: PaintColor) => {
@@ -529,6 +691,147 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
       );
     }
 
+    if (template === 'dino') {
+      return (
+        <svg
+          viewBox="0 0 380 300"
+          preserveAspectRatio="xMidYMid meet"
+          className={svgClasses}
+          onPointerDown={() => setIsPointerPainting(true)}
+          onPointerUp={() => setIsPointerPainting(false)}
+          onPointerCancel={() => setIsPointerPainting(false)}
+          onPointerMove={handleSvgPointerMove}
+        >
+          {/* Spines along back & tail */}
+          <polygon points="88,195 104,162 122,190" strokeWidth="4.5" {...partProps('spine1')} />
+          <polygon points="122,174 140,136 160,168" strokeWidth="4.5" {...partProps('spine2')} />
+          <polygon points="164,158 186,120 206,158" strokeWidth="4.5" {...partProps('spine3')} />
+          <polygon points="210,152 232,118 244,152" strokeWidth="4.5" {...partProps('spine4')} />
+          {/* Tail */}
+          <path d="M116 218 C66 226, 36 196, 44 166 C66 192, 92 192, 126 190 Z" strokeWidth="5.5" {...partProps('tail')} />
+          {/* Legs */}
+          <rect x="142" y="226" width="38" height="52" rx="14" strokeWidth="5.5" {...partProps('leg1')} />
+          <rect x="210" y="226" width="38" height="52" rx="14" strokeWidth="5.5" {...partProps('leg2')} />
+          {/* Round body & belly */}
+          <ellipse cx="188" cy="202" rx="76" ry="52" strokeWidth="6" {...partProps('body')} />
+          <path d="M148 228 Q190 258 242 224 Q228 192 184 198 Z" strokeWidth="4.5" {...partProps('belly')} />
+          <circle cx="164" cy="184" r="11" strokeWidth="4" {...partProps('spot1')} />
+          <circle cx="206" cy="176" r="9" strokeWidth="4" {...partProps('spot2')} />
+          {/* Neck & Head */}
+          <path d="M236 184 C248 134, 248 92, 260 80 L292 84 C284 124, 278 158, 258 198 Z" strokeWidth="5.5" {...partProps('neck')} />
+          <ellipse cx="294" cy="78" rx="52" ry="38" strokeWidth="6" {...partProps('head')} />
+          <circle cx="308" cy="68" r="7" fill="#1e293b" className="pointer-events-none" />
+          <circle cx="311" cy="65" r="2.6" fill="#ffffff" className="pointer-events-none" />
+          <path d="M294 92 Q312 104 328 92" fill="none" stroke="#1e293b" strokeWidth="4.5" strokeLinecap="round" className="pointer-events-none" />
+          <ellipse cx="296" cy="84" rx="8" ry="5" fill="#fda4af" opacity="0.7" className="pointer-events-none" />
+        </svg>
+      );
+    }
+
+    if (template === 'unicorn') {
+      return (
+        <svg
+          viewBox="0 0 380 310"
+          preserveAspectRatio="xMidYMid meet"
+          className={svgClasses}
+          onPointerDown={() => setIsPointerPainting(true)}
+          onPointerUp={() => setIsPointerPainting(false)}
+          onPointerCancel={() => setIsPointerPainting(false)}
+          onPointerMove={handleSvgPointerMove}
+        >
+          {/* Tail */}
+          <path d="M120 202 C68 188, 38 228, 68 258 C92 248, 114 232, 128 214 Z" strokeWidth="5" {...partProps('tail1')} />
+          <path d="M98 222 C66 236, 56 266, 86 278 C110 264, 118 242, 118 224 Z" strokeWidth="4.5" {...partProps('tail2')} />
+          {/* Wing */}
+          <path d="M170 184 C124 128, 146 92, 200 132 C214 144, 212 172, 198 188 Z" strokeWidth="5" {...partProps('wing')} />
+          {/* Legs & Hooves */}
+          <rect x="138" y="218" width="30" height="62" rx="12" strokeWidth="5" {...partProps('hoof1')} />
+          <rect x="208" y="218" width="30" height="62" rx="12" strokeWidth="5" {...partProps('hoof2')} />
+          {/* Body */}
+          <ellipse cx="184" cy="206" rx="70" ry="44" strokeWidth="6" {...partProps('body')} />
+          <path d="M184 220 C172 204, 158 216, 174 232 C180 238, 184 240, 184 240 C184 240, 188 238, 194 232 C210 216, 196 204, 184 220 Z" strokeWidth="4" {...partProps('heart')} />
+          {/* Mane tufts */}
+          <circle cx="232" cy="120" r="22" strokeWidth="4.5" {...partProps('mane1')} />
+          <circle cx="222" cy="148" r="20" strokeWidth="4.5" {...partProps('mane2')} />
+          <circle cx="216" cy="174" r="18" strokeWidth="4.5" {...partProps('mane3')} />
+          {/* Horn & Head */}
+          <polygon points="274,78 294,18 308,82" strokeWidth="5" {...partProps('horn')} />
+          <ellipse cx="278" cy="116" rx="52" ry="42" strokeWidth="6" {...partProps('head')} />
+          <circle cx="294" cy="108" r="7" fill="#1e293b" className="pointer-events-none" />
+          <circle cx="297" cy="105" r="2.6" fill="#ffffff" className="pointer-events-none" />
+          <path d="M294 130 Q306 138 318 128" fill="none" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" className="pointer-events-none" />
+          <ellipse cx="278" cy="124" rx="9" ry="5" fill="#f9a8d4" opacity="0.7" className="pointer-events-none" />
+        </svg>
+      );
+    }
+
+    if (template === 'firetruck') {
+      return (
+        <svg
+          viewBox="0 0 380 280"
+          preserveAspectRatio="xMidYMid meet"
+          className={svgClasses}
+          onPointerDown={() => setIsPointerPainting(true)}
+          onPointerUp={() => setIsPointerPainting(false)}
+          onPointerCancel={() => setIsPointerPainting(false)}
+          onPointerMove={handleSvgPointerMove}
+        >
+          {/* Flashing siren */}
+          <rect x="260" y="64" width="32" height="24" rx="10" strokeWidth="5" {...partProps('siren')} />
+          {/* Ladder */}
+          <rect x="44" y="88" width="184" height="24" rx="6" strokeWidth="5" {...partProps('ladder1')} />
+          <rect x="64" y="72" width="144" height="18" rx="5" strokeWidth="4.5" {...partProps('ladder2')} />
+          {/* Body & Cab */}
+          <rect x="34" y="114" width="194" height="106" rx="14" strokeWidth="6" {...partProps('body')} />
+          <rect x="228" y="90" width="112" height="130" rx="18" strokeWidth="6" {...partProps('cab')} />
+          <rect x="252" y="108" width="70" height="48" rx="10" strokeWidth="5" {...partProps('window')} />
+          <rect x="42" y="158" width="178" height="20" rx="6" strokeWidth="4" {...partProps('stripe')} />
+          {/* Rolled hose */}
+          <circle cx="128" cy="168" r="24" strokeWidth="5" {...partProps('hose')} />
+          {/* Big wheels */}
+          <circle cx="96" cy="222" r="36" strokeWidth="6" {...partProps('wheel1')} />
+          <circle cx="96" cy="222" r="16" strokeWidth="4.5" {...partProps('hub1')} />
+          <circle cx="282" cy="222" r="36" strokeWidth="6" {...partProps('wheel2')} />
+          <circle cx="282" cy="222" r="16" strokeWidth="4.5" {...partProps('hub2')} />
+        </svg>
+      );
+    }
+
+    if (template === 'castle') {
+      return (
+        <svg
+          viewBox="0 0 380 310"
+          preserveAspectRatio="xMidYMid meet"
+          className={svgClasses}
+          onPointerDown={() => setIsPointerPainting(true)}
+          onPointerUp={() => setIsPointerPainting(false)}
+          onPointerCancel={() => setIsPointerPainting(false)}
+          onPointerMove={handleSvgPointerMove}
+        >
+          {/* Flags */}
+          <polygon points="78,34 114,48 78,60" strokeWidth="4.5" {...partProps('flagL')} />
+          <line x1="78" y1="30" x2="78" y2="86" stroke="#334155" strokeWidth="5" strokeLinecap="round" className="pointer-events-none" />
+          <polygon points="190,14 232,28 190,42" strokeWidth="4.5" {...partProps('flagC')} />
+          <line x1="190" y1="12" x2="190" y2="74" stroke="#334155" strokeWidth="5" strokeLinecap="round" className="pointer-events-none" />
+          <polygon points="302,34 338,48 302,60" strokeWidth="4.5" {...partProps('flagR')} />
+          <line x1="302" y1="30" x2="302" y2="86" stroke="#334155" strokeWidth="5" strokeLinecap="round" className="pointer-events-none" />
+          {/* Towers */}
+          <rect x="44" y="132" width="68" height="156" rx="8" strokeWidth="5.5" {...partProps('towerL')} />
+          <rect x="268" y="132" width="68" height="156" rx="8" strokeWidth="5.5" {...partProps('towerR')} />
+          {/* Center Castle Wall */}
+          <rect x="108" y="142" width="164" height="146" rx="10" strokeWidth="6" {...partProps('wall')} />
+          {/* Roofs */}
+          <polygon points="34,134 78,66 122,134" strokeWidth="5.5" {...partProps('roofL')} />
+          <polygon points="130,144 190,58 250,144" strokeWidth="5.5" {...partProps('roofC')} />
+          <polygon points="258,134 302,66 346,134" strokeWidth="5.5" {...partProps('roofR')} />
+          {/* Arched door & windows */}
+          <path d="M158 288 V228 A32 32 0 0 1 222 228 V288 Z" strokeWidth="5.5" {...partProps('door')} />
+          <rect x="64" y="168" width="28" height="36" rx="14" strokeWidth="4.5" {...partProps('windowL')} />
+          <rect x="288" y="168" width="28" height="36" rx="14" strokeWidth="4.5" {...partProps('windowR')} />
+        </svg>
+      );
+    }
+
     // Pip Star Fox Buddy (13 parts)
     return (
       <svg
@@ -582,24 +885,38 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-between h-full w-full max-w-5xl mx-auto px-2 sm:px-6 py-1.5 sm:py-3 overflow-hidden">
-      {/* Top Bar: 6 Template Switcher (Butterfly, Balloon, Rocket, Finny, Mimi, Pip) + Replay Voice */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 shrink-0">
-        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-sky-200 shadow-sm">
+      {/* Shared gradient defs for Rainbow/Glitter paint swatch */}
+      <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
+        <defs>
+          <linearGradient id="coloring-rainbow-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#f43f5e" />
+            <stop offset="25%" stopColor="#facc15" />
+            <stop offset="50%" stopColor="#4ade80" />
+            <stop offset="75%" stopColor="#38bdf8" />
+            <stop offset="100%" stopColor="#a855f7" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* Top Bar: 10 Template Switcher + Replay Voice */}
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 w-full">
+        <div className="flex items-center gap-1 sm:gap-1.5 bg-white/90 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 border-2 sm:border-4 border-sky-200 shadow-sm overflow-x-auto max-w-full">
           {TEMPLATES.map((t) => {
             const active = template === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
+                data-testid={`coloring-tpl-${t.id}`}
                 onClick={() => switchTemplate(t.id)}
-                className={`kid-btn flex items-center gap-1 rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer transition-all ${
+                className={`kid-btn flex items-center gap-1 rounded-xl sm:rounded-2xl px-2 py-1 sm:px-3 sm:py-1.5 font-black text-xs sm:text-base border-2 cursor-pointer transition-all shrink-0 ${
                   active
                     ? 'bg-sky-500 text-white border-sky-600 scale-105'
                     : 'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100'
                 }`}
               >
                 <span className="text-xl sm:text-2xl">{t.emoji}</span>
-                <span className="hidden md:inline">{t.label[lang]}</span>
+                <span className="hidden lg:inline">{t.label[lang]}</span>
               </button>
             );
           })}
@@ -608,15 +925,25 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
         <button
           type="button"
           onClick={() => speak(activeTemplate.introClip, true)}
-          className="kid-btn flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer"
+          className="kid-btn flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-amber-400 text-amber-950 cursor-pointer shrink-0"
           aria-label="Replay instructions"
         >
           <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
 
+      {/* Saved Toast */}
+      {savedNotice && (
+        <div
+          data-testid="coloring-saved-toast"
+          className="animate-pop-in rounded-full bg-emerald-500 text-white font-black text-sm px-4 py-1 shadow-md border-2 border-white shrink-0"
+        >
+          ✅ {tUi('savedToAlbum', lang)}
+        </div>
+      )}
+
       {/* Extra-Large Coloring Stage */}
-      <div className="relative flex-1 flex items-center justify-center w-full min-h-0 my-1">
+      <div ref={svgContainerRef} className="relative flex-1 flex items-center justify-center w-full min-h-0 my-1">
         <div className="pointer-events-none absolute top-2 left-5 text-4xl opacity-60 animate-float-slow">☁️</div>
         <div
           className="pointer-events-none absolute top-5 right-7 text-4xl opacity-60 animate-float-slow"
@@ -657,6 +984,15 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
             </div>
             <button
               type="button"
+              data-testid="coloring-save-album-btn"
+              onClick={handleSaveToAlbum}
+              className="kid-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-lg py-3.5 px-4 border-4 border-amber-500 cursor-pointer"
+            >
+              <Save className="w-6 h-6" />
+              <span>{savedNotice ? tUi('savedToAlbum', lang) : tUi('saveToAlbum', lang)}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 playPop(1);
                 onGoHome();
@@ -670,47 +1006,62 @@ export const ButterflyColorGame: React.FC<ButterflyColorGameProps> = ({
         )}
       </div>
 
-      {/* Huge, Easy-to-Tap Paint Palette + Clear + Done! Fly! */}
+      {/* Huge, Easy-to-Tap Paint Palette + Save + Clear + Done! Fly! */}
       {phase === 'painting' && (
         <div className="w-full flex flex-col items-center gap-2 sm:gap-2.5 shrink-0 pb-1">
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 bg-white/95 rounded-[2rem] px-3.5 py-2 sm:px-6 sm:py-3 border-4 border-sky-200 shadow-md">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white/95 rounded-[2rem] px-3 py-2 sm:px-5 sm:py-2.5 border-4 border-sky-200 shadow-md">
             {PALETTE.map((c) => {
               const isSelected = selectedColor.id === c.id;
               return (
                 <button
                   key={c.id}
                   type="button"
+                  data-testid={`coloring-swatch-${c.id}`}
                   onClick={() => handleSelectColor(c)}
-                  className={`kid-btn flex items-center justify-center w-14 h-14 sm:w-[70px] sm:h-[70px] md:w-20 md:h-20 rounded-full border-4 transition-transform cursor-pointer ${
+                  className={`kid-btn flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full border-4 transition-transform cursor-pointer ${
                     isSelected
-                      ? 'scale-115 ring-4 ring-amber-400 border-white'
+                      ? 'scale-110 ring-4 ring-amber-400 border-white'
                       : 'border-white hover:scale-105'
                   }`}
-                  style={{ backgroundColor: c.hex }}
+                  style={{ background: c.previewBg ?? c.hex }}
                   aria-label={tVoice(c.voiceClip, lang)}
                 >
-                  {isSelected && <Check className="w-8 h-8 sm:w-10 sm:h-10 text-white stroke-[4] drop-shadow" />}
+                  {isSelected ? (
+                    <Check className="w-7 h-7 sm:w-8 sm:h-8 text-white stroke-[4] drop-shadow" />
+                  ) : c.id === 'rainbow' ? (
+                    <span className="text-xl drop-shadow">✨</span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-center gap-3 w-full max-w-lg">
+          <div className="flex items-center justify-center gap-2 sm:gap-3 w-full max-w-xl">
             <button
               type="button"
               onClick={handleClear}
-              className="kid-btn flex items-center justify-center gap-1.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-base sm:text-xl px-5 py-3 border-4 border-slate-300 cursor-pointer"
+              className="kid-btn flex items-center justify-center gap-1.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-sm sm:text-lg px-3.5 sm:px-5 py-2.5 sm:py-3 border-4 border-slate-300 cursor-pointer"
             >
-              <Eraser className="w-5 h-5 sm:w-6 sm:h-6" />
-              <span>{tUi('clearColors', lang)}</span>
+              <Eraser className="w-5 h-5" />
+              <span className="hidden sm:inline">{tUi('clearColors', lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="coloring-save-album-btn"
+              onClick={handleSaveToAlbum}
+              className="kid-btn flex items-center justify-center gap-1.5 rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-sm sm:text-lg px-3.5 sm:px-5 py-2.5 sm:py-3 border-4 border-amber-400 cursor-pointer"
+            >
+              <Save className="w-5 h-5" />
+              <span>{savedNotice ? '✅' : tUi('saveToAlbum', lang)}</span>
             </button>
 
             <button
               type="button"
               onClick={handleDoneFly}
-              className="kid-btn flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-105 text-emerald-950 font-black text-xl sm:text-2xl px-6 py-3 border-4 border-teal-500 cursor-pointer"
+              className="kid-btn flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-105 text-emerald-950 font-black text-lg sm:text-2xl px-4 sm:px-6 py-2.5 sm:py-3 border-4 border-teal-500 cursor-pointer"
             >
-              <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" />
+              <Sparkles className="w-6 h-6" />
               <span>{tUi('doneFly', lang)}</span>
             </button>
           </div>
