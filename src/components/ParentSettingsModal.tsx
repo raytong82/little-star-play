@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BarChart3,
   Clock,
   Eye,
   Hammer,
@@ -18,7 +19,10 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { UiTextKey, tUi } from '../i18n/translations';
 import {
+  DEFAULT_PROGRESS,
   DEFAULT_PUZZLE_DIFFICULTY,
+  GameId,
+  GameStatsMap,
   MAX_BUBBLE_DURATION_SECONDS,
   MAX_DECORATE_ORNAMENT_COUNT,
   MAX_MEMORY_PAIRS,
@@ -43,9 +47,10 @@ import { DECORATE_THEMES, DecorateThemeId } from '../data/decorateThemes';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SoundCardManagerPanel } from './SoundCardStudioModal';
 import { OfflinePackPanel } from './OfflinePackPanel';
+import { ParentGamesStatsPanel } from './ParentGamesStatsPanel';
 import { playPop } from '../audio/sfx';
 
-type ParentSettingsTab = 'general' | 'gameplay' | 'audio' | 'system';
+type ParentSettingsTab = 'general' | 'games' | 'gameplay' | 'audio' | 'system';
 
 const PARENT_SETTINGS_TABS: {
   id: ParentSettingsTab;
@@ -58,6 +63,12 @@ const PARENT_SETTINGS_TABS: {
     labelKey: 'parentTabGeneral',
     Icon: Sparkles,
     activeClass: 'bg-sky-500 text-white border-sky-600 shadow',
+  },
+  {
+    id: 'games',
+    labelKey: 'parentTabGames',
+    Icon: BarChart3,
+    activeClass: 'bg-indigo-500 text-white border-indigo-600 shadow',
   },
   {
     id: 'gameplay',
@@ -91,6 +102,11 @@ interface ParentSettingsModalProps {
   talkPlaceSkipDemo: boolean;
   enabledDecorateThemes: DecorateThemeId[];
   decorateOrnamentCount: number;
+  gameOrder?: GameId[];
+  disabledGames?: GameId[];
+  gameStats?: GameStatsMap;
+  starsByGame?: Record<GameId, number>;
+  favoriteGames?: GameId[];
   soundCards: SessionSoundCard[];
   onChangeArOpacityPct: (pct: number) => void;
   onChangeBubbleDuration: (seconds: number) => void;
@@ -102,6 +118,11 @@ interface ParentSettingsModalProps {
   onChangeTalkPlaceSkipDemo: (skip: boolean) => void;
   onToggleDecorateTheme: (themeId: DecorateThemeId) => void;
   onChangeDecorateOrnamentCount: (count: number) => void;
+  onToggleGameEnabled?: (gameId: GameId) => void;
+  onChangeGameOrder?: (nextOrder: GameId[]) => void;
+  onResetGameOrder?: () => void;
+  onEnableAllGames?: () => void;
+  onResetGameStats?: () => void;
   onAddSoundCard: (imageFile: File, audioFile: File, label: string) => Promise<void>;
   onImportSoundCards?: (file: File) => Promise<{ addedCount: number; skippedCount: number }>;
   onDeleteSoundCard: (id: string) => void;
@@ -135,6 +156,11 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   talkPlaceSkipDemo,
   enabledDecorateThemes,
   decorateOrnamentCount,
+  gameOrder = [],
+  disabledGames = [],
+  gameStats = {},
+  starsByGame = DEFAULT_PROGRESS.starsByGame,
+  favoriteGames = [],
   soundCards,
   onChangeArOpacityPct,
   onChangeBubbleDuration,
@@ -146,6 +172,11 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
   onChangeTalkPlaceSkipDemo,
   onToggleDecorateTheme,
   onChangeDecorateOrnamentCount,
+  onToggleGameEnabled,
+  onChangeGameOrder,
+  onResetGameOrder,
+  onEnableAllGames,
+  onResetGameStats,
   onAddSoundCard,
   onImportSoundCards,
   onDeleteSoundCard,
@@ -186,9 +217,9 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
     >
       <div
         data-testid="parent-settings-modal"
-        className="animate-pop-in flex flex-col w-full max-w-lg max-h-[90dvh] rounded-3xl bg-white border-4 border-slate-200 shadow-2xl overflow-hidden text-center"
+        className="animate-pop-in flex flex-col w-full max-w-lg sm:max-w-xl max-h-[90dvh] rounded-3xl bg-white border-4 border-slate-200 shadow-2xl overflow-hidden text-center"
       >
-        {/* Fixed Header & 4-Tab Navigation Bar */}
+        {/* Fixed Header & 5-Tab Navigation Bar */}
         <div className="px-4 pt-4 pb-3 sm:px-5 border-b border-slate-100 bg-slate-50/80 shrink-0">
           <h3 className="text-xl font-black text-slate-800">
             {tUi('parentSettings', lang)}
@@ -196,7 +227,7 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           <div
             role="tablist"
             aria-label={tUi('parentSettings', lang)}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3"
+            className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 mt-3"
           >
             {PARENT_SETTINGS_TABS.map(({ id, labelKey, Icon, activeClass }) => {
               const active = activeTab === id;
@@ -468,6 +499,22 @@ export const ParentSettingsModal: React.FC<ParentSettingsModalProps> = ({
           </p>
         </div>
           </>
+        )}
+
+        {activeTab === 'games' && (
+          <ParentGamesStatsPanel
+            gameOrder={gameOrder}
+            disabledGames={disabledGames}
+            gameStats={gameStats}
+            starsByGame={starsByGame}
+            favoriteGames={favoriteGames}
+            enabledDecorateThemes={enabledDecorateThemes}
+            onToggleGameEnabled={(id) => onToggleGameEnabled?.(id)}
+            onChangeGameOrder={(next) => onChangeGameOrder?.(next)}
+            onResetGameOrder={() => onResetGameOrder?.()}
+            onEnableAllGames={() => onEnableAllGames?.()}
+            onResetGameStats={() => onResetGameStats?.()}
+          />
         )}
 
         {activeTab === 'gameplay' && (

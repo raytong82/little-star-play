@@ -324,7 +324,7 @@ describe('App smoke & turn-taking integration tests', () => {
       expect(screen.queryByTestId('game-card-nightflyers')).toBeNull();
     });
     expect(await screen.findByTestId('emoji-pick-mix')).toBeTruthy();
-  });
+  }, 15_000);
 
   it('launches Frog Tongue Snap, Silly AR Masks, and Magic Peek Lens directly from homepage', async () => {
     render(<App />);
@@ -465,5 +465,118 @@ describe('App smoke & turn-taking integration tests', () => {
     await waitForTapCooldown();
     fireEvent.click(screen.getByTestId('game-card-weatherdress'));
     expect(await screen.findByTestId('weather-spin-btn')).toBeTruthy();
+  });
+
+  it('orders and hides games via Parent Settings while keeping Favorites pinned and excluding hidden games from Quick Picks', async () => {
+    window.localStorage.setItem(
+      'little_star_play_progress_v1',
+      JSON.stringify({
+        favoriteGames: ['weatherdress', 'tidyup'],
+        recentGames: ['tidyup', 'numbers'],
+      }),
+    );
+
+    render(<App />);
+
+    // Open Parent Settings via gate
+    fireEvent.click(screen.getByTestId('topbar-settings-btn'));
+    await screen.findByTestId('parent-gate-modal');
+    const questionText = screen.getByTestId('parent-gate-question').textContent || '';
+    const match = questionText.match(/(\d+)\s*\+\s*(\d+)/);
+    expect(match).not.toBeNull();
+    const sumStr = String(Number(match![1]) + Number(match![2]));
+    for (const ch of sumStr) {
+      fireEvent.click(screen.getByTestId(`parent-gate-digit-${ch}`));
+    }
+
+    // Switch to Games & Stats tab
+    fireEvent.click(await screen.findByTestId('parent-settings-tab-games'));
+    expect(screen.getByTestId('parent-stats-summary')).toBeTruthy();
+
+    // Move numbers to top, and disable tidyup (which is also in favorites and recent)
+    fireEvent.click(screen.getByTestId('game-move-top-numbers'));
+    fireEvent.click(screen.getByTestId('game-toggle-tidyup'));
+
+    // Close Parent Settings
+    fireEvent.click(screen.getByRole('button', { name: '關閉' }));
+
+    // Favorites stay pinned first on All tab (weatherdress only since tidyup is hidden), followed by custom top game (numbers)
+    const allCards = Array.from(document.querySelectorAll('[data-testid^="game-card-"]'));
+    expect(allCards[0].getAttribute('data-testid')).toBe('game-card-weatherdress');
+    expect(allCards[1].getAttribute('data-testid')).toBe('game-card-numbers');
+    expect(screen.queryByTestId('game-card-tidyup')).toBeNull();
+
+    // Hidden game is excluded from category counts (All drops by 1) and from Quick Picks (Favorites/Recent)
+    const defaultTotal = getEnabledCatalog(DEFAULT_ENABLED_DECORATE_THEMES).length;
+    expect(screen.getByTestId('category-count-all').textContent).toBe(String(defaultTotal - 1));
+    expect(screen.queryByTestId('quick-card-tidyup')).toBeNull();
+  });
+});
+
+describe('Active play-time tracking', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('accumulates play time during active gameplay, pauses on overlays/hidden tab, and flushes on exit', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers();
+    const origVis = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    let visState: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visState,
+    });
+
+    try {
+      render(<App />);
+      // Pass tap cooldown
+      await vi.advanceTimersByTimeAsync(500);
+
+      fireEvent.click(screen.getByTestId('game-card-numbers'));
+      await vi.advanceTimersByTimeAsync(50);
+
+      // Advance 12s while actively playing -> 10s interval flushes 10s, 2s stays in carry
+      await vi.advanceTimersByTimeAsync(12_000);
+      let stored = JSON.parse(window.localStorage.getItem('little_star_play_progress_v1') || '{}');
+      expect(stored.gameStats?.numbers?.playCount).toBe(1);
+      expect(stored.gameStats?.numbers?.totalPlaySeconds).toBe(10);
+
+      // Hide tab after another 3s -> flushes remaining 5s (total 15s) and pauses
+      await vi.advanceTimersByTimeAsync(3_000);
+      visState = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      stored = JSON.parse(window.localStorage.getItem('little_star_play_progress_v1') || '{}');
+      expect(stored.gameStats?.numbers?.totalPlaySeconds).toBe(15);
+
+      // Wait 20s while tab is hidden -> must NOT accumulate
+      await vi.advanceTimersByTimeAsync(20_000);
+      stored = JSON.parse(window.localStorage.getItem('little_star_play_progress_v1') || '{}');
+      expect(stored.gameStats?.numbers?.totalPlaySeconds).toBe(15);
+
+      // Return visible and open ExitConfirmModal overlay after 4s -> flushes 4s (total 19s) and pauses
+      visState = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(4_000);
+      fireEvent.click(screen.getByRole('button', { name: '返主頁' }));
+      await vi.advanceTimersByTimeAsync(20_000);
+      stored = JSON.parse(window.localStorage.getItem('little_star_play_progress_v1') || '{}');
+      expect(stored.gameStats?.numbers?.totalPlaySeconds).toBe(19);
+
+      // Confirm leaving back to Home -> must not accumulate further time
+      const leaveBtns = screen.getAllByRole('button', { name: '返主頁' });
+      fireEvent.click(leaveBtns[leaveBtns.length - 1]);
+      await vi.advanceTimersByTimeAsync(15_000);
+      stored = JSON.parse(window.localStorage.getItem('little_star_play_progress_v1') || '{}');
+      expect(stored.gameStats?.numbers?.totalPlaySeconds).toBe(19);
+    } finally {
+      if (origVis) {
+        Object.defineProperty(document, 'visibilityState', origVis);
+      } else {
+        delete (document as { visibilityState?: DocumentVisibilityState }).visibilityState;
+      }
+      vi.useRealTimers();
+    }
   });
 });

@@ -60,6 +60,7 @@ Before implementing any user request:
 3. Wire state handler in `src/App.tsx` and pass props into `src/components/ParentSettingsModal.tsx`.
 4. Place the control inside the right tab in `ParentSettingsModal.tsx`:
    - `general`: Global display, AR opacity, seasonal/home visibility toggles.
+   - `games`: Main menu game ordering, enable/disable toggles, and per-game play statistics (`ParentGamesStatsPanel.tsx`).
    - `gameplay`: Timers, difficulty, pair/duration settings.
    - `audio`: Voice studios, speech toggles, custom sound cards (`active={open && activeTab === 'audio'}`).
    - `system`: Build info, privacy, destructive data actions.

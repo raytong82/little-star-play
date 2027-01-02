@@ -214,6 +214,14 @@ function normalizeDecorateThemes(val: unknown): DecorateThemeId[] {
   return out;
 }
 
+export interface GamePlayStats {
+  playCount: number;
+  totalPlaySeconds: number;
+  lastPlayedAt: number | null;
+}
+
+export type GameStatsMap = Partial<Record<GameId, GamePlayStats>>;
+
 export interface ProgressState {
   language: Language;
   muted: boolean;
@@ -222,6 +230,9 @@ export interface ProgressState {
   starsByGame: Record<GameId, number>;
   favoriteGames: GameId[];
   recentGames: GameId[];
+  gameOrder: GameId[];
+  disabledGames: GameId[];
+  gameStats: GameStatsMap;
   sharedGoalCelebratedLevel: number;
   enabledDecorateThemes: DecorateThemeId[];
   decorateThemesConfigured: boolean;
@@ -314,6 +325,9 @@ export const DEFAULT_PROGRESS: ProgressState = {
   },
   favoriteGames: [],
   recentGames: [],
+  gameOrder: [],
+  disabledGames: [],
+  gameStats: {},
   sharedGoalCelebratedLevel: 0,
   enabledDecorateThemes: [...DEFAULT_ENABLED_DECORATE_THEMES],
   decorateThemesConfigured: false,
@@ -364,6 +378,23 @@ function normalizeGameIdList(val: unknown, maxLen?: number): GameId[] {
 function normalizeNonNegativeInt(val: unknown, fallback = 0): number {
   const n = Math.floor(Number(val));
   return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function normalizeGameStats(val: unknown): GameStatsMap {
+  if (!val || typeof val !== 'object') return {};
+  const raw = val as Record<string, unknown>;
+  const out: GameStatsMap = {};
+  for (const [key, entryVal] of Object.entries(raw)) {
+    if (!isValidGameId(key) || !entryVal || typeof entryVal !== 'object') continue;
+    const entry = entryVal as Record<string, unknown>;
+    const playCount = normalizeNonNegativeInt(entry.playCount, 0);
+    const totalPlaySeconds = normalizeNonNegativeInt(entry.totalPlaySeconds, 0);
+    const rawLast = Number(entry.lastPlayedAt);
+    const lastPlayedAt = Number.isFinite(rawLast) && rawLast > 0 ? Math.floor(rawLast) : null;
+    if (playCount === 0 && totalPlaySeconds === 0 && lastPlayedAt === null) continue;
+    out[key] = { playCount, totalPlaySeconds, lastPlayedAt };
+  }
+  return out;
 }
 
 const LEGACY_STAR_MAP: Record<string, GameId> = {
@@ -435,6 +466,9 @@ export function loadProgress(): ProgressState {
       ...parsed,
       favoriteGames: normalizeGameIdList(parsed.favoriteGames),
       recentGames: normalizeGameIdList(parsed.recentGames, 4),
+      gameOrder: normalizeGameIdList(parsed.gameOrder),
+      disabledGames: normalizeGameIdList(parsed.disabledGames),
+      gameStats: normalizeGameStats(parsed.gameStats),
       sharedGoalCelebratedLevel: normalizeNonNegativeInt(parsed.sharedGoalCelebratedLevel, 0),
       enabledDecorateThemes,
       decorateThemesConfigured,
@@ -503,6 +537,18 @@ export function updateProgress(patch: Partial<ProgressState>): ProgressState {
       patch.recentGames !== undefined
         ? normalizeGameIdList(patch.recentGames, 4)
         : current.recentGames,
+    gameOrder:
+      patch.gameOrder !== undefined
+        ? normalizeGameIdList(patch.gameOrder)
+        : current.gameOrder,
+    disabledGames:
+      patch.disabledGames !== undefined
+        ? normalizeGameIdList(patch.disabledGames)
+        : current.disabledGames,
+    gameStats:
+      patch.gameStats !== undefined
+        ? normalizeGameStats(patch.gameStats)
+        : current.gameStats,
     sharedGoalCelebratedLevel:
       patch.sharedGoalCelebratedLevel !== undefined
         ? normalizeNonNegativeInt(patch.sharedGoalCelebratedLevel, current.sharedGoalCelebratedLevel)
@@ -577,6 +623,77 @@ export function recordRecentGame(game: GameId): ProgressState {
   return updateProgress({ recentGames: nextRecent });
 }
 
+export function recordGameLaunch(game: GameId, now = Date.now()): ProgressState {
+  const current = loadProgress();
+  const nextRecent = [game, ...current.recentGames.filter((id) => id !== game)].slice(0, 4);
+  const prev = current.gameStats[game];
+  const nextStats: GameStatsMap = {
+    ...current.gameStats,
+    [game]: {
+      playCount: (prev?.playCount ?? 0) + 1,
+      totalPlaySeconds: prev?.totalPlaySeconds ?? 0,
+      lastPlayedAt: Math.floor(now),
+    },
+  };
+  return updateProgress({ recentGames: nextRecent, gameStats: nextStats });
+}
+
+export function addGamePlayDuration(
+  game: GameId,
+  seconds: number,
+  now = Date.now(),
+): ProgressState {
+  const current = loadProgress();
+  const addSec = Number.isFinite(seconds) ? Math.round(seconds) : 0;
+  if (addSec <= 0) return current;
+  const prev = current.gameStats[game];
+  const nextStats: GameStatsMap = {
+    ...current.gameStats,
+    [game]: {
+      playCount: prev?.playCount ?? 1,
+      totalPlaySeconds: (prev?.totalPlaySeconds ?? 0) + addSec,
+      lastPlayedAt: Math.max(prev?.lastPlayedAt ?? 0, Math.floor(now)),
+    },
+  };
+  return updateProgress({ gameStats: nextStats });
+}
+
+export function setGameOrder(order: GameId[]): ProgressState {
+  return updateProgress({ gameOrder: order });
+}
+
+export function resetGameOrder(): ProgressState {
+  return updateProgress({ gameOrder: [] });
+}
+
+export function toggleDisabledGame(game: GameId): ProgressState {
+  const current = loadProgress();
+  const disabledSet = new Set(current.disabledGames);
+  if (disabledSet.has(game)) {
+    disabledSet.delete(game);
+    return updateProgress({ disabledGames: Array.from(disabledSet) });
+  }
+  const remainingEnabled = VALID_GAME_IDS.filter(
+    (id) =>
+      id !== game &&
+      !disabledSet.has(id) &&
+      (id !== 'decorate' || current.enabledDecorateThemes.length > 0),
+  ).length;
+  if (remainingEnabled <= 0) {
+    return current;
+  }
+  disabledSet.add(game);
+  return updateProgress({ disabledGames: Array.from(disabledSet) });
+}
+
+export function enableAllGames(): ProgressState {
+  return updateProgress({ disabledGames: [] });
+}
+
+export function resetGameStats(): ProgressState {
+  return updateProgress({ gameStats: {} });
+}
+
 export function toggleFavoriteGame(game: GameId): ProgressState {
   const current = loadProgress();
   const exists = current.favoriteGames.includes(game);
@@ -625,6 +742,9 @@ export function resetProgress(): ProgressState {
     starsByGame: { ...DEFAULT_PROGRESS.starsByGame },
     favoriteGames: [],
     recentGames: [],
+    gameOrder: [],
+    disabledGames: [],
+    gameStats: {},
     sharedGoalCelebratedLevel: 0,
     enabledDecorateThemes: [...DEFAULT_ENABLED_DECORATE_THEMES],
     decorateThemesConfigured: false,

@@ -6,6 +6,7 @@ import {
   MascotId,
   ProgressState,
   PuzzleDifficulty,
+  addGamePlayDuration,
   addStars,
   clampBubbleDuration,
   clampDecorateOrnamentCount,
@@ -13,11 +14,16 @@ import {
   clampMemoryPreviewSeconds,
   clampSpotDiffSeconds,
   clampWhackShowSeconds,
+  enableAllGames,
   loadProgress,
   normalizePuzzleDifficulty,
-  recordRecentGame,
+  recordGameLaunch,
+  resetGameOrder,
+  resetGameStats,
   resetProgress,
+  setGameOrder,
   toggleDecorateTheme,
+  toggleDisabledGame,
   toggleFavoriteGame,
   updateProgress,
 } from './storage/progressStore';
@@ -523,6 +529,9 @@ const AppShell: React.FC = () => {
   const [soundCards, setSoundCards] = useState<SessionSoundCard[]>([]);
   const deletedSoundCardIdsRef = useRef<Set<string>>(new Set());
   const resetEpochRef = useRef(0);
+  const activeTimerRef = useRef<{ game: GameId; segmentStartMs: number | null } | null>(null);
+  const playCarryMsRef = useRef(0);
+  const lastTrackedGameRef = useRef<GameId | null>(null);
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [gameMode, setGameMode] = useState<string>('');
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -616,7 +625,7 @@ const AppShell: React.FC = () => {
   }, []);
 
   const launchGameNow = useCallback((game: GameId, resolvedMode: string) => {
-    setProgress(recordRecentGame(game));
+    setProgress(recordGameLaunch(game));
     setGameMode(resolvedMode);
     setActiveGame(game);
   }, []);
@@ -688,6 +697,37 @@ const AppShell: React.FC = () => {
         setGameMode(next.enabledDecorateThemes[0]);
       }
     }
+  };
+
+  const handleToggleGameEnabled = (gameId: GameId) => {
+    const next = toggleDisabledGame(gameId);
+    setProgress(next);
+    if (activeGame === gameId && next.disabledGames.includes(gameId)) {
+      stopSpeechSequence();
+      stopAllMelody();
+      stopVoice();
+      stopAnimalAudio();
+      setCurrentPrompt(null);
+      setPhotoBoothDecoration(null);
+      setActiveGame(null);
+      setGameMode('');
+    }
+  };
+
+  const handleChangeGameOrder = (nextOrder: GameId[]) => {
+    setProgress(setGameOrder(nextOrder));
+  };
+
+  const handleResetGameOrder = () => {
+    setProgress(resetGameOrder());
+  };
+
+  const handleEnableAllGames = () => {
+    setProgress(enableAllGames());
+  };
+
+  const handleResetGameStats = () => {
+    setProgress(resetGameStats());
   };
 
   const handleChangeDecorateOrnamentCount = (count: number) => {
@@ -835,6 +875,69 @@ const AppShell: React.FC = () => {
     parentGateOpen ||
     voiceStudioOpen ||
     singVoiceStudioOpen;
+
+  // Track active play duration per game, pausing on overlays/background and clamping sleep spikes
+  useEffect(() => {
+    if (lastTrackedGameRef.current !== activeGame) {
+      lastTrackedGameRef.current = activeGame;
+      playCarryMsRef.current = 0;
+    }
+
+    if (activeGame === null || isAnyOverlayOpen) {
+      activeTimerRef.current = null;
+      return;
+    }
+
+    const currentGame = activeGame;
+    const isVisible = () =>
+      typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+    activeTimerRef.current = {
+      game: currentGame,
+      segmentStartMs: isVisible() ? Date.now() : null,
+    };
+
+    const flush = (stopAfter: boolean) => {
+      const timer = activeTimerRef.current;
+      if (!timer || timer.game !== currentGame || timer.segmentStartMs === null) return;
+      const now = Date.now();
+      const rawDeltaMs = now - timer.segmentStartMs;
+      const deltaMs = Math.max(0, Math.min(rawDeltaMs, 60_000));
+      timer.segmentStartMs = stopAfter ? null : now;
+      playCarryMsRef.current += deltaMs;
+      const wholeSeconds = Math.floor(playCarryMsRef.current / 1000);
+      if (wholeSeconds >= 1) {
+        playCarryMsRef.current -= wholeSeconds * 1000;
+        setProgress(addGamePlayDuration(currentGame, wholeSeconds, now));
+      }
+    };
+
+    const intervalId = window.setInterval(() => flush(false), 10_000);
+
+    const handleVisibilityChange = () => {
+      const timer = activeTimerRef.current;
+      if (!timer || timer.game !== currentGame) return;
+      if (document.visibilityState === 'hidden') {
+        flush(true);
+      } else if (timer.segmentStartMs === null) {
+        timer.segmentStartMs = Date.now();
+      }
+    };
+
+    const handlePageHide = () => {
+      flush(true);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      flush(true);
+    };
+  }, [activeGame, isAnyOverlayOpen]);
 
   const topBarTitle =
     activeGame === 'decorate'
@@ -1606,6 +1709,11 @@ const AppShell: React.FC = () => {
         talkPlaceSkipDemo={progress.talkPlaceSkipDemo}
         enabledDecorateThemes={progress.enabledDecorateThemes}
         decorateOrnamentCount={progress.decorateOrnamentCount}
+        gameOrder={progress.gameOrder}
+        disabledGames={progress.disabledGames}
+        gameStats={progress.gameStats}
+        starsByGame={progress.starsByGame}
+        favoriteGames={progress.favoriteGames}
         arOpacityPct={arOpacityPct}
         soundCards={soundCards}
         onChangeBubbleDuration={handleChangeBubbleDuration}
@@ -1617,6 +1725,11 @@ const AppShell: React.FC = () => {
         onChangeTalkPlaceSkipDemo={handleChangeTalkPlaceSkipDemo}
         onToggleDecorateTheme={handleToggleDecorateTheme}
         onChangeDecorateOrnamentCount={handleChangeDecorateOrnamentCount}
+        onToggleGameEnabled={handleToggleGameEnabled}
+        onChangeGameOrder={handleChangeGameOrder}
+        onResetGameOrder={handleResetGameOrder}
+        onEnableAllGames={handleEnableAllGames}
+        onResetGameStats={handleResetGameStats}
         onChangeArOpacityPct={setArOpacityPct}
         onAddSoundCard={handleAddSoundCard}
         onImportSoundCards={handleImportSoundCards}

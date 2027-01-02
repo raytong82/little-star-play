@@ -6,7 +6,6 @@ import { tUi } from '../i18n/translations';
 import { GameId, MascotId, ProgressState } from '../storage/progressStore';
 import {
   CATEGORY_TABS,
-  GAME_BY_ID,
   GameCardDef,
   HomeCategory,
   getEnabledCatalog,
@@ -158,7 +157,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   const enabledCatalog = useMemo(() => {
-    const raw = getEnabledCatalog(progress.enabledDecorateThemes);
+    const raw = getEnabledCatalog(
+      progress.enabledDecorateThemes,
+      progress.disabledGames,
+      progress.gameOrder,
+    );
     if (progress.enabledDecorateThemes.length !== 1) return raw;
     const soloTheme = DECORATE_THEME_BY_ID[progress.enabledDecorateThemes[0]];
     return raw.map((card) =>
@@ -172,7 +175,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }
         : card,
     );
-  }, [progress.enabledDecorateThemes]);
+  }, [progress.enabledDecorateThemes, progress.disabledGames, progress.gameOrder]);
 
   const enabledCardById = useMemo(() => {
     const map = new Map<GameId, GameCardDef>();
@@ -180,17 +183,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return map;
   }, [enabledCatalog]);
 
+  const enabledFavoriteCount = useMemo(
+    () => progress.favoriteGames.filter((id) => enabledCardById.has(id)).length,
+    [progress.favoriteGames, enabledCardById],
+  );
+
   const todaysPicks = useMemo(() => getTodaysPicks(new Date(), enabledCatalog), [enabledCatalog]);
 
   const quickCards: GameCardDef[] = useMemo(() => {
     if (quickTab === 'fav') {
       return progress.favoriteGames
-        .map((id) => enabledCardById.get(id) ?? (id !== 'decorate' ? GAME_BY_ID[id] : undefined))
+        .map((id) => enabledCardById.get(id))
         .filter((c): c is GameCardDef => Boolean(c));
     }
     if (quickTab === 'recent') {
       return progress.recentGames
-        .map((id) => enabledCardById.get(id) ?? (id !== 'decorate' ? GAME_BY_ID[id] : undefined))
+        .map((id) => enabledCardById.get(id))
         .filter((c): c is GameCardDef => Boolean(c));
     }
     return todaysPicks;
@@ -393,9 +401,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <span>❤️</span>
                 <span>{tUi('quickFavs', lang)}</span>
-                {progress.favoriteGames.length > 0 && (
+                {enabledFavoriteCount > 0 && (
                   <span className="rounded-full bg-white/25 px-1.5 text-[10px]">
-                    {progress.favoriteGames.length}
+                    {enabledFavoriteCount}
                   </span>
                 )}
               </button>
@@ -567,6 +575,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Educational Game Cards Grid */}
+        {visibleCards.length === 0 ? (
+          <div
+            data-testid="home-empty-category"
+            className="w-full rounded-[1.75rem] bg-white/85 border-2 border-sky-200 px-4 py-8 text-center text-sm sm:text-base font-bold text-slate-600 shadow-sm"
+          >
+            {tUi('homeEmptyCategory', lang)}
+          </div>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 w-full">
           {visibleCards.map((card) => {
             const stars = progress.starsByGame[card.id] || 0;
@@ -631,6 +647,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Slim Sticky Bottom Bar: Selfie Booth & Album (always 1 tap away) */}

@@ -690,10 +690,34 @@ export function getSensorBadgeText(card: GameCardDef): string {
   return '👆';
 }
 
+export function getOrderedCatalog(gameOrder: readonly GameId[] = []): GameCardDef[] {
+  if (!gameOrder || gameOrder.length === 0) return GAME_CATALOG;
+  const seen = new Set<GameId>();
+  const ordered: GameCardDef[] = [];
+  for (const id of gameOrder) {
+    const card = GAME_BY_ID[id];
+    if (card && !seen.has(id)) {
+      seen.add(id);
+      ordered.push(card);
+    }
+  }
+  for (const card of GAME_CATALOG) {
+    if (!seen.has(card.id)) {
+      seen.add(card.id);
+      ordered.push(card);
+    }
+  }
+  return ordered;
+}
+
 export function isGameEnabled(
   gameId: GameId,
   enabledDecorateThemes: DecorateThemeId[],
+  disabledGames: readonly GameId[] = [],
 ): boolean {
+  if (disabledGames.includes(gameId)) {
+    return false;
+  }
   if (gameId === 'decorate') {
     return enabledDecorateThemes.length > 0;
   }
@@ -702,8 +726,12 @@ export function isGameEnabled(
 
 export function getEnabledCatalog(
   enabledDecorateThemes: DecorateThemeId[],
+  disabledGames: readonly GameId[] = [],
+  gameOrder: readonly GameId[] = [],
 ): GameCardDef[] {
-  return GAME_CATALOG.filter((card) => isGameEnabled(card.id, enabledDecorateThemes));
+  return getOrderedCatalog(gameOrder).filter((card) =>
+    isGameEnabled(card.id, enabledDecorateThemes, disabledGames),
+  );
 }
 
 const TURN_PICK_IDS: GameId[] = ['decorate', 'queueslide', 'sharepicnic', 'twinstars', 'pizzachef', 'icecream'];

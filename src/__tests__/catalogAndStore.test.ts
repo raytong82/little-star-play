@@ -3,6 +3,7 @@ import {
   CATEGORY_TABS,
   GAME_CATALOG,
   getEnabledCatalog,
+  getOrderedCatalog,
   getRequiredSensors,
   getTodaysPicks,
 } from '../data/gameCatalog';
@@ -10,15 +11,23 @@ import { tUi } from '../i18n/translations';
 import {
   DEFAULT_PROGRESS,
   VALID_GAME_IDS,
+  addGamePlayDuration,
   addStars,
   clampDecorateOrnamentCount,
+  enableAllGames,
   loadProgress,
+  recordGameLaunch,
   recordRecentGame,
+  resetGameOrder,
+  resetGameStats,
   resetProgress,
+  setGameOrder,
   toggleDecorateTheme,
+  toggleDisabledGame,
   toggleFavoriteGame,
   updateProgress,
 } from '../storage/progressStore';
+import { formatLastPlayed, formatPlayDuration } from '../utils/gameStatsFormat';
 import { DEFAULT_ENABLED_DECORATE_THEMES } from '../data/decorateThemes';
 import { makeNumberRound } from '../games/NumbersGame';
 import { CONFUSABLE_COLOR_PAIRS, makeColorRound } from '../games/ColorsGame';
@@ -273,5 +282,109 @@ describe('progressStore persistence helpers', () => {
     expect(Object.keys(reset.starsByGame).length).toBe(
       Object.keys(DEFAULT_PROGRESS.starsByGame).length,
     );
+  });
+
+  it('supports custom ordering, disabling games with last-game safeguard, and play stats persistence', () => {
+    const ordered = getOrderedCatalog(['weatherdress', 'numbers', 'weatherdress']);
+    expect(ordered).toHaveLength(GAME_CATALOG.length);
+    expect(ordered[0].id).toBe('weatherdress');
+    expect(ordered[1].id).toBe('numbers');
+    expect(ordered[2].id).toBe(GAME_CATALOG[0].id);
+
+    setGameOrder(['tidyup', 'colors']);
+    expect(loadProgress().gameOrder).toEqual(['tidyup', 'colors']);
+
+    let state = toggleDisabledGame('numbers');
+    expect(state.disabledGames).toEqual(['numbers']);
+    const enabled = getEnabledCatalog(
+      DEFAULT_ENABLED_DECORATE_THEMES,
+      state.disabledGames,
+      state.gameOrder,
+    );
+    expect(enabled[0].id).toBe('tidyup');
+    expect(enabled[1].id).toBe('colors');
+    expect(enabled.some((c) => c.id === 'numbers')).toBe(false);
+
+    // Re-enable all games
+    state = enableAllGames();
+    expect(state.disabledGames).toEqual([]);
+
+    // Last-game safeguard prevents disabling the sole remaining enabled game
+    const allButOne = VALID_GAME_IDS.filter((id) => id !== 'numbers');
+    updateProgress({ disabledGames: allButOne });
+    state = toggleDisabledGame('numbers');
+    expect(state.disabledGames).toEqual(allButOne);
+    expect(state.disabledGames).not.toContain('numbers');
+    enableAllGames();
+
+    // Launch + duration tracking
+    state = recordGameLaunch('numbers', 1_000_000);
+    expect(state.recentGames[0]).toBe('numbers');
+    expect(state.gameStats.numbers).toEqual({
+      playCount: 1,
+      totalPlaySeconds: 0,
+      lastPlayedAt: 1_000_000,
+    });
+    state = addGamePlayDuration('numbers', 90, 1_090_000);
+    expect(state.gameStats.numbers).toEqual({
+      playCount: 1,
+      totalPlaySeconds: 90,
+      lastPlayedAt: 1_090_000,
+    });
+    // Zero/negative duration does not write
+    state = addGamePlayDuration('numbers', 0, 1_200_000);
+    expect(state.gameStats.numbers?.totalPlaySeconds).toBe(90);
+
+    // Second launch preserves total seconds
+    state = recordGameLaunch('numbers', 2_000_000);
+    expect(state.gameStats.numbers).toEqual({
+      playCount: 2,
+      totalPlaySeconds: 90,
+      lastPlayedAt: 2_000_000,
+    });
+
+    // Reset order & stats independently
+    state = resetGameOrder();
+    expect(state.gameOrder).toEqual([]);
+    expect(state.gameStats.numbers?.playCount).toBe(2);
+
+    state = addStars('numbers', 4);
+    state = resetGameStats();
+    expect(state.gameStats).toEqual({});
+    expect(state.starsByGame.numbers).toBe(4);
+
+    // Full reset clears order, disabledGames, and stats
+    setGameOrder(['animals']);
+    toggleDisabledGame('whack');
+    recordGameLaunch('animals', 3_000_000);
+    const fullReset = resetProgress();
+    expect(fullReset.gameOrder).toEqual([]);
+    expect(fullReset.disabledGames).toEqual([]);
+    expect(fullReset.gameStats).toEqual({});
+  });
+
+  it('formats play durations and last-played timestamps in Cantonese and English', () => {
+    expect(formatPlayDuration(0, 'yue')).toBe('0 分鐘');
+    expect(formatPlayDuration(0, 'en')).toBe('0m');
+    expect(formatPlayDuration(45, 'yue')).toBe('45 秒');
+    expect(formatPlayDuration(45, 'en')).toBe('45s');
+    expect(formatPlayDuration(180, 'yue')).toBe('3 分鐘');
+    expect(formatPlayDuration(180, 'en')).toBe('3m');
+    expect(formatPlayDuration(3600, 'yue')).toBe('1 小時');
+    expect(formatPlayDuration(3600, 'en')).toBe('1h');
+    expect(formatPlayDuration(3720, 'yue')).toBe('1 小時 2 分鐘');
+    expect(formatPlayDuration(3720, 'en')).toBe('1h 2m');
+
+    const now = 1_767_000_000_000;
+    expect(formatLastPlayed(null, 'yue', now)).toBe('未玩過');
+    expect(formatLastPlayed(null, 'en', now)).toBe('Never');
+    expect(formatLastPlayed(now - 10_000, 'yue', now)).toBe('啱啱');
+    expect(formatLastPlayed(now - 10_000, 'en', now)).toBe('Just now');
+    expect(formatLastPlayed(now - 5 * 60_000, 'yue', now)).toBe('5 分鐘前');
+    expect(formatLastPlayed(now - 5 * 60_000, 'en', now)).toBe('5m ago');
+    expect(formatLastPlayed(now - 2 * 3600_000, 'yue', now)).toBe('2 小時前');
+    expect(formatLastPlayed(now - 2 * 3600_000, 'en', now)).toBe('2h ago');
+    expect(formatLastPlayed(now - 3 * 86400_000, 'yue', now)).toBe('3 日前');
+    expect(formatLastPlayed(now - 3 * 86400_000, 'en', now)).toBe('3d ago');
   });
 });
